@@ -4,6 +4,8 @@ import android.content.Context
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.UpdateUserOptionsMutation
 import com.anisync.android.data.account.AccountManager
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.AniListListActivityStatus
 import com.anisync.android.domain.AniListStaffNameLanguage
@@ -26,6 +28,7 @@ import com.anisync.android.worker.UserOptionsFlushWorker
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
+import com.apollographql.cache.normalized.apolloStore
 import com.apollographql.cache.normalized.fetchPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +52,7 @@ import com.anisync.android.type.MediaType
 import com.anisync.android.type.ScoreFormat as ApiScoreFormat
 import com.anisync.android.type.UserStaffNameLanguage as ApiStaffNameLanguage
 import com.anisync.android.type.UserTitleLanguage as ApiTitleLanguage
+import kotlin.time.Duration
 
 @Singleton
 class UserOptionsRepositoryImpl @Inject constructor(
@@ -56,6 +60,8 @@ class UserOptionsRepositoryImpl @Inject constructor(
     private val store: UserOptionsStore,
     private val accountManager: AccountManager,
     private val appSettings: AppSettings,
+    private val freshness: FreshnessStore,
+    private val viewerSnapshot: ViewerSnapshot,
     @ApplicationContext private val context: Context,
 ) : UserOptionsRepository {
 
@@ -96,6 +102,23 @@ class UserOptionsRepositoryImpl @Inject constructor(
         }
         val fresh = response.data?.Viewer?.toDomain() ?: throw Exception("Not signed in")
         reconcile(accountId, fresh)
+        freshness.markFetched(FreshnessKey.USER_OPTIONS, accountId)
+        // This answer is newer than anything the unread badge fetched before it.
+        viewerSnapshot.clear()
+    }
+
+    override suspend fun pullIfStale(lifetime: Duration): Result<Unit> {
+        if (freshness.isFresh(FreshnessKey.USER_OPTIONS, lifetime)) return Result.Success(Unit)
+        // The unread badge fetches the same viewer at the first resume, and its answer holds these
+        // options too, so one request serves both when it is as young as the caller wants.
+        val accountId = currentAccountId()
+        val shared = if (accountId != null) viewerSnapshot.recent(within = lifetime) else null
+        if (accountId != null && shared != null) {
+            reconcile(accountId, shared.viewer.toDomain())
+            freshness.markFetched(FreshnessKey.USER_OPTIONS, accountId)
+            return Result.Success(Unit)
+        }
+        return pull()
     }
 
     private fun reconcile(accountId: Int, fresh: AniListUserOptions) {
@@ -143,6 +166,8 @@ class UserOptionsRepositoryImpl @Inject constructor(
 
                 val now = _state.value ?: return
                 commit(accountId, now.acknowledged(fields, sent.local, updated))
+                // What the badge fetched before this push still shows the old values.
+                viewerSnapshot.clear()
             }
         }
     }
@@ -168,19 +193,24 @@ class UserOptionsRepositoryImpl @Inject constructor(
             )
         }
         commit(accountId, resolved)
+        viewerSnapshot.clear()
         if (keepLocal) scheduleFlush()
     }
 
     /** Persist, publish, and mirror behavior-affecting values into [AppSettings]. */
     private fun commit(accountId: Int, state: LocalOptionsState) {
-        val before = _state.value?.serverSnapshot?.scoreFormat
+        val before = _state.value?.serverSnapshot
         store.write(accountId, state)
         _state.value = state
         mirror(state.local)
         // AniList has converted every list score to the new scoring system, so the stored ones are stale.
-        if (before != null && before != state.serverSnapshot.scoreFormat) {
+        if (before?.scoreFormat != null && before.scoreFormat != state.serverSnapshot.scoreFormat) {
             LibrarySyncWorker.resync(context, MediaType.ANIME)
             LibrarySyncWorker.resync(context, MediaType.MANGA)
+        }
+        // AniList writes character and staff names in the account's order, and the cache keeps them a week.
+        if (before?.staffNameLanguage != null && before.staffNameLanguage != state.serverSnapshot.staffNameLanguage) {
+            scope.launch { runCatching { apolloClient.apolloStore.clearAll() } }
         }
     }
 

@@ -2,7 +2,9 @@ package com.anisync.android.data
 
 import com.anisync.android.GetNotificationsQuery
 import com.anisync.android.GetPlanningFirstEpisodesQuery
+import com.anisync.android.GetPlanningPremieresQuery
 import com.anisync.android.GetPlanningUpcomingEpisodesQuery
+import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.ActivityKind
 import com.anisync.android.domain.ActivitySnapshot
@@ -16,6 +18,8 @@ import com.anisync.android.domain.AiringNotification
 import com.anisync.android.domain.AiringSchedule
 import com.anisync.android.domain.CharacterSubmissionUpdateNotification
 import com.anisync.android.domain.CoverImage
+import com.anisync.android.domain.FollowRequestAcceptedNotification
+import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowingNotification
 import com.anisync.android.domain.Media
 import com.anisync.android.domain.MediaDataChangeNotification
@@ -25,6 +29,8 @@ import com.anisync.android.domain.MediaSubmissionUpdateNotification
 import com.anisync.android.domain.Notification
 import com.anisync.android.domain.NotificationPage
 import com.anisync.android.domain.NotificationRepository
+import com.anisync.android.domain.PageSchedule
+import com.anisync.android.domain.PlanningPremiere
 import com.anisync.android.domain.RelatedMediaAdditionNotification
 import com.anisync.android.domain.StaffSubmissionUpdateNotification
 import com.anisync.android.domain.Result
@@ -33,6 +39,7 @@ import com.anisync.android.domain.ThreadCommentMentionNotification
 import com.anisync.android.domain.ThreadCommentReplyNotification
 import com.anisync.android.domain.ThreadCommentSubscribedNotification
 import com.anisync.android.domain.ThreadLikeNotification
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.User
 import com.anisync.android.fragment.NotifActivity
 import com.anisync.android.fragment.NotifMedia
@@ -40,6 +47,7 @@ import com.anisync.android.fragment.NotifUser
 import com.anisync.android.type.ActivityType
 import com.anisync.android.type.MediaType
 import com.anisync.android.type.NotificationType
+import com.anisync.android.util.getTitle
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
@@ -49,7 +57,8 @@ import javax.inject.Inject
 
 class NotificationRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
-    private val tokenedClientFactory: com.anisync.android.data.account.TokenedApolloClientFactory
+    private val tokenedClientFactory: com.anisync.android.data.account.TokenedApolloClientFactory,
+    private val appSettings: AppSettings
 ) : NotificationRepository {
 
     companion object {
@@ -85,15 +94,16 @@ class NotificationRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getNotificationsPage(
-        page: Int,
+        step: Int,
         typeFilter: List<NotificationType>?,
         resetUnreadCount: Boolean
     ): Result<NotificationPage> {
         return safeApiCall {
+            val request = PageSchedule.request(step)
             val response = apolloClient.query(
                 GetNotificationsQuery(
-                    page = Optional.present(page),
-                    perPage = Optional.present(25),
+                    page = Optional.present(request.page),
+                    perPage = Optional.present(request.perPage),
                     typeIn = if (typeFilter.isNullOrEmpty())
                         Optional.present(NotificationType.knownEntries)
                     else
@@ -111,7 +121,7 @@ class NotificationRepositoryImpl @Inject constructor(
             NotificationPage(
                 items = items,
                 hasNextPage = info?.hasNextPage == true,
-                currentPage = info?.currentPage ?: page
+                currentPage = info?.currentPage ?: request.page
             )
         }
     }
@@ -166,6 +176,8 @@ class NotificationRepositoryImpl @Inject constructor(
      */
     private fun GetNotificationsQuery.Notification.actorIsBlocked(): Boolean =
         onFollowingNotification?.user?.notifUser?.isBlocked == true ||
+            onFollowRequestNotification?.user?.notifUser?.isBlocked == true ||
+            onFollowRequestAcceptedNotification?.user?.notifUser?.isBlocked == true ||
             onActivityLikeNotification?.user?.notifUser?.isBlocked == true ||
             onActivityReplyNotification?.user?.notifUser?.isBlocked == true ||
             onActivityReplySubscribedNotification?.user?.notifUser?.isBlocked == true ||
@@ -183,7 +195,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onAiringNotification?.let { data ->
             return AiringNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.AIRING,
+                type = NotificationType.AIRING,
                 createdAt = data.createdAt ?: 0,
                 episode = data.episode,
                 contexts = data.contexts?.filterNotNull() ?: emptyList(),
@@ -193,7 +205,26 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onFollowingNotification?.let { data ->
             return FollowingNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.FOLLOWING,
+                type = NotificationType.FOLLOWING,
+                createdAt = data.createdAt ?: 0,
+                context = data.context ?: "",
+                user = data.user?.notifUser?.toDomain()
+            )
+        }
+        notification.onFollowRequestNotification?.let { data ->
+            return FollowRequestNotification(
+                id = data.id,
+                type = NotificationType.FOLLOW_REQUEST,
+                createdAt = data.createdAt ?: 0,
+                context = data.context ?: "",
+                user = data.user?.notifUser?.toDomain(),
+                pending = data.pending == true
+            )
+        }
+        notification.onFollowRequestAcceptedNotification?.let { data ->
+            return FollowRequestAcceptedNotification(
+                id = data.id,
+                type = NotificationType.FOLLOW_REQUEST_ACCEPTED,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain()
@@ -202,7 +233,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityLikeNotification?.let { data ->
             return ActivityLikeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_LIKE,
+                type = NotificationType.ACTIVITY_LIKE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -213,7 +244,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityReplyNotification?.let { data ->
             return ActivityReplyNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_REPLY,
+                type = NotificationType.ACTIVITY_REPLY,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -224,7 +255,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityReplySubscribedNotification?.let { data ->
             return ActivityReplySubscribedNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_REPLY_SUBSCRIBED,
+                type = NotificationType.ACTIVITY_REPLY_SUBSCRIBED,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -235,7 +266,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityReplyLikeNotification?.let { data ->
             return ActivityReplyLikeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_REPLY_LIKE,
+                type = NotificationType.ACTIVITY_REPLY_LIKE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -246,7 +277,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityMentionNotification?.let { data ->
             return ActivityMentionNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_MENTION,
+                type = NotificationType.ACTIVITY_MENTION,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -257,7 +288,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityMessageNotification?.let { data ->
             return ActivityMessageNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_MESSAGE,
+                type = NotificationType.ACTIVITY_MESSAGE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -268,7 +299,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadCommentReplyNotification?.let { data ->
             return ThreadCommentReplyNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_COMMENT_REPLY,
+                type = NotificationType.THREAD_COMMENT_REPLY,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -281,7 +312,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadCommentSubscribedNotification?.let { data ->
             return ThreadCommentSubscribedNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_SUBSCRIBED,
+                type = NotificationType.THREAD_SUBSCRIBED,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -294,7 +325,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadCommentMentionNotification?.let { data ->
             return ThreadCommentMentionNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_COMMENT_MENTION,
+                type = NotificationType.THREAD_COMMENT_MENTION,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -307,7 +338,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadLikeNotification?.let { data ->
             return ThreadLikeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_LIKE,
+                type = NotificationType.THREAD_LIKE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -318,7 +349,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadCommentLikeNotification?.let { data ->
             return ThreadCommentLikeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_COMMENT_LIKE,
+                type = NotificationType.THREAD_COMMENT_LIKE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -331,7 +362,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onRelatedMediaAdditionNotification?.let { data ->
             return RelatedMediaAdditionNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.RELATED_MEDIA_ADDITION,
+                type = NotificationType.RELATED_MEDIA_ADDITION,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 mediaId = data.mediaId,
@@ -341,7 +372,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onMediaDataChangeNotification?.let { data ->
             return MediaDataChangeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.MEDIA_DATA_CHANGE,
+                type = NotificationType.MEDIA_DATA_CHANGE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 reason = data.reason ?: "",
@@ -352,7 +383,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onMediaMergeNotification?.let { data ->
             return MediaMergeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.MEDIA_MERGE,
+                type = NotificationType.MEDIA_MERGE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 reason = data.reason ?: "",
@@ -364,7 +395,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onMediaDeletionNotification?.let { data ->
             return MediaDeletionNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.MEDIA_DELETION,
+                type = NotificationType.MEDIA_DELETION,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 reason = data.reason ?: "",
@@ -374,7 +405,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onMediaSubmissionUpdateNotification?.let { data ->
             return MediaSubmissionUpdateNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.MEDIA_SUBMISSION_UPDATE,
+                type = NotificationType.MEDIA_SUBMISSION_UPDATE,
                 createdAt = data.createdAt ?: 0,
                 contexts = data.contexts?.filterNotNull() ?: emptyList(),
                 status = data.status.orEmpty(),
@@ -386,7 +417,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onStaffSubmissionUpdateNotification?.let { data ->
             return StaffSubmissionUpdateNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.STAFF_SUBMISSION_UPDATE,
+                type = NotificationType.STAFF_SUBMISSION_UPDATE,
                 createdAt = data.createdAt ?: 0,
                 contexts = data.contexts?.filterNotNull() ?: emptyList(),
                 status = data.status.orEmpty(),
@@ -399,7 +430,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onCharacterSubmissionUpdateNotification?.let { data ->
             return CharacterSubmissionUpdateNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.CHARACTER_SUBMISSION_UPDATE,
+                type = NotificationType.CHARACTER_SUBMISSION_UPDATE,
                 createdAt = data.createdAt ?: 0,
                 contexts = data.contexts?.filterNotNull() ?: emptyList(),
                 status = data.status.orEmpty(),
@@ -443,7 +474,9 @@ class NotificationRepositoryImpl @Inject constructor(
                             episode = it.episode ?: 0,
                             airingAt = airingAt.toLong(),
                             mediaId = it.mediaId ?: 0,
-                            mediaTitle = it.media?.title?.userPreferred ?: "Unknown",
+                            mediaTitle = it.media?.title
+                                ?.let { t -> TitleSet(t.romaji, t.english, t.native, t.userPreferred).getTitle(appSettings.titleLanguage.value) }
+                                ?: "Unknown",
                             mediaCoverUrl = it.media?.coverImage?.large,
                             mediaCover = CoverImage.of(it.media?.coverImage?.medium, it.media?.coverImage?.large, it.media?.coverImage?.extraLarge),
                             mediaType = it.media?.type ?: MediaType.ANIME
@@ -488,7 +521,9 @@ class NotificationRepositoryImpl @Inject constructor(
                             episode = it.episode ?: 0,
                             airingAt = (it.airingAt ?: 0).toLong(),
                             mediaId = it.mediaId ?: 0,
-                            mediaTitle = it.media?.title?.userPreferred ?: "Unknown",
+                            mediaTitle = it.media?.title
+                                ?.let { t -> TitleSet(t.romaji, t.english, t.native, t.userPreferred).getTitle(appSettings.titleLanguage.value) }
+                                ?: "Unknown",
                             mediaCoverUrl = it.media?.coverImage?.large,
                             mediaCover = CoverImage.of(it.media?.coverImage?.medium, it.media?.coverImage?.large, it.media?.coverImage?.extraLarge),
                             mediaType = it.media?.type ?: MediaType.ANIME
@@ -498,6 +533,39 @@ class NotificationRepositoryImpl @Inject constructor(
                     }
                 }
             } ?: emptyList()
+        }
+    }
+
+    override suspend fun getPlanningPremieres(
+        mediaIds: List<Int>,
+        window: LongRange,
+    ): Result<List<PlanningPremiere>> {
+        if (mediaIds.isEmpty()) return Result.Success(emptyList())
+
+        return safeApiCall {
+            val data = apolloClient.query(
+                GetPlanningPremieresQuery(
+                    mediaIds = Optional.present(mediaIds),
+                    airingAfter = window.first.toInt(),
+                    airingBefore = window.last.toInt(),
+                )
+            )
+                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .doNotStore(true)
+                .execute()
+                .dataOrThrow()
+
+            // An empty answer is a real answer here, and a failed one threw above, so a refresh that
+            // could not reach AniList is never stored as "nothing airs".
+            data.Page?.airingSchedules.orEmpty().mapNotNull { row ->
+                row?.let {
+                    PlanningPremiere(
+                        airingId = it.id,
+                        mediaId = it.mediaId,
+                        airingAt = it.airingAt.toLong(),
+                    )
+                }
+            }
         }
     }
 }

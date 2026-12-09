@@ -48,10 +48,27 @@ enum class CachePolicy { CacheFirst, NetworkOnly, NetworkFirst }
  */
 data class FollowState(
     val isFollowing: Boolean,
-    val isFollower: Boolean
+    val isFollower: Boolean,
+    /** The viewer asked to follow the target and is waiting for an answer. */
+    val isRequested: Boolean = false,
+    /** The target only lets in followers they approve, so following them means asking. */
+    val takesRequests: Boolean = false
 ) {
     val isMutual: Boolean get() = isFollowing && isFollower
 }
+
+/** The lists behind a profile's People page and its forum posts. */
+enum class SocialList {
+    FOLLOWING, FOLLOWERS, MUTUALS, THREADS, COMMENTS;
+
+    companion object {
+        val PEOPLE = setOf(FOLLOWING, FOLLOWERS, MUTUALS)
+        val POSTS = setOf(THREADS, COMMENTS)
+    }
+}
+
+/** Where a follow stands once the viewer pressed the button. */
+data class FollowChange(val isFollowing: Boolean, val isRequested: Boolean)
 
 interface ProfileRepository {
     /**
@@ -89,7 +106,9 @@ interface ProfileRepository {
         userId: Int,
         page: Int = 1,
         policy: CachePolicy = CachePolicy.NetworkFirst,
-        sort: com.anisync.android.type.UserSort? = null
+        sort: com.anisync.android.type.UserSort? = null,
+        /** Each list costs a request of its own, the rest come back empty. */
+        lists: Set<SocialList> = SocialList.entries.toSet()
     ): Result<UserSocialPage>
 
     /**
@@ -102,9 +121,10 @@ interface ProfileRepository {
     ): Result<FollowState>
 
     /**
-     * Toggle follow state for [userId] and return the new state.
+     * Toggle follow state for [userId] and return the new state. For someone who takes follow
+     * requests this sends one rather than following.
      */
-    suspend fun toggleFollow(userId: Int): Result<Boolean>
+    suspend fun toggleFollow(userId: Int): Result<FollowChange>
 
     /** Stops [userId] following the viewer. */
     suspend fun removeFollower(userId: Int): Result<Unit>
@@ -137,6 +157,17 @@ interface ProfileRepository {
     ): Result<UserActivitiesPage>
 
     /**
+     * Fetch the activity pages in [roots] and nothing else. The profile load carries
+     * [ActivityRoot.ALL], the Status and Messages filters ask for theirs when they first open. The
+     * sent page is answered for the viewer's own profile only, so it is left out for anyone else's.
+     */
+    suspend fun getUserActivityRoots(
+        userId: Int,
+        roots: Set<ActivityRoot>,
+        policy: CachePolicy = CachePolicy.NetworkFirst
+    ): Result<List<UserActivity>>
+
+    /**
      * Fetch the activities a user posted inside one day, newest-first.
      *
      * [fromEpochSeconds] and [toEpochSeconds] bound the same UTC day the Activity History
@@ -161,8 +192,12 @@ interface ProfileRepository {
         policy: CachePolicy = CachePolicy.NetworkFirst
     ): Result<List<LibraryEntry>>
 
-    /** Following and follower totals alone, for the header. */
-    suspend fun getPeopleCounts(userId: Int): Result<Pair<Int?, Int?>>
+    /**
+     * Following and follower totals alone, for the header. An answer is kept for an hour, and a follow,
+     * an unfollow or a removed follower made through this repository ends it early. A pull passes
+     * [refresh] to ask again whatever is kept.
+     */
+    suspend fun getPeopleCounts(userId: Int, refresh: Boolean = false): Result<Pair<Int?, Int?>>
 
     /** The profile carries 25 of each favourite kind, this pages through the rest. */
     suspend fun getFavoritesOfKind(

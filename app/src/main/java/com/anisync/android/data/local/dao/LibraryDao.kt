@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.local.entity.LibraryStatusCount
 import com.anisync.android.data.local.entity.LibraryStatusProjection
+import com.anisync.android.data.local.withHeaderOf
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.type.MediaType
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +38,10 @@ interface LibraryDao {
 
     @Query("SELECT mediaId FROM library_entries WHERE ownerId = :ownerId AND mediaType = :type")
     suspend fun getMediaIdsByType(ownerId: Int, type: MediaType): List<Int>
+
+    /** Whether the account has any entry of [type], without reading the entries. */
+    @Query("SELECT EXISTS(SELECT 1 FROM library_entries WHERE ownerId = :ownerId AND mediaType = :type)")
+    suspend fun hasAny(ownerId: Int, type: MediaType): Boolean
 
     /**
      * Get "Up Next" entries for an account: Watching status and not completed.
@@ -107,6 +112,18 @@ interface LibraryDao {
     suspend fun replaceEntry(entry: LibraryEntryEntity) {
         deleteByMediaId(entry.ownerId, entry.mediaId)
         insertOrReplace(entry)
+    }
+
+    /**
+     * Gives a row that came without the title's header columns, one written from a card, the header
+     * of [header], and leaves every column of the entry alone. Does nothing for a row that has its
+     * header, or for a title the account has no row for.
+     */
+    @Transaction
+    suspend fun fillHeader(ownerId: Int, header: LibraryEntryEntity) {
+        val row = getEntry(ownerId, header.mediaId) ?: return
+        if (row.headerFetched) return
+        insertOrReplace(row.withHeaderOf(header))
     }
 
     /**
@@ -254,15 +271,17 @@ interface LibraryDao {
     suspend fun updateEntry(entry: LibraryEntryEntity)
 
     /**
-     * Update status, progress, and completedAt when media is completed, in an account.
+     * Records a finish reached through progress, in an account. [completedAt] and [rewatches] are
+     * written as given, so the caller decides whether a date is kept or a rewatch counted.
      */
-    @Query("UPDATE library_entries SET status = :status, progress = :progress, completedAt = :completedAt, lastUpdated = :timestamp WHERE ownerId = :ownerId AND mediaId = :mediaId")
-    suspend fun updateStatusProgressAndCompletedAt(
+    @Query("UPDATE library_entries SET status = :status, progress = :progress, completedAt = :completedAt, rewatches = :rewatches, lastUpdated = :timestamp WHERE ownerId = :ownerId AND mediaId = :mediaId")
+    suspend fun updateFinish(
         ownerId: Int,
         mediaId: Int,
         status: LibraryStatus,
         progress: Int,
-        completedAt: Long,
+        completedAt: Long?,
+        rewatches: Int,
         timestamp: Long = System.currentTimeMillis()
     )
 

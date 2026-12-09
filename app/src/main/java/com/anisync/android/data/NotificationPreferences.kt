@@ -72,12 +72,19 @@ class NotificationPreferences @Inject constructor(
     private val _followsEnabled = MutableStateFlow(prefs.getBoolean(KEY_FOLLOWS_ENABLED, true))
     val followsEnabled: StateFlow<Boolean> = _followsEnabled.asStateFlow()
 
+    private val _followRequestsEnabled = MutableStateFlow(prefs.getBoolean(KEY_FOLLOW_REQUESTS_ENABLED, true))
+    val followRequestsEnabled: StateFlow<Boolean> = _followRequestsEnabled.asStateFlow()
+
     // Media - new relations, data changes, merges and removals on titles in the viewer's lists.
     private val _mediaUpdatesEnabled = MutableStateFlow(prefs.getBoolean(KEY_MEDIA_UPDATES_ENABLED, true))
     val mediaUpdatesEnabled: StateFlow<Boolean> = _mediaUpdatesEnabled.asStateFlow()
 
     private val _submissionUpdatesEnabled = MutableStateFlow(prefs.getBoolean(KEY_SUBMISSION_UPDATES_ENABLED, true))
     val submissionUpdatesEnabled: StateFlow<Boolean> = _submissionUpdatesEnabled.asStateFlow()
+
+    private val _inboxGroupingEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_INBOX_GROUPING, true))
+    val inboxGroupingEnabled: StateFlow<Boolean> = _inboxGroupingEnabled.asStateFlow()
 
     // Inbox - keep a local record of which notifications have been read.
     // AniList serves one unread count and no per-notification flag, so New/Earlier, the dots and
@@ -165,6 +172,11 @@ class NotificationPreferences @Inject constructor(
         prefs.edit().putBoolean(KEY_FOLLOWS_ENABLED, enabled).apply()
     }
 
+    fun setFollowRequestsEnabled(enabled: Boolean) {
+        _followRequestsEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_FOLLOW_REQUESTS_ENABLED, enabled).apply()
+    }
+
     fun setMediaUpdatesEnabled(enabled: Boolean) {
         _mediaUpdatesEnabled.value = enabled
         prefs.edit().putBoolean(KEY_MEDIA_UPDATES_ENABLED, enabled).apply()
@@ -184,6 +196,11 @@ class NotificationPreferences @Inject constructor(
         if (stored > 0L) return stored
         prefs.edit().putLong(KEY_MEDIA_ALERTS_SINCE, nowSeconds).apply()
         return nowSeconds
+    }
+
+    fun setInboxGroupingEnabled(enabled: Boolean) {
+        _inboxGroupingEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_INBOX_GROUPING, enabled).apply()
     }
 
     fun setInboxReadTrackingEnabled(enabled: Boolean) {
@@ -219,7 +236,9 @@ class NotificationPreferences @Inject constructor(
         setActivityLikeEnabled(true)
         setActivityMessageEnabled(true)
         setFollowsEnabled(true)
+        setFollowRequestsEnabled(true)
         setStreamingDelayMinutes(0)
+        setInboxGroupingEnabled(true)
         setInboxReadTrackingEnabled(true)
         setInboxMarkReadOnOpen(false)
     }
@@ -239,10 +258,12 @@ class NotificationPreferences @Inject constructor(
         private const val KEY_ACTIVITY_LIKE_ENABLED = "activity_like_enabled"
         private const val KEY_ACTIVITY_MESSAGE_ENABLED = "activity_message_enabled"
         private const val KEY_FOLLOWS_ENABLED = "follows_enabled"
+        private const val KEY_FOLLOW_REQUESTS_ENABLED = "follow_requests_enabled"
         private const val KEY_MEDIA_UPDATES_ENABLED = "media_updates_enabled"
         private const val KEY_SUBMISSION_UPDATES_ENABLED = "submission_updates_enabled"
         private const val KEY_MEDIA_ALERTS_SINCE = "media_alerts_since"
         private const val KEY_STREAMING_DELAY_MINUTES = "streaming_delay_minutes"
+        private const val KEY_INBOX_GROUPING = "inbox_grouping"
         private const val KEY_INBOX_READ_TRACKING = "inbox_read_tracking"
         private const val KEY_INBOX_MARK_READ_ON_OPEN = "inbox_mark_read_on_open"
         const val MIN_STREAMING_DELAY_MINUTES = 0
