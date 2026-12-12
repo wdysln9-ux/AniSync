@@ -49,6 +49,16 @@ import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalMainNavBarSuppressor
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
+import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.ui.theme.emphasis
 
 internal fun profileAboutMorphKey(userId: Int): String = "profile_about_morph_$userId"
 
@@ -218,6 +228,51 @@ fun ProfileAboutOverlay(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+fun ProfileAboutSheet(
+    profile: UserProfile,
+    isOwnProfile: Boolean,
+    onEditAbout: () -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    AppModalBottomSheet(onDismissRequest = onDismissRequest) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
+        ) {
+            Text(
+                text = if (isOwnProfile) {
+                    stringResource(R.string.profile_about_title_own)
+                } else {
+                    stringResource(R.string.profile_about_title, profile.name)
+                },
+                style = MaterialTheme.typography.headlineLarge.emphasis(),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
+            )
+            // About was drawn on the page, and the sheet is one step above it, so every surface
+            // under it moves up a step with it.
+            val scheme = MaterialTheme.colorScheme
+            val raised = remember(scheme) {
+                scheme.copy(
+                    background = scheme.surfaceContainerLow,
+                    surfaceContainerLow = scheme.surfaceContainer,
+                    surfaceContainer = scheme.surfaceContainerHigh,
+                    surfaceContainerHigh = scheme.surfaceContainerHighest
+                )
+            }
+            MaterialTheme(colorScheme = raised) {
+                ProfileAboutContent(profile = profile, isOwnProfile = isOwnProfile, onEditAbout = onEditAbout)
             }
         }
     }
