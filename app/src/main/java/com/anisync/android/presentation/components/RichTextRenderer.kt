@@ -1315,20 +1315,9 @@ private fun RenderSingleBlock(
                                         .aspectRatio(16f / 9f)
                                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.Center)
-                                        .size(48.dp)
-                                        .background(Color.Black.copy(alpha = 0.6f), CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PlayArrow,
-                                        contentDescription = stringResource(R.string.cd_play_video),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                }
+                                YouTubeLogoBadge(
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
                             }
                         }
                     }
@@ -1932,6 +1921,25 @@ private fun RichTextTextKind.withHeadingLineHeight(base: TextStyle): TextStyle =
     RichTextTextKind.Heading3 -> base.copy(lineHeight = 26.sp)
     RichTextTextKind.Heading4 -> base.copy(lineHeight = 24.sp)
     RichTextTextKind.Heading5 -> base.copy(lineHeight = 22.sp)
+}
+
+@Composable
+private fun YouTubeLogoBadge(modifier: Modifier = Modifier) {
+    // Official YouTube-style mark: red rounded rectangle with a white play glyph.
+    Box(
+        modifier = modifier
+            .size(width = 64.dp, height = 44.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFFFF0033)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = stringResource(R.string.cd_youtube_thumbnail),
+            tint = Color.White,
+            modifier = Modifier.size(34.dp)
+        )
+    }
 }
 
 @Composable
