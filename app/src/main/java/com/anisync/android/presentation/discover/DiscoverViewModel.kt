@@ -687,12 +687,36 @@ class DiscoverViewModel @Inject constructor(
     ) {
         val result = discoverRepository.getPaginatedSection(sectionType, mediaType, page = 1)
         val feed = when (result) {
-            is Result.Success -> SectionFeed(
-                items = result.data.items,
-                isLoading = false,
-                page = result.data.currentPage,
-                hasNextPage = result.data.hasNextPage
-            )
+            is Result.Success -> {
+                val items = result.data.items
+                val spotlight = items.firstOrNull()
+                // Keep the fallback lookup strictly on-demand: only the #1 anime is checked,
+                // and only when AniList did not provide its banner. A present banner means no
+                // trailer request is made at all.
+                val spotlightItems = if (
+                    section == DiscoverSection.TRENDING &&
+                    mediaType == MediaType.ANIME &&
+                    spotlight != null &&
+                    spotlight.bannerUrl.isNullOrBlank()
+                ) {
+                    when (val trailerResult = discoverRepository.getMediaTrailer(spotlight.mediaId)) {
+                        is Result.Success -> {
+                            val trailer = trailerResult.data
+                            if (!trailer?.thumbnail.isNullOrBlank()) {
+                                items.toMutableList().apply { this[0] = spotlight.copy(trailer = trailer) }
+                            } else items
+                        }
+                        is Result.Error -> items
+                    }
+                } else items
+
+                SectionFeed(
+                    items = spotlightItems,
+                    isLoading = false,
+                    page = result.data.currentPage,
+                    hasNextPage = result.data.hasNextPage
+                )
+            }
             is Result.Error -> SectionFeed<LibraryEntry>(isLoading = false, error = result.message)
         }
         _uiState.update { state ->
