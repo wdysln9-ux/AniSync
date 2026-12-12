@@ -17,6 +17,9 @@ interface SearchRepository {
      */
     suspend fun searchUsers(query: String): Result<List<SearchResult.UserResult>>
 
+    /** Search the compact character, staff, user and studio groups used by forum pickers. */
+    suspend fun searchAll(query: String): Result<GroupedSearchResults>
+
     /**
      * Universal search in a single request. Collapses the former 3-request fan-out
      * (anime media + manga media + entity lookup) into one operation. The caller
@@ -31,9 +34,7 @@ interface SearchRepository {
         perPage: Int = 20,
         wantAnime: Boolean,
         wantManga: Boolean,
-        wantCharacters: Boolean,
-        wantStaff: Boolean,
-        wantUsers: Boolean,
+        wantEntities: Boolean,
         wantStudios: Boolean
     ): Result<SearchEverythingResult>
 
