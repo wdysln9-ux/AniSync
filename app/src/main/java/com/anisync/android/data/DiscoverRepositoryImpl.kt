@@ -1,6 +1,7 @@
 package com.anisync.android.data
 
 import com.anisync.android.GetMediaBySortQuery
+import com.anisync.android.GetMediaTrailerQuery
 import com.anisync.android.GetPaginatedMediaQuery
 import com.anisync.android.GetUpcomingMediaQuery
 import com.anisync.android.data.util.dataOrThrow
@@ -8,6 +9,7 @@ import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.DiscoverRepository
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.Trailer
 import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.map
@@ -41,6 +43,23 @@ class DiscoverRepositoryImpl @Inject constructor(
 
     override suspend fun getTrending(type: MediaType): Result<List<LibraryEntry>> {
         return fetchMedia(listOf(MediaSort.TRENDING_DESC), type)
+    }
+
+    override suspend fun getMediaTrailer(mediaId: Int): Result<Trailer?> = safeApiCall {
+        val response = apolloClient.query(
+            GetMediaTrailerQuery(id = Optional.present(mediaId))
+        )
+            .fetchPolicy(FetchPolicy.NetworkOnly)
+            .doNotStore(true)
+            .execute()
+
+        response.dataOrThrow().Media?.trailer?.let { trailer ->
+            Trailer(
+                id = trailer.id,
+                site = trailer.site,
+                thumbnail = trailer.thumbnail
+            )
+        }
     }
 
     override suspend fun getRecommendations(type: MediaType): Result<List<LibraryEntry>> {
