@@ -60,6 +60,7 @@ abstract class RenameApksTask : DefaultTask() {
 android {
     namespace = "com.anisync.android"
     compileSdk = 37
+    compileSdkMinor = 1
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
