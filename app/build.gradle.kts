@@ -264,7 +264,6 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.compose.runtime)
     ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.compose.material3)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.3.0")
