@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -1115,14 +1116,31 @@ fun DetailsPageContent(
         }
     }
 
-    val displayRelations = remember(details.relations, titleLanguage) {
-        details.relations.take(10)
-            .distinctBy { "${it.id}_${it.relationType}" }
+    val relationItems = if (relatedMedia.initialized) relatedMedia.items else details.relations
+    val recommendationItems = if (recommendedMedia.initialized) recommendedMedia.items else details.recommendations
+
+    val displayRelations = remember(relationItems, titleLanguage) {
+        relationItems.distinctBy { "${it.id}_${it.relationType}" }
             .map { relation -> relation.copy(titleUserPreferred = relation.getTitle(titleLanguage)) }
     }
 
-    val displayRecommendations = remember(details.recommendations) {
-        details.recommendations.filter { it.rating > 0 }.distinctBy { it.id }.take(10)
+    val displayRecommendations = remember(recommendationItems) {
+        recommendationItems.filter { it.rating > 0 }.distinctBy { it.id }
+    }
+
+    val relatedRailState = rememberLazyListState()
+    val recommendationsRailState = rememberLazyListState()
+    LaunchedEffect(details.id) {
+        onEnsureRelatedLoaded()
+        onEnsureRecommendationsLoaded()
+    }
+    LaunchedEffect(relatedRailState, relatedMedia.items.size) {
+        snapshotFlow { relatedRailState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .collect { last -> if (last != null && last >= relatedRailState.layoutInfo.totalItemsCount - 4) onLoadMoreRelated() }
+    }
+    LaunchedEffect(recommendationsRailState, recommendedMedia.items.size) {
+        snapshotFlow { recommendationsRailState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .collect { last -> if (last != null && last >= recommendationsRailState.layoutInfo.totalItemsCount - 4) onLoadMoreRecommendations() }
     }
 
     val displayReviews = remember(details.reviews) {
@@ -1607,10 +1625,11 @@ fun DetailsPageContent(
                                 SectionHeader(
                                     title = stringResource(R.string.section_related),
                                     level = HeaderLevel.Section,
-                                    onActionClick = if (details.relations.size > 10) onRelatedSeeAllClick else null
+                                    onActionClick = if (relatedMedia.hasNextPage || displayRelations.size > 10) onRelatedSeeAllClick else null
                                 )
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                                 LazyRow(
+                                    state = relatedRailState,
                                     contentPadding = PaddingValues(horizontal = dimensionResource(R.dimen.spacing_large)),
                                     horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_normal)),
                                     modifier = Modifier.height(dimensionResource(R.dimen.character_item_height))
@@ -1637,7 +1656,7 @@ fun DetailsPageContent(
                         item(key = "recommendations") {
                             val canRecommend = details.isRecommendationBlocked != true
                             val hasMoreRecommendations = remember(details.recommendations) {
-                                details.recommendations.distinctBy { it.id }.size > 10
+                                recommendedMedia.hasNextPage || displayRecommendations.size > 10
                             }
                             Column {
                                 Spacer(modifier = Modifier.height(3.dp))
@@ -1659,6 +1678,7 @@ fun DetailsPageContent(
                                 )
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                                 LazyRow(
+                                    state = recommendationsRailState,
                                     contentPadding = PaddingValues(horizontal = dimensionResource(R.dimen.spacing_large)),
                                     horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_normal)),
                                     modifier = Modifier.height(240.dp)
