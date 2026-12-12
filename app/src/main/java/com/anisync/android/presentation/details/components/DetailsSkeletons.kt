@@ -26,6 +26,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.presentation.util.shimmerEffect
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import com.anisync.android.presentation.components.hiddenWhilePulled
 
 // Placeholders for the title page while only part of it is known. Each takes the size of the
 // section it stands for, so the page around it stays still when the section arrives.
@@ -237,3 +246,8 @@ fun CharacterSkeletonContent() {
         }
     }
 }
+
+
+
+
+
