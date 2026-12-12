@@ -94,8 +94,8 @@ private val SpotlightHeightWide = 260.dp
  * title. This costs 176dp, carries enough to decide on (score, format, length, genres) and adds a
  * list action, and the ranked rail underneath continues from #2 so the section still has depth.
  *
- * This card deliberately uses banner art only. If AniList has no banner for a title, keep the
- * cover-color placeholder rather than substituting its portrait poster.
+ * Prefer wide banner art. When it is missing, use the trailer thumbnail if the repository fetched
+ * one on demand; if that is missing too, show the poster rather than leaving only the colour fill.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -111,7 +111,9 @@ fun DiscoverSpotlight(
     val shape = ExpressiveShapes.mediaCover
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
     val onEditEntry = LocalLibraryEntryEditor.current
-    val artData = item.bannerUrl
+    val artData = item.bannerUrl?.takeIf { it.isNotBlank() }
+        ?: item.trailer?.thumbnail?.takeIf { it.isNotBlank() }
+        ?: item.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId) +
         "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(artData)
 
