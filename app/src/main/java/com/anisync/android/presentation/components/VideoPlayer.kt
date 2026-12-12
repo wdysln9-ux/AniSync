@@ -2442,7 +2442,7 @@ internal fun VideoControlsOverlay(
 
                                     if (buffered > played) {
                                         drawFill(
-                                            (bufferedFraction.coerceIn(played, 1f)),
+                                            played,
                                             buffered,
                                             Color.White.copy(alpha = 0.78f)
                                         )
