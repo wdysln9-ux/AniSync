@@ -769,6 +769,7 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onRelationClick = navigateToRelationDetails,
+                                    onRecommendationClick = onRecommendationClick,
                                     onCharacterClick = navigateToCharacterDetails,
                                     onStaffClick = navigateToStaffDetails,
                                     onVoiceActorClick = navigateToStaffDetails,

@@ -2889,26 +2889,26 @@
 <string name="local_notes_title">Local notes</string>
 <string name="filter_hide_my_anime">Hide My Anime</string>
 <string name="filter_hide_my_anime_desc">Hide anime already on your AniList list</string>
-    <!-- Strings restored with the upstream notification, data-usage and onboarding screens. -->
-    <string name="notifications_group_expand_updates">Updates</string>
-    <string name="notifications_group_expand_likes">Likes</string>
-    <string name="notifications_group_expand_replies">Replies</string>
-    <string name="notifications_group_expand_comments">Comments</string>
-    <string name="notifications_group_expand_people">People</string>
-    <string name="notifications_group_episodes_pill">Episodes</string>
-    <string name="notifications_media_videos">Videos</string>
-    <string name="notifications_media_youtube_videos">YouTube videos</string>
-    <string name="notifications_media_gifs">GIFs</string>
-    <string name="notifications_media_photos">Photos</string>
-    <string name="notifications_group_pill_mentions">Mentions</string>
-    <string name="notifications_group_pill_replies">Replies</string>
-    <string name="notifications_group_pill_messages">Messages</string>
-    <string name="notifications_group_pill_comments">Comments</string>
-    <string name="notifications_group_pill_likes">Likes</string>
-    <string name="notifications_group_pill_followers">Followers</string>
-    <string name="notifications_group_more_comments">More comments</string>
-    <string name="data_usage_budget_limit">Budget limit</string>
-    <string name="data_usage_budget_blocked">Blocked</string>
-    <string name="data_usage_budget_resets">Resets</string>
+    <!-- Quantity resources used by grouped notifications and the request budget. -->
+    <plurals name="notifications_group_expand_updates"><item quantity="one">update</item><item quantity="other">updates</item></plurals>
+    <plurals name="notifications_group_expand_likes"><item quantity="one">like</item><item quantity="other">likes</item></plurals>
+    <plurals name="notifications_group_expand_replies"><item quantity="one">reply</item><item quantity="other">replies</item></plurals>
+    <plurals name="notifications_group_expand_comments"><item quantity="one">comment</item><item quantity="other">comments</item></plurals>
+    <plurals name="notifications_group_expand_people"><item quantity="one">person</item><item quantity="other">people</item></plurals>
+    <plurals name="notifications_group_episodes_pill"><item quantity="one">episode</item><item quantity="other">episodes</item></plurals>
+    <plurals name="notifications_media_videos"><item quantity="one">video</item><item quantity="other">videos</item></plurals>
+    <plurals name="notifications_media_youtube_videos"><item quantity="one">YouTube video</item><item quantity="other">YouTube videos</item></plurals>
+    <plurals name="notifications_media_gifs"><item quantity="one">GIF</item><item quantity="other">GIFs</item></plurals>
+    <plurals name="notifications_media_photos"><item quantity="one">photo</item><item quantity="other">photos</item></plurals>
+    <plurals name="notifications_group_pill_mentions"><item quantity="one">mention</item><item quantity="other">mentions</item></plurals>
+    <plurals name="notifications_group_pill_replies"><item quantity="one">reply</item><item quantity="other">replies</item></plurals>
+    <plurals name="notifications_group_pill_messages"><item quantity="one">message</item><item quantity="other">messages</item></plurals>
+    <plurals name="notifications_group_pill_comments"><item quantity="one">comment</item><item quantity="other">comments</item></plurals>
+    <plurals name="notifications_group_pill_likes"><item quantity="one">like</item><item quantity="other">likes</item></plurals>
+    <plurals name="notifications_group_pill_followers"><item quantity="one">follower</item><item quantity="other">followers</item></plurals>
+    <plurals name="notifications_group_more_comments"><item quantity="one">more comment</item><item quantity="other">more comments</item></plurals>
+    <plurals name="data_usage_budget_limit"><item quantity="one">request</item><item quantity="other">requests</item></plurals>
+    <plurals name="data_usage_budget_blocked"><item quantity="one">Blocked for %d second</item><item quantity="other">Blocked for %d seconds</item></plurals>
+    <plurals name="data_usage_budget_resets"><item quantity="one">Resets in %d second</item><item quantity="other">Resets in %d seconds</item></plurals>
     <plurals name="onboarding_sync_entry_count"><item quantity="one">%d entry</item><item quantity="other">%d entries</item></plurals>
 </resources>
