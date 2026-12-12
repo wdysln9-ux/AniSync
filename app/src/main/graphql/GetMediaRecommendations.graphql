@@ -1,0 +1,18 @@
+query GetMediaRecommendations($id: Int, $page: Int, $perPage: Int) {
+  Media(id: $id) {
+    recommendations(sort: [RATING_DESC], page: $page, perPage: $perPage) {
+      pageInfo { currentPage hasNextPage }
+      nodes {
+        rating
+        userRating
+        mediaRecommendation {
+          id
+          title { userPreferred romaji english native }
+          coverImage { medium large extraLarge color }
+          format
+          averageScore: weightedScore
+        }
+      }
+    }
+  }
+}
