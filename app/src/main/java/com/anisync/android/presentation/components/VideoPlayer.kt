@@ -1408,9 +1408,10 @@ internal fun PlayerStatusVisuals(
                 // Keep the loading background responsive, but only show the spinner after
                 // one uninterrupted second of loading or buffering.
                 if (showLoadingIndicator) {
-                    LoadingIndicator(
+CircularProgressIndicator(
                         modifier = Modifier.size(48.dp),
-                        color = Color.White
+                        color = Color.White,
+                        strokeWidth = 2.dp
                     )
                 }
             }
