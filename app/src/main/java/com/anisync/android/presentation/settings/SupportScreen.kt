@@ -86,8 +86,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.Supporter
@@ -159,7 +157,6 @@ fun SupportScreen(
         modifier = modifier,
         scrollableState = listState,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
-        enableEnterAnimation = true,
     ) { topPadding ->
         val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp
         val supporters = uiState.supporters.orEmpty()
@@ -293,10 +290,7 @@ private fun SupportHero(onHeadlineBottom: (Int) -> Unit) {
 @Composable
 private fun DeveloperMark() {
     val scheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    val avatar = remember(context) {
-        ImageRequest.Builder(context).data(DEVELOPER_AVATAR_URL).crossfade(true).build()
-    }
+    val avatar = rememberDeveloperAvatar()
     val cookie = MaterialShapes.Cookie9Sided.fitted()
     val turn = rememberCookieTurn()
     Box(
@@ -620,5 +614,5 @@ private const val COOKIE_TURN_MILLIS = 20_000
 /** A turn this slow moves under a degree a frame at 30 fps, so a 120 Hz screen can idle lower. */
 private const val COOKIE_FRAME_RATE = 30f
 
-private val MIN_CELL = 112.dp
-private val CELL_GAP = 13.dp
+private val MIN_CELL = 92.dp
+private val CELL_GAP = 10.dp

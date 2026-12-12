@@ -69,6 +69,8 @@ class ActivityDetailViewModel @Inject constructor(
             }
         }
 
+    private val replyRefetch = ReplyRefetch()
+
     // Reply ids with a like toggle in flight; a repeat tap is dropped until it
     // completes so rapid tapping can't stack reply-like requests.
     private val inFlightReplyLikes = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
@@ -158,6 +160,15 @@ class ActivityDetailViewModel @Inject constructor(
         if (!refreshing && state.activity?.id == activityId && state.errorMessage == null) {
             return
         }
+        // The card's post is drawn while the replies load. Its pictures stay once the page arrives.
+        val handoff = if (state.activity == null) ActivityHandoffs.take(activityId) else null
+        if (handoff != null) {
+            _uiState.update { it.copy(activity = handoff) }
+            viewModelScope.launch {
+                val parsed = withContext(Dispatchers.Default) { RichTextParser.parse(html = handoff.body) }
+                _uiState.update { if (it.parsedBody == null) it.copy(parsedBody = parsed) else it }
+            }
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -171,7 +182,17 @@ class ActivityDetailViewModel @Inject constructor(
 
             when (val activityResult = activityDeferred.await()) {
                 is Result.Success -> {
-                    val activity = activityResult.data
+                    val activity = activityResult.data.let { fresh ->
+                        val shown = _uiState.value.activity
+                        if (shown?.id == fresh.id) {
+                            fresh.copy(
+                                authorAvatarUrl = shown.authorAvatarUrl ?: fresh.authorAvatarUrl,
+                                recipientAvatarUrl = shown.recipientAvatarUrl ?: fresh.recipientAvatarUrl
+                            )
+                        } else {
+                            fresh
+                        }
+                    }
                     val parsed = withContext(Dispatchers.Default) {
                         RichTextParser.parse(html = activity.body)
                     }
@@ -190,6 +211,7 @@ class ActivityDetailViewModel @Inject constructor(
                             errorMessage = null
                         )
                     }
+                    replyRefetch.pageRead()
                 }
                 is Result.Error -> {
                     if (activityResult.code == 404) {
@@ -299,9 +321,12 @@ class ActivityDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isSubmittingReply = true) }
             when (val result = repository.sendReply(activityId, trimmed)) {
                 is Result.Success -> {
+                    // The answer has no raw text, which a later edit of this reply starts from.
+                    val reply = result.data.copy(bodyMarkdown = trimmed)
+                    val wasSubscribed = _uiState.value.activity?.isSubscribed == true
                     _uiState.update { state ->
                         val activity = state.activity ?: return@update state
-                        val newReplies = activity.replies + result.data
+                        val newReplies = activity.replies + reply
                         state.copy(
                             isSubmittingReply = false,
                             isReplySheetVisible = false,
@@ -319,7 +344,7 @@ class ActivityDetailViewModel @Inject constructor(
                     _uiState.value.activity?.let {
                         activityEventBus.publish(ActivityUpdate(it.id, replyCount = it.replyCount))
                     }
-                    refreshSilent(activityId)
+                    if (replyRefetch.afterReply(wasSubscribed)) refreshSilent(activityId)
                 }
                 is Result.Error -> _uiState.update {
                     it.copy(isSubmittingReply = false, errorMessage = result.message)
@@ -348,7 +373,7 @@ class ActivityDetailViewModel @Inject constructor(
                             replyNodes = buildReplyTree(newReplies)
                         )
                     }
-                    refreshSilent(activityId)
+                    if (replyRefetch.afterReplyEdit()) refreshSilent(activityId)
                 }
                 is Result.Error -> _uiState.update {
                     it.copy(isSubmittingReply = false, errorMessage = result.message)
@@ -366,6 +391,7 @@ class ActivityDetailViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(activity = activity, parsedBody = parsed, replyNodes = nodes)
                 }
+                replyRefetch.pageRead()
             }
             is Result.Error -> Unit
         }

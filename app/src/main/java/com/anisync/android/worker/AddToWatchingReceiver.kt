@@ -10,6 +10,7 @@ import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.account.TokenedApolloClientFactory
 import com.anisync.android.data.listStatusMutation
 import com.anisync.android.data.local.dao.LibraryDao
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.LibraryStatus
@@ -76,7 +77,7 @@ class AddToWatchingReceiver : BroadcastReceiver() {
 
         val accountId = intent.getIntExtra(EXTRA_ACCOUNT_ID, NO_ACCOUNT)
 
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO).launch(requestSource("receiver.addToWatching")) {
             try {
                 val result = if (accountId == NO_ACCOUNT || accountId == accountStore.activeAccount.value?.id) {
                     detailsRepository.updateMediaListEntry(
@@ -134,8 +135,10 @@ class AddToWatchingReceiver : BroadcastReceiver() {
     private suspend fun addForAccount(accountId: Int, mediaId: Int): Result<Unit> {
         val account = accountStore.accounts.value.firstOrNull { it.id == accountId && !it.isExpired }
             ?: throw IllegalStateException("Account $accountId is signed out")
+        val token = accountStore.tokenFor(account.id)
+            ?: throw IllegalStateException("Account $accountId is signed out")
         return safeApiCall {
-            val response = tokenedClients.create(account.token)
+            val response = tokenedClients.create(token)
                 .mutation(listStatusMutation(mediaId, LibraryStatus.CURRENT, progress = null))
                 .execute()
             if (response.data?.SaveMediaListEntry == null || response.hasErrors()) {

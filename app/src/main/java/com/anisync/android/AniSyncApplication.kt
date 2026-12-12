@@ -2,11 +2,17 @@ package com.anisync.android
 
 import android.app.Application
 import android.content.ComponentCallbacks2
+import android.os.Build
 import android.os.Process
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.hilt.work.HiltWorkerFactory
+import com.anisync.android.data.AppLocale
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.RefreshPolicy
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.domain.RefreshModes
 import com.anisync.android.presentation.components.ExoPlayerCache
 import androidx.work.Configuration
 import androidx.work.Constraints
@@ -17,13 +23,16 @@ import androidx.work.WorkManager
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.system.exitProcess
 import kotlin.system.measureTimeMillis
@@ -33,13 +42,13 @@ class AniSyncApplication : Application(), Configuration.Provider,
     SingletonImageLoader.Factory {
 
     @Inject
-    lateinit var workerFactory: HiltWorkerFactory
+    lateinit var workerFactory: Lazy<HiltWorkerFactory>
 
     @Inject
-    lateinit var imageLoader: ImageLoader
+    lateinit var imageLoader: Lazy<ImageLoader>
 
     @Inject
-    lateinit var userOptionsSyncManager: com.anisync.android.data.UserOptionsSyncManager
+    lateinit var userOptionsSyncManager: Lazy<com.anisync.android.data.UserOptionsSyncManager>
 
     @Inject
     lateinit var appLockManager: com.anisync.android.data.security.AppLockManager
@@ -48,10 +57,16 @@ class AniSyncApplication : Application(), Configuration.Provider,
     lateinit var appIconManager: com.anisync.android.data.AppIconManager
 
     @Inject
-    lateinit var updateManager: com.anisync.android.data.update.UpdateManager
+    lateinit var updateManager: Lazy<com.anisync.android.data.update.UpdateManager>
 
     @Inject
-    lateinit var appSettings: AppSettings
+    lateinit var appSettings: Lazy<AppSettings>
+
+    @Inject
+    lateinit var refreshPolicy: Lazy<RefreshPolicy>
+
+    @Inject
+    lateinit var widgetSync: Lazy<com.anisync.android.worker.WidgetSync>
 
     /**
      * Injected only so it exists before the first API call. It publishes itself as the resolver
@@ -60,6 +75,11 @@ class AniSyncApplication : Application(), Configuration.Provider,
      */
     @Inject
     lateinit var apiErrorMessages: com.anisync.android.data.network.ApiErrorMessages
+
+    @Volatile
+    private var imageLoaderCreated = false
+
+    private val deferredInitStarted = AtomicBoolean(false)
 
     private val applicationScope = CoroutineScope(
         SupervisorJob() + CoroutineExceptionHandler { _, throwable ->
@@ -73,7 +93,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
+            .setWorkerFactory(workerFactory.get())
             .apply {
                 workMetrics?.let {
                     setScheduleEventListener(it)
@@ -82,7 +102,10 @@ class AniSyncApplication : Application(), Configuration.Provider,
             }
             .build()
 
-    override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        imageLoaderCreated = true
+        return imageLoader.get()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -95,7 +118,24 @@ class AniSyncApplication : Application(), Configuration.Provider,
         // early, and this keeps it off the critical path of building the graph. See issue #84.
         AppCompatDelegate.setDefaultNightMode(AppSettings.persistedNightMode(this))
 
+        // Below Android 13 AppCompat keeps the app's language in memory only. Set here, before any
+        // activity exists, the first activity is created in it. Set from the activity, it recreated
+        // the activity on every cold start, so the phone's language showed first and the app
+        // started twice.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            val locale = AppSettings.persistedLocale(this)
+            if (locale != AppLocale.SYSTEM) {
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(locale.tag))
+            }
+        }
+
         installCrashHandler()
+
+        // The first screen and a sync that started this process already ask "is this fresh" by the
+        // saved refresh mode, with Android's Data Saver folded in. The policy follows later changes.
+        Lifetimes.use(
+            RefreshModes.effective(AppSettings.persistedRefreshMode(this), RefreshPolicy.androidDataSaverOn(this))
+        )
 
         // App lock: observe app-level background/foreground so the lock re-arms when AniSync is sent
         // to the background. Registered here (main thread, once) rather than per-activity.
@@ -109,11 +149,21 @@ class AniSyncApplication : Application(), Configuration.Provider,
         }
         Log.d("PerfMetrics", "Main thread AppInit took $mainThreadTime ms")
 
-        // Prime the WebView/Chromium provider early (posted, off the cold-start critical path) so
-        // the first SVG-heavy bio/activity doesn't pay the WebView init stall on screen entry.
-        com.anisync.android.presentation.components.WebViewWarmer.warmUp(this)
-
+        // Defer WorkManager scheduling, download cleanup, and options sync until MainActivity
+        // reports fully drawn so they do not contend with frame 1 on big CPU cores. A short
+        // fallback ensures non-UI cold wakes (widgets, notifications, workers) still run them.
         applicationScope.launch {
+            delay(DEFERRED_INIT_FALLBACK_MS)
+            runDeferredInit()
+        }
+    }
+
+    /** Triggers non-critical startup work once the first screen is drawn (idempotent). */
+    fun runDeferredInit() {
+        if (!deferredInitStarted.compareAndSet(false, true)) return
+        applicationScope.launch {
+            refreshPolicy.get().start(applicationScope)
+
             val backgroundInitTime = measureTimeMillis {
                 scheduleWorkersBackground()
             }
@@ -121,12 +171,16 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
             // An update APK is only wanted between its download finishing and the install tap,
             // and the app is not restarted in between. Anything still here is dead weight.
-            updateManager.cleanUpDownloads()
-        }
+            updateManager.get().cleanUpDownloads()
 
-        // Keep AniList account options (adult-content, languages, score format, …) in sync with the
-        // web so the app respects them. Off the cold-start critical path.
-        userOptionsSyncManager.start(applicationScope)
+            // Keep AniList account options (adult-content, languages, score format, etc.) in sync
+            // with the web so the app respects them. Built off the cold-start critical path.
+            userOptionsSyncManager.get().start(applicationScope)
+        }
+    }
+
+    private companion object {
+        private const val DEFERRED_INIT_FALLBACK_MS = 2_000L
     }
 
     private fun currentProcessName(): String = try {
@@ -166,38 +220,10 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
         val workManager = WorkManager.getInstance(this@AniSyncApplication)
 
-        // Schedule Airing Updates
-        // Six hourly, not hourly. The query window is bucketed to the start of the day, so an
-        // hourly run refetched three pages of near-identical data twenty four times over, and the
-        // countdown users actually see is computed locally from each episode's airingAt. Episode
-        // notifications do not read this table, they fetch their own.
-        val airingRequest =
-            PeriodicWorkRequestBuilder<com.anisync.android.worker.AiringScheduleWorker>(
-                6, TimeUnit.HOURS
-            )
-                .setConstraints(networkConstraints)
-                .build()
-
-        workManager.enqueueUniquePeriodicWork(
-            "AiringScheduleWorker",
-            ExistingPeriodicWorkPolicy.KEEP,
-            airingRequest
-        )
-
-        com.anisync.android.worker.AiringScheduleWorker.enqueueImmediate(this@AniSyncApplication)
-
-        // Schedule Trending Worker
-        val trendingRequest = PeriodicWorkRequestBuilder<com.anisync.android.worker.TrendingWorker>(
-            12, TimeUnit.HOURS
-        )
-            .setConstraints(networkConstraints)
-            .build()
-
-        workManager.enqueueUniquePeriodicWork(
-            "TrendingWorker",
-            ExistingPeriodicWorkPolicy.KEEP,
-            trendingRequest
-        )
+        // The airing schedule and trending syncs feed widgets and nothing else, so they are
+        // scheduled only while a widget that shows them is placed and the setting is on. A sync that
+        // came down inside its lifetime is not asked for again just because the process started.
+        widgetSync.get().reconcile()
 
         // Schedule Widget Refresh
         com.anisync.android.worker.WidgetRefreshWorker.schedule(this@AniSyncApplication)
@@ -222,7 +248,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
         com.anisync.android.worker.CacheMaintenanceWorker.schedule(this@AniSyncApplication)
 
         // Recaps are built on the 1st. A queued run is kept, the worker queues the one after it.
-        com.anisync.android.worker.RecapWorker.schedule(this@AniSyncApplication, appSettings.recapTime.value)
+        com.anisync.android.worker.RecapWorker.schedule(this@AniSyncApplication, appSettings.get().recapTime.value)
     }
 
     /**
@@ -240,14 +266,16 @@ class AniSyncApplication : Application(), Configuration.Provider,
         // Matched on the documented states rather than compared numerically, because the
         // constants are not ordered by severity: BACKGROUND is 40 while RUNNING_CRITICAL is 15.
         when (level) {
-            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> imageLoader.memoryCache?.clear()
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                if (imageLoaderCreated) imageLoader.get().memoryCache?.clear()
+            }
 
             ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,
             ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN,
             ComponentCallbacks2.TRIM_MEMORY_BACKGROUND,
             ComponentCallbacks2.TRIM_MEMORY_MODERATE,
             ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
-                imageLoader.memoryCache?.clear()
+                if (imageLoaderCreated) imageLoader.get().memoryCache?.clear()
                 ExoPlayerCache.releaseAllCaches()
             }
         }

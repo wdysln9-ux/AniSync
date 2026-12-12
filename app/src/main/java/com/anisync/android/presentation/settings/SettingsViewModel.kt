@@ -2,16 +2,15 @@ package com.anisync.android.presentation.settings
 
 import android.content.Context
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppIconManager
-import com.anisync.android.data.AppLocale
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.CacheInventory
 import com.anisync.android.data.CoverQuality
+import com.anisync.android.data.DisplaySize
+import com.anisync.android.data.MotionStyle
 import com.anisync.android.data.NavBarStyle
 import com.anisync.android.data.NotificationPreferences
 import com.anisync.android.data.account.AccountManager
@@ -73,6 +72,7 @@ class SettingsViewModel @Inject constructor(
     private val toastManager: ToastManager,
     private val rateLimitGate: com.anisync.android.data.network.RateLimitGate,
     rateLimitMonitor: com.anisync.android.data.network.RateLimitMonitor,
+    private val requestLedger: com.anisync.android.data.network.RequestLedger,
     private val supportPrompt: com.anisync.android.data.SupportPromptStore,
     supportersRepository: com.anisync.android.domain.SupportersRepository,
     @ApplicationContext private val context: Context
@@ -80,6 +80,9 @@ class SettingsViewModel @Inject constructor(
 
     /** Live request budget readout for the developer screen. */
     val rateLimitStats = rateLimitMonitor.stats
+
+    /** Who spent the budget, for the developer screen. */
+    val requestLedgerState = requestLedger.state
 
     val appIcon = appIconManager.current
 
@@ -177,13 +180,13 @@ class SettingsViewModel @Inject constructor(
                 listOf<Any>(reply, mention, like, message, follows)
             },
             combine(
+                notificationPreferences.inboxGroupingEnabled,
                 notificationPreferences.inboxReadTrackingEnabled,
                 notificationPreferences.inboxMarkReadOnOpen,
                 notificationPreferences.mediaUpdatesEnabled,
-                notificationPreferences.submissionUpdatesEnabled
-            ) { readTracking, markOnOpen, mediaUpdates, submissionUpdates ->
-                listOf<Any>(readTracking, markOnOpen, mediaUpdates, submissionUpdates)
-            }
+                notificationPreferences.submissionUpdatesEnabled,
+                notificationPreferences.followRequestsEnabled
+            ) { inbox -> inbox.toList<Any>() }
         ) { airing, forum, activity, inbox ->
             airing + forum + activity + inbox
         },
@@ -235,10 +238,12 @@ class SettingsViewModel @Inject constructor(
             activityLikeEnabled = notifications[12] as Boolean,
             activityMessageEnabled = notifications[13] as Boolean,
             followsEnabled = notifications[14] as Boolean,
-            inboxReadTrackingEnabled = notifications[15] as Boolean,
-            inboxMarkReadOnOpen = notifications[16] as Boolean,
-            mediaUpdatesEnabled = notifications[17] as Boolean,
-            submissionUpdatesEnabled = notifications[18] as Boolean,
+            inboxGroupingEnabled = notifications[15] as Boolean,
+            inboxReadTrackingEnabled = notifications[16] as Boolean,
+            inboxMarkReadOnOpen = notifications[17] as Boolean,
+            mediaUpdatesEnabled = notifications[18] as Boolean,
+            submissionUpdatesEnabled = notifications[19] as Boolean,
+            followRequestsEnabled = notifications[20] as Boolean,
             isAutoUpdateEnabled = updatesAndNav.autoUpdate,
             isPrereleaseAllowed = updatesAndNav.allowPrerelease,
             navBarStyle = updatesAndNav.navBarStyle,
@@ -268,16 +273,18 @@ class SettingsViewModel @Inject constructor(
             appSettings.mediaArtworkTheming,
             appSettings.scoreOnComplete,
             appSettings.displaySize,
-            ::Triple
+            appSettings.motionStyle,
+            ::DisplayChoices
         ),
-    ) { core, fontPlayground, amoled, appLock, (artworkTheming, scoreOnComplete, displaySize) ->
+    ) { core, fontPlayground, amoled, appLock, choices ->
         core.copy(
             fontPlayground = fontPlayground,
             amoledEnabled = amoled,
             appLockEnabled = appLock,
-            mediaArtworkTheming = artworkTheming,
-            scoreOnComplete = scoreOnComplete,
-            displaySize = displaySize
+            mediaArtworkTheming = choices.mediaArtworkTheming,
+            scoreOnComplete = choices.scoreOnComplete,
+            displaySize = choices.displaySize,
+            motionStyle = choices.motionStyle
         )
     }.stateIn(
         scope = viewModelScope,
@@ -288,6 +295,7 @@ class SettingsViewModel @Inject constructor(
             themeMode = appSettings.themeMode.value,
             amoledEnabled = appSettings.amoledEnabled.value,
             displaySize = appSettings.displaySize.value,
+            motionStyle = appSettings.motionStyle.value,
             navBarStyle = appSettings.navBarStyle.value,
             navBarShowLabels = appSettings.navBarShowLabels.value,
             navBarCornerRadius = appSettings.navBarCornerRadius.value,
@@ -306,6 +314,7 @@ class SettingsViewModel @Inject constructor(
             is SettingsAction.SetThemeMode -> appSettings.setThemeMode(action.mode)
             is SettingsAction.SetAmoledEnabled -> appSettings.setAmoledEnabled(action.enabled)
             is SettingsAction.SetDisplaySize -> appSettings.setDisplaySize(action.size)
+            is SettingsAction.SetMotionStyle -> appSettings.setMotionStyle(action.style)
             is SettingsAction.SetTitleLanguage -> appSettings.setTitleLanguage(action.language)
             is SettingsAction.SetCoverQuality -> appSettings.setCoverQuality(action.quality)
             is SettingsAction.SetHapticEnabled -> appSettings.setHapticEnabled(action.enabled)
@@ -330,7 +339,7 @@ class SettingsViewModel @Inject constructor(
                 action.service
             )
 
-            is SettingsAction.SetAppLocale -> setAppLocale(action.locale)
+            is SettingsAction.SetAppLocale -> appSettings.setAppLocale(action.locale)
             is SettingsAction.SetSelectedPalette -> appSettings.setSelectedPalette(action.paletteId)
             is SettingsAction.SetCustomSeedColor -> appSettings.setCustomSeedColor(action.color)
             is SettingsAction.SetPaletteStyle -> appSettings.setPaletteStyle(action.style)
@@ -388,11 +397,17 @@ class SettingsViewModel @Inject constructor(
                 action.enabled
             )
 
+            is SettingsAction.SetFollowRequestsEnabled ->
+                notificationPreferences.setFollowRequestsEnabled(action.enabled)
+
             is SettingsAction.SetMediaUpdatesEnabled ->
                 notificationPreferences.setMediaUpdatesEnabled(action.enabled)
 
             is SettingsAction.SetSubmissionUpdatesEnabled ->
                 notificationPreferences.setSubmissionUpdatesEnabled(action.enabled)
+
+            is SettingsAction.SetInboxGroupingEnabled ->
+                notificationPreferences.setInboxGroupingEnabled(action.enabled)
 
             is SettingsAction.SetInboxReadTrackingEnabled -> {
                 notificationPreferences.setInboxReadTrackingEnabled(action.enabled)
@@ -434,11 +449,12 @@ class SettingsViewModel @Inject constructor(
             SettingsAction.SendTestImminentNotification -> notificationDebugService.sendTestImminentNotification()
             SettingsAction.BumpInboxBadge -> notificationDebugService.bumpInboxBadge()
             SettingsAction.ClearAllNotifications -> notificationDebugService.clearAllNotifications()
-            is SettingsAction.ShowTestToast -> showSampleToast(action.type)
+            is SettingsAction.ShowTestToast -> showSampleToast(action.type, action.shared)
             is SettingsAction.SetSimulatedRateLimit -> {
                 rateLimitGate.simulatedLimit = action.limit
                 _simulatedRateLimit.value = action.limit
             }
+            SettingsAction.ClearRequestLedger -> requestLedger.reset()
 
             SettingsAction.FetchLatestRelease -> fetchLatestRelease()
             SettingsAction.ShowSupportCard -> supportPrompt.show()
@@ -462,7 +478,7 @@ class SettingsViewModel @Inject constructor(
      * the samples carry the parts that cannot be seen in a preview: a real deadline, more than one
      * field message, and an action.
      */
-    private fun showSampleToast(type: ToastType) {
+    private fun showSampleToast(type: ToastType, shared: Boolean = false) {
         when (type) {
             ToastType.PACING -> toastManager.showThrottleNotice()
 
@@ -477,6 +493,7 @@ class SettingsViewModel @Inject constructor(
                 retryAtElapsedMs = SystemClock.elapsedRealtime() + SAMPLE_BLOCK_MS,
                 totalSeconds = SAMPLE_BLOCK_MS / 1_000,
                 key = "rate-limit:preview:" + SystemClock.elapsedRealtime(),
+                shared = shared,
             )
 
             ToastType.VALIDATION_ERROR -> toastManager.showToast(
@@ -546,16 +563,6 @@ class SettingsViewModel @Inject constructor(
                 }
             }
         }
-    }
-
-    private fun setAppLocale(locale: AppLocale) {
-        appSettings.setAppLocale(locale)
-        val localeList = if (locale == AppLocale.SYSTEM) {
-            LocaleListCompat.getEmptyLocaleList()
-        } else {
-            LocaleListCompat.forLanguageTags(locale.tag)
-        }
-        AppCompatDelegate.setApplicationLocales(localeList)
     }
 
     /**
@@ -630,3 +637,11 @@ private fun FontAxisOverrides.withAxis(axis: FontPlaygroundAxis, value: Float): 
         FontPlaygroundAxis.SLANT -> copy(slant = value)
         FontPlaygroundAxis.ROUNDNESS -> copy(roundness = value)
     }
+
+/** The overflow of the settings combine, which is already at the five flows its typed overload takes. */
+private data class DisplayChoices(
+    val mediaArtworkTheming: Boolean,
+    val scoreOnComplete: Boolean,
+    val displaySize: DisplaySize,
+    val motionStyle: MotionStyle,
+)

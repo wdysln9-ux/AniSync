@@ -7,6 +7,9 @@ import com.anisync.android.domain.PeopleSort
 import com.anisync.android.domain.PersonStat
 import com.anisync.android.type.UserStatisticsSort
 import com.anisync.android.GetUserStatisticsQuery
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.allowStaleInManual
 import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.ActivityHistoryDay
@@ -32,10 +35,12 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.fetchPolicy
+import com.apollographql.cache.normalized.isFromCache
 import javax.inject.Inject
 
 class StatisticsRepositoryImpl @Inject constructor(
-    private val apolloClient: ApolloClient
+    private val apolloClient: ApolloClient,
+    private val freshness: FreshnessStore
 ) : StatisticsRepository {
 
     @Suppress("DEPRECATION") // User.stats is deprecated but is the only source of activityHistory
@@ -44,12 +49,14 @@ class StatisticsRepositoryImpl @Inject constructor(
         policy: CachePolicy
     ): Result<UserStatistics> {
         return safeApiCall {
+            val owner = freshness.owner()
             val response = apolloClient.query(
                 GetUserStatisticsQuery(userId = Optional.present(userId))
-            ).fetchPolicy(policy.toFetchPolicy()).execute()
+            ).fetchPolicy(policy.toFetchPolicy()).allowStaleInManual().execute()
 
             val user = response.dataOrThrow().User
                 ?: throw Exception("User not found")
+            freshness.recordAnswer(FreshnessKey.stats(userId), response.isFromCache, owner)
 
             val animeApi = user.statistics?.anime
                 ?: throw Exception("No anime statistics available")
@@ -105,12 +112,12 @@ class StatisticsRepositoryImpl @Inject constructor(
         when (list) {
             PeopleList.ANIME_VOICE_ACTORS -> statistics.anime?.voiceActors.orEmpty().mapNotNull { entry ->
                 entry?.voiceActor?.let {
-                    PersonStat(it.id, it.name?.full ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.minutesWatched ?: 0) / 60f)
+                    PersonStat(it.id, it.name?.userPreferred ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.minutesWatched ?: 0) / 60f)
                 }
             }
             PeopleList.ANIME_STAFF -> statistics.anime?.staff.orEmpty().mapNotNull { entry ->
                 entry?.staff?.let {
-                    PersonStat(it.id, it.name?.full ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.minutesWatched ?: 0) / 60f)
+                    PersonStat(it.id, it.name?.userPreferred ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.minutesWatched ?: 0) / 60f)
                 }
             }
             PeopleList.ANIME_STUDIOS -> statistics.anime?.studios.orEmpty().mapNotNull { entry ->
@@ -120,7 +127,7 @@ class StatisticsRepositoryImpl @Inject constructor(
             }
             PeopleList.MANGA_STAFF -> statistics.manga?.staff.orEmpty().mapNotNull { entry ->
                 entry?.staff?.let {
-                    PersonStat(it.id, it.name?.full ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.chaptersRead ?: 0).toFloat())
+                    PersonStat(it.id, it.name?.userPreferred ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.chaptersRead ?: 0).toFloat())
                 }
             }
         }
@@ -237,7 +244,7 @@ class StatisticsRepositoryImpl @Inject constructor(
                 v?.voiceActor?.let { va ->
                     VoiceActorStat(
                         id = va.id,
-                        name = va.name?.full ?: "Unknown",
+                        name = va.name?.userPreferred ?: "Unknown",
                         imageUrl = va.image?.medium,
                         count = v.count,
                         meanScore = (v.meanScore ?: 0.0).toFloat(),
@@ -249,7 +256,7 @@ class StatisticsRepositoryImpl @Inject constructor(
                 s?.staff?.let { st ->
                     StaffStat(
                         id = st.id,
-                        name = st.name?.full ?: "Unknown",
+                        name = st.name?.userPreferred ?: "Unknown",
                         imageUrl = st.image?.medium,
                         count = s.count,
                         meanScore = (s.meanScore ?: 0.0).toFloat(),
@@ -358,7 +365,7 @@ class StatisticsRepositoryImpl @Inject constructor(
                 s?.staff?.let { st ->
                     StaffStat(
                         id = st.id,
-                        name = st.name?.full ?: "Unknown",
+                        name = st.name?.userPreferred ?: "Unknown",
                         imageUrl = st.image?.medium,
                         count = s.count,
                         meanScore = (s.meanScore ?: 0.0).toFloat(),

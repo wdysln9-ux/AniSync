@@ -1,5 +1,6 @@
 package com.anisync.android.data.network
 
+import com.anisync.android.GetSearchTaxonomyQuery
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.cache.Cache.cache
 import com.anisync.android.data.util.ApiError
@@ -74,18 +75,19 @@ class AniListClientTest {
         retry: RetryPolicy = RetryPolicy(RetryConfig(jitterMs = 0), Random(0)),
     ): ApolloClient = ApolloClient.Builder()
         .serverUrl(mockServer.url())
-        .addHttpInterceptor(AniListHttpInterceptor(auth, gate))
+        .addHttpInterceptor(AniListHttpInterceptor(auth, gate, testLedger()))
         .httpExposeErrorBody(true)
         .addInterceptor(RequestCoalescer(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
         .addInterceptor(
             AniListErrorInterceptor(auth, gate, retry),
             ApolloInterceptor.InsertionPoint.BeforeNetwork,
         )
+        .addInterceptor(RequestCostInterceptor(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
         .build()
 
-    private fun gate() = RateLimitGate(
+    private fun gate(monitor: RateLimitMonitor = RateLimitMonitor()) = RateLimitGate(
         clock = Clock { System.nanoTime() / 1_000_000 },
-        monitor = RateLimitMonitor(),
+        monitor = monitor,
         persistence = RateLimitPersistence.None,
         config = RateLimitConfig(minGapMs = 0, jitterMs = 0),
         random = Random(0),
@@ -100,6 +102,18 @@ class AniListClientTest {
         val headers = mockServer.takeRequest().headers.mapKeys { it.key.lowercase() }
         assertEquals(AniListIdentity.USER_AGENT, headers["user-agent"])
         assertEquals(AniListIdentity.REFERER, headers["referer"])
+    }
+
+    @Test
+    fun `a request is charged what it costs and the price stays on the device`() = runTest {
+        mockServer.enqueueString("""{"data":{"GenreCollection":[],"MediaTagCollection":[]}}""")
+        val monitor = RateLimitMonitor()
+        client(gate(monitor), FakeSession()).query(GetSearchTaxonomyQuery()).execute()
+
+        val headers = mockServer.takeRequest().headers.mapKeys { it.key.lowercase() }
+        assertNull(headers[RequestCost.HEADER.lowercase()])
+        // Two roots, and no header came back to say the server counted otherwise.
+        assertEquals(RateLimitWindow.DEFAULT_LIMIT - 2, monitor.stats.value.remaining)
     }
 
     /**
@@ -226,7 +240,7 @@ class AniListClientTest {
         val gate = gate()
         val apollo = ApolloClient.Builder()
             .serverUrl(mockServer.url())
-            .addHttpInterceptor(AniListHttpInterceptor(session, gate))
+            .addHttpInterceptor(AniListHttpInterceptor(session, gate, testLedger()))
             .addHttpInterceptor(SwitchWhileOut(session, to = "next"))
             .httpExposeErrorBody(true)
             .addInterceptor(RequestCoalescer(session), ApolloInterceptor.InsertionPoint.BeforeNetwork)
@@ -265,7 +279,7 @@ class AniListClientTest {
         val apollo = ApolloClient.Builder()
             .serverUrl(mockServer.url())
             .addHttpInterceptor(SwitchAfterAnswer(session, to = "next"))
-            .addHttpInterceptor(AniListHttpInterceptor(session, gate))
+            .addHttpInterceptor(AniListHttpInterceptor(session, gate, testLedger()))
             .httpExposeErrorBody(true)
             .addInterceptor(
                 AniListErrorInterceptor(session, gate, RetryPolicy(RetryConfig(jitterMs = 0), Random(0))),

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +64,7 @@ import com.anisync.android.ui.theme.AniListProfileColors
 internal fun AniListOptionsContent(
     uiState: AniListOptionsUiState,
     onAction: (AniListOptionsAction) -> Unit,
+    onOpenSentFollowRequests: () -> Unit = {},
 ) {
     val options = uiState.options
 
@@ -70,6 +72,8 @@ internal fun AniListOptionsContent(
     // Read once on entry so the pill stays up for the visit that clears it.
     val showAdultOptionsNew = remember { WhatsNewItem.ANILIST_ADULT_OPTIONS in whatsNewStore.active.value }
     LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.ANILIST_ADULT_OPTIONS) }
+    val showSentRequestsNew = remember { WhatsNewItem.ANILIST_SENT_FOLLOW_REQUESTS in whatsNewStore.active.value }
+    LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.ANILIST_SENT_FOLLOW_REQUESTS) }
 
     SectionHeader("These settings are stored on your AniList account and sync with the website.")
 
@@ -196,9 +200,7 @@ internal fun AniListOptionsContent(
             OptionPickerSheet(
                 title = "Merge consecutive activity",
                 options = ACTIVITY_MERGE_PRESETS,
-                selected = ACTIVITY_MERGE_PRESETS.minByOrNull {
-                    kotlin.math.abs(it - (options?.activityMergeTime ?: 0))
-                },
+                selected = activityMergePreset(options?.activityMergeTime),
                 label = { activityMergeLabel(it) },
                 onSelect = {
                     onAction(AniListOptionsAction.SetActivityMergeTime(it))
@@ -207,6 +209,24 @@ internal fun AniListOptionsContent(
                 onDismiss = { showMergeSheet = false },
             )
         }
+
+        SettingsItem(
+            title = stringResource(R.string.settings_sent_follow_requests),
+            subtitle = stringResource(R.string.settings_sent_follow_requests_desc),
+            onClick = onOpenSentFollowRequests,
+            titleBadge = if (showSentRequestsNew) {
+                { WhatsNewPill(WhatsNewItem.Kind.NEW) }
+            } else {
+                null
+            },
+            trailingContent = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        )
     }
 
     SectionLabel("Create list activity for")
@@ -428,13 +448,29 @@ internal fun AniListTitleLanguage.toBaseLanguage(): AniListTitleLanguage = when 
     AniListTitleLanguage.NATIVE, AniListTitleLanguage.NATIVE_STYLISED -> AniListTitleLanguage.NATIVE
 }
 
-private val ACTIVITY_MERGE_PRESETS = listOf(0, 30, 60, 120, 360, 720, 1440, 20160)
+private const val MERGE_TWO_WEEKS = 20160
+
+// AniList reads anything above two weeks as Always, and its website saves 29160 for it.
+private const val MERGE_ALWAYS = 29160
+
+internal val ACTIVITY_MERGE_PRESETS =
+    listOf(0, 30, 60, 120, 180, 360, 720, 1440, 2880, 4320, 10080, MERGE_TWO_WEEKS, MERGE_ALWAYS)
 
 internal fun activityMergeLabel(minutes: Int?): String = when {
     minutes == null -> "Default"
     minutes <= 0 -> "Never"
-    minutes >= 20160 -> "Always"
-    minutes < 60 -> "$minutes minutes"
-    minutes < 1440 -> "${minutes / 60} hour${if (minutes >= 120) "s" else ""}"
-    else -> "${minutes / 1440} day${if (minutes >= 2880) "s" else ""}"
+    minutes > MERGE_TWO_WEEKS -> "Always"
+    minutes % 10080 == 0 -> unitCount(minutes / 10080, "week")
+    minutes % 1440 == 0 -> unitCount(minutes / 1440, "day")
+    minutes % 60 == 0 -> unitCount(minutes / 60, "hour")
+    else -> unitCount(minutes, "minute")
+}
+
+private fun unitCount(count: Int, unit: String): String = if (count == 1) "1 $unit" else "$count ${unit}s"
+
+internal fun activityMergePreset(minutes: Int?): Int? = when {
+    minutes == null -> null
+    minutes <= 0 -> 0
+    minutes > MERGE_TWO_WEEKS -> MERGE_ALWAYS
+    else -> minutes.takeIf { it in ACTIVITY_MERGE_PRESETS }
 }

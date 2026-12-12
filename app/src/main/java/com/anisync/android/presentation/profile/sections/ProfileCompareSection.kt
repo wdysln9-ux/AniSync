@@ -50,17 +50,20 @@ import com.anisync.android.presentation.components.MediaPosterCardDefaults
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.WhatsNewPill
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.components.ProfileListRow
 import com.anisync.android.presentation.profile.lists.ListComparison
 import com.anisync.android.presentation.profile.lists.ScoreVerdict
 import com.anisync.android.presentation.profile.lists.SharedTitle
 import com.anisync.android.presentation.profile.lists.compareLists
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.rememberIntegerFormat
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.LocalExpressiveTypography
+import com.anisync.android.util.getTitle
 import java.util.Locale
-import com.anisync.android.presentation.util.rememberIntegerFormat
 
 @Composable
 internal fun OverviewCompareCard(
@@ -75,7 +78,7 @@ internal fun OverviewCompareCard(
         Spacer(modifier = Modifier.height(14.dp))
         CompareHero(comparison, ownerName, MediaType.ANIME)
         comparison.sameScore?.let {
-            CompareFact(Icons.Outlined.CheckCircle, stringResource(R.string.profile_compare_same_score, it.theirs.titleUserPreferred))
+            CompareFact(Icons.Outlined.CheckCircle, stringResource(R.string.profile_compare_same_score, it.theirs.getTitle(LocalTitleLanguage.current)))
         }
         if (comparison.theirTensNotYours.isNotEmpty()) {
             val count = comparison.theirTensNotYours.size
@@ -234,8 +237,8 @@ fun LazyListScope.profileComparePage(
     item(key = "compare_summary", contentType = "compare_summary") {
         CompareSummary(comparison, type, ownerName, yourAvatar, theirAvatar)
     }
-    sharedSection("compare_both", R.string.profile_compare_both_scored, comparison.bothScored, yourScoreFormat, titleLanguage, type, onMediaClick, "compare_both" in expanded, onExpand, yourAvatar, theirAvatar, ownerName)
-    sharedSection("compare_also", R.string.profile_compare_also_shared, comparison.alsoShared, yourScoreFormat, titleLanguage, type, onMediaClick, "compare_also" in expanded, onExpand, yourAvatar, theirAvatar, ownerName)
+    sharedSection(Morphs.COMPARE_BOTH, R.string.profile_compare_both_scored, comparison.bothScored, yourScoreFormat, titleLanguage, type, onMediaClick, Morphs.COMPARE_BOTH in expanded, onExpand, yourAvatar, theirAvatar, ownerName)
+    sharedSection(Morphs.COMPARE_ALSO, R.string.profile_compare_also_shared, comparison.alsoShared, yourScoreFormat, titleLanguage, type, onMediaClick, Morphs.COMPARE_ALSO in expanded, onExpand, yourAvatar, theirAvatar, ownerName)
     if (comparison.theirTensNotYours.isNotEmpty()) {
         item(key = "compare_tens", contentType = "compare_shelf") {
             PosterShelf(
@@ -243,7 +246,7 @@ fun LazyListScope.profileComparePage(
                 items = comparison.theirTensNotYours,
                 titleLanguage = titleLanguage,
                 onMediaClick = onMediaClick,
-                prefix = "compare_tens"
+                prefix = Morphs.COMPARE_TENS
             )
         }
     }
@@ -254,7 +257,7 @@ fun LazyListScope.profileComparePage(
                 items = comparison.onlyYours,
                 titleLanguage = titleLanguage,
                 onMediaClick = onMediaClick,
-                prefix = "compare_only"
+                prefix = Morphs.COMPARE_ONLY
             )
         }
     }

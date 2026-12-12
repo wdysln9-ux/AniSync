@@ -6,6 +6,7 @@ import com.anisync.android.data.AppLocale
 import com.anisync.android.data.AvatarShape
 import com.anisync.android.data.CoverQuality
 import com.anisync.android.data.DisplaySize
+import com.anisync.android.data.MotionStyle
 import com.anisync.android.data.NavBarStyle
 import com.anisync.android.data.StartScreen
 import com.anisync.android.data.StreamingService
@@ -21,6 +22,7 @@ sealed interface SettingsAction {
     data class SetThemeMode(val mode: ThemeMode) : SettingsAction
     data class SetAmoledEnabled(val enabled: Boolean) : SettingsAction
     data class SetDisplaySize(val size: DisplaySize) : SettingsAction
+    data class SetMotionStyle(val style: MotionStyle) : SettingsAction
     data class SetTitleLanguage(val language: TitleLanguage) : SettingsAction
     data class SetCoverQuality(val quality: CoverQuality) : SettingsAction
     data class SetHapticEnabled(val enabled: Boolean) : SettingsAction
@@ -60,8 +62,10 @@ sealed interface SettingsAction {
     data class SetActivityLikeEnabled(val enabled: Boolean) : SettingsAction
     data class SetActivityMessageEnabled(val enabled: Boolean) : SettingsAction
     data class SetFollowsEnabled(val enabled: Boolean) : SettingsAction
+    data class SetFollowRequestsEnabled(val enabled: Boolean) : SettingsAction
     data class SetMediaUpdatesEnabled(val enabled: Boolean) : SettingsAction
     data class SetSubmissionUpdatesEnabled(val enabled: Boolean) : SettingsAction
+    data class SetInboxGroupingEnabled(val enabled: Boolean) : SettingsAction
     data class SetInboxReadTrackingEnabled(val enabled: Boolean) : SettingsAction
     data class SetInboxMarkReadOnOpen(val enabled: Boolean) : SettingsAction
     data class SetStreamingDelayMinutes(val minutes: Int) : SettingsAction
@@ -87,10 +91,15 @@ sealed interface SettingsAction {
     data object BumpInboxBadge : SettingsAction
     data object ClearAllNotifications : SettingsAction
 
-    data class ShowTestToast(val type: com.anisync.android.presentation.components.alert.ToastType) : SettingsAction
+    /** [shared] picks the rate limit copy that says other devices on the network share the limit. */
+    data class ShowTestToast(
+        val type: com.anisync.android.presentation.components.alert.ToastType,
+        val shared: Boolean = false,
+    ) : SettingsAction
 
     /** Pins the request budget the gate believes it has, or null to use the real one. */
     data class SetSimulatedRateLimit(val limit: Int?) : SettingsAction
+    data object ClearRequestLedger : SettingsAction
 
     data object FetchLatestRelease : SettingsAction
 
@@ -137,6 +146,7 @@ data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoledEnabled: Boolean = false,
     val displaySize: DisplaySize = DisplaySize.DEFAULT,
+    val motionStyle: MotionStyle = MotionStyle.EXPRESSIVE,
     val titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
     val coverQuality: CoverQuality = CoverQuality.LARGE,
     val hapticEnabled: Boolean = true,
@@ -177,9 +187,11 @@ data class SettingsUiState(
     val activityLikeEnabled: Boolean = true,
     val activityMessageEnabled: Boolean = true,
     val followsEnabled: Boolean = true,
+    val followRequestsEnabled: Boolean = true,
     val mediaUpdatesEnabled: Boolean = true,
     val submissionUpdatesEnabled: Boolean = true,
     val streamingDelayMinutes: Int = 0,
+    val inboxGroupingEnabled: Boolean = true,
     val inboxReadTrackingEnabled: Boolean = true,
     val inboxMarkReadOnOpen: Boolean = false,
 

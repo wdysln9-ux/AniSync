@@ -5,13 +5,16 @@ import com.anisync.android.DeleteActivityReplyMutation
 import com.anisync.android.GetActivityLikesQuery
 import com.anisync.android.GetActivityQuery
 import com.anisync.android.GetActivityReplyLikesQuery
+import com.anisync.android.GetViewerPrivacyQuery
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.SaveActivityReplyMutation
 import com.anisync.android.SaveTextActivityMutation
 import com.anisync.android.ToggleActivityLikeMutation
 import com.anisync.android.ToggleActivityReplyLikeMutation
 import com.anisync.android.ToggleActivitySubscriptionMutation
+import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.mapper.toDomain
+import com.anisync.android.data.network.withRequestSource
 import com.anisync.android.data.util.ApiError
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.ActivityDetail
@@ -19,17 +22,25 @@ import com.anisync.android.domain.ActivityReply
 import com.anisync.android.domain.ActivityRepository
 import com.anisync.android.domain.LikeState
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.UserSummary
+import com.anisync.android.domain.listActivityBody
+import com.anisync.android.type.UserPrivacy
+import com.anisync.android.util.getTitle
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 class ActivityRepositoryImpl @Inject constructor(
-    private val apolloClient: ApolloClient
+    private val apolloClient: ApolloClient,
+    private val appSettings: AppSettings,
+    private val accountStore: AccountStore,
+    private val viewerSnapshot: ViewerSnapshot
 ) : ActivityRepository {
 
     @Volatile private var cachedViewerId: Int? = null
@@ -165,6 +176,22 @@ class ActivityRepositoryImpl @Inject constructor(
             ?: throw Exception("Status was not posted")
     }
 
+    override suspend fun viewerIsPrivate(): Boolean {
+        viewerSnapshot.recent()?.viewer?.privacy?.let { return it == UserPrivacy.PRIVATE }
+        return try {
+            withRequestSource("status.privacy") {
+                apolloClient.query(GetViewerPrivacyQuery())
+                    .fetchPolicy(FetchPolicy.CacheFirst)
+                    .execute()
+                    .data?.Viewer?.privacy == UserPrivacy.PRIVATE
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     override suspend fun saveMessageActivity(
         id: Int,
         recipientId: Int,
@@ -247,6 +274,8 @@ class ActivityRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getViewerId(): Int? {
+        // The signed in account's id is the viewer's id, so nothing needs asking AniList.
+        accountStore.activeAccount.value?.id?.takeIf { it > 0 }?.let { return it }
         cachedViewerId?.let { return it }
         return try {
             val response = apolloClient
@@ -264,16 +293,14 @@ class ActivityRepositoryImpl @Inject constructor(
     private fun GetActivityQuery.Activity.toDomain(): ActivityDetail? {
         onListActivity?.let { l ->
             if (l.user?.isBlocked == true) return null
-            val mediaTitle = l.media?.title?.userPreferred ?: "media"
-            val mediaUrl = l.media?.siteUrl
-            val statusText = (l.status ?: "Updated").trim()
-            val progressText = l.progress?.trim().orEmpty()
-            val mediaLink = if (mediaUrl != null) "[$mediaTitle]($mediaUrl)" else mediaTitle
-            val body = buildString {
-                append(statusText.replaceFirstChar { it.titlecase() })
-                if (progressText.isNotEmpty()) append(" ").append(progressText).append(" of")
-                append(" ").append(mediaLink)
-            }
+            val body = listActivityBody(
+                status = l.status,
+                progress = l.progress,
+                mediaTitle = l.media?.title
+                    ?.let { TitleSet(it.romaji, it.english, it.native, it.userPreferred).getTitle(appSettings.titleLanguage.value) }
+                    ?: "media",
+                mediaUrl = l.media?.siteUrl,
+            )
             return ActivityDetail(
                 id = l.id,
                 body = body,
@@ -351,6 +378,7 @@ class ActivityRepositoryImpl @Inject constructor(
             return ActivityDetail(
                 id = m.id,
                 body = m.message.orEmpty(),
+                bodyMarkdown = m.rawMessage,
                 createdAt = m.createdAt.toLong(),
                 likeCount = m.likeCount,
                 isLiked = m.isLiked == true,

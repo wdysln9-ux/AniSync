@@ -1,19 +1,9 @@
 package com.anisync.android.presentation.settings
 
 import android.Manifest
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,12 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -54,6 +41,7 @@ import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.components.WhatsNewPill
 import com.anisync.android.presentation.components.rememberControlledSliderState
+import com.anisync.android.presentation.settings.components.NotificationPermissionBanner
 import com.anisync.android.util.NotificationPermissionHelper
 
 /**
@@ -85,12 +73,17 @@ fun NotificationsScreen(
     val activityMessageEnabled = uiState.activityMessageEnabled
     val followsEnabled = uiState.followsEnabled
     val streamingDelayMinutes = uiState.streamingDelayMinutes
+    val inboxGroupingEnabled = uiState.inboxGroupingEnabled
     val inboxReadTrackingEnabled = uiState.inboxReadTrackingEnabled
     val inboxMarkReadOnOpen = uiState.inboxMarkReadOnOpen
     val whatsNewStore = LocalWhatsNew.current
     // Read once on entry so the pill stays up for the visit that clears it.
     val showMediaAlertsNew = remember { WhatsNewItem.NOTIFICATIONS_MEDIA in whatsNewStore.active.value }
     LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.NOTIFICATIONS_MEDIA) }
+    val showFollowRequestsNew = remember { WhatsNewItem.NOTIFICATIONS_FOLLOW_REQUESTS in whatsNewStore.active.value }
+    LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.NOTIFICATIONS_FOLLOW_REQUESTS) }
+    val showGroupingNew = remember { WhatsNewItem.NOTIFICATIONS_GROUPING in whatsNewStore.active.value }
+    LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.NOTIFICATIONS_GROUPING) }
 
     var hasSystemPermission by rememberSaveable { mutableStateOf(true) }
 
@@ -121,40 +114,7 @@ fun NotificationsScreen(
         onBackClick = onBackClick,
         modifier = modifier
     ) {
-        AnimatedVisibility(
-            visible = !hasSystemPermission && isNotificationsEnabled,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        MaterialTheme.colorScheme.errorContainer,
-                        RoundedCornerShape(16.dp)
-                    )
-                    .clickable {
-                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.fromParts("package", context.packageName, null)
-                        }
-                        context.startActivity(intent)
-                    }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Default.Warning,
-                    contentDescription = stringResource(R.string.a11y_settings_notification_warning),
-                    tint = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    stringResource(R.string.notification_permission_revoked),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-        }
+        NotificationPermissionBanner(visible = !hasSystemPermission && isNotificationsEnabled)
 
         SettingsGroup {
             SwitchSettingsItem(
@@ -184,6 +144,20 @@ fun NotificationsScreen(
             SettingsSectionLabel(stringResource(R.string.notification_group_inbox))
 
             SettingsGroup {
+                SwitchSettingsItem(
+                    title = stringResource(R.string.notification_inbox_grouping),
+                    subtitle = stringResource(R.string.notification_inbox_grouping_desc),
+                    checked = inboxGroupingEnabled,
+                    onCheckedChange = {
+                        viewModel.onAction(SettingsAction.SetInboxGroupingEnabled(it))
+                    },
+                    titleBadge = if (showGroupingNew) {
+                        { WhatsNewPill(WhatsNewItem.Kind.NEW) }
+                    } else {
+                        null
+                    }
+                )
+                SettingsDivider()
                 SwitchSettingsItem(
                     title = stringResource(R.string.notification_inbox_read_tracking),
                     subtitle = stringResource(R.string.notification_inbox_read_tracking_desc),
@@ -335,6 +309,19 @@ fun NotificationsScreen(
                     checked = followsEnabled,
                     enabled = isNotificationsEnabled,
                     onCheckedChange = { viewModel.onAction(SettingsAction.SetFollowsEnabled(it)) }
+                )
+                SettingsDivider()
+                SwitchSettingsItem(
+                    title = stringResource(R.string.notification_follow_requests),
+                    subtitle = stringResource(R.string.notification_follow_requests_desc),
+                    checked = uiState.followRequestsEnabled,
+                    enabled = isNotificationsEnabled,
+                    onCheckedChange = { viewModel.onAction(SettingsAction.SetFollowRequestsEnabled(it)) },
+                    titleBadge = if (showFollowRequestsNew) {
+                        { WhatsNewPill(WhatsNewItem.Kind.NEW) }
+                    } else {
+                        null
+                    }
                 )
             }
 

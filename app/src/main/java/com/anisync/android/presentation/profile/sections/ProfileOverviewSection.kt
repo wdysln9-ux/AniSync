@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -14,12 +15,14 @@ import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.ActivityHistoryDay
 import com.anisync.android.domain.ActivityType
-import com.anisync.android.domain.canDelete
-import com.anisync.android.domain.canEdit
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.domain.canDelete
+import com.anisync.android.domain.canEdit
 import com.anisync.android.presentation.components.ReviewCard
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.ProfileFavoritesFilter
 import com.anisync.android.presentation.profile.components.ActivityCard
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
@@ -53,7 +56,9 @@ internal class OverviewBlocks(
     val onEditActivity: ((Int) -> Unit)?,
     val onOpenWatching: () -> Unit,
     val onOpenReviews: () -> Unit,
-    val onReviewClick: (MediaReview) -> Unit
+    val onReviewClick: (MediaReview) -> Unit,
+    /** The Overview reached the place the latest review shows, which is what asks for it. */
+    val onReviewsNeeded: () -> Unit
 ) {
     val pinned = profile.activities.firstOrNull { it.isPinned }
     val updates = profile.activities.filter { it.type == ActivityType.MEDIA_LIST && !it.isPinned }.take(RECENT_UPDATES)
@@ -101,12 +106,17 @@ internal fun LazyListScope.profileOverviewBlocks(blocks: OverviewBlocks) {
     if (blocks.latestReview != null) {
         item(key = "overview_review", contentType = "overview_review") { OverviewReview(blocks, blocks.latestReview) }
     }
-    item(key = "overview_end", contentType = "overview_end") { Spacer(modifier = Modifier.height(16.dp)) }
+    item(key = "overview_end", contentType = "overview_end") {
+        Spacer(modifier = Modifier.height(16.dp))
+        // The latest review is the last block, so it is asked for once the list gets this far.
+        LaunchedEffect(Unit) { blocks.onReviewsNeeded() }
+    }
 }
 
 /** The blocks T1 and T3 put in the first column of a wide pane, under whatever leads it. */
 @Composable
 internal fun OverviewColumnA(blocks: OverviewBlocks) {
+    LaunchedEffect(Unit) { blocks.onReviewsNeeded() }
     Column {
         if (blocks.updates.isNotEmpty()) OverviewUpdates(blocks)
         if (blocks.latestReview != null) OverviewReview(blocks, blocks.latestReview)
@@ -145,7 +155,8 @@ private fun OverviewPinned(blocks: OverviewBlocks) {
         onEditClick = if (canEdit) blocks.onEditActivity?.let { { it(pinned.id) } } else null,
         maxBodyLines = 10,
         showAuthor = true,
-        pinnedLabel = true
+        pinnedLabel = true,
+        morphSource = "profile_overview"
     )
 }
 
@@ -201,8 +212,12 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                 FavouriteKindLabel(stringResource(R.string.profile_cast_characters))
                 FavouritePortraitRow(
                     items = profile.favoriteCharactersOverview.take(FAVOURITES_PER_KIND).map {
-                        FavouritePortrait(it.id, it.imageUrl, it.nameUserPreferred, it.series?.getTitle(blocks.titleLanguage))
+                        FavouritePortrait(
+                            it.id, it.imageUrl, it.nameUserPreferred, it.series?.getTitle(blocks.titleLanguage),
+                            offer = it::offerAsHandoff
+                        )
                     },
+                    kind = Morphs.CHARACTER,
                     onClick = blocks.onCharacterClick
                 )
             }
@@ -210,8 +225,12 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                 FavouriteKindLabel(stringResource(R.string.profile_cast_staff))
                 FavouritePortraitRow(
                     items = profile.favoriteStaffOverview.take(FAVOURITES_PER_KIND).map {
-                        FavouritePortrait(it.id, it.imageUrl, it.nameUserPreferred, it.primaryOccupations.firstOrNull())
+                        FavouritePortrait(
+                            it.id, it.imageUrl, it.nameUserPreferred, it.primaryOccupations.firstOrNull(),
+                            offer = it::offerAsHandoff
+                        )
                     },
+                    kind = Morphs.STAFF,
                     onClick = blocks.onStaffClick
                 )
             }

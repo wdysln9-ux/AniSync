@@ -1,7 +1,6 @@
 package com.anisync.android.presentation.components.alert
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -53,6 +52,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
+import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.formatClock
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -316,7 +317,7 @@ private fun CountdownLabel(remaining: State<Long>, accent: Color) {
     // composition is running under rather than the process default.
     val locale = LocalConfiguration.current.locales[0]
     Text(
-        text = String.format(locale, "%d:%02d", seconds / 60, seconds % 60),
+        text = formatClock(seconds, locale),
         style = MaterialTheme.typography.labelLarge,
         color = accent,
         modifier = Modifier
@@ -357,6 +358,8 @@ private fun rememberSwipeToDismiss(onDismiss: () -> Unit): Modifier {
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
     val offsetY = remember { Animatable(0f) }
+    // A spring keeps the finger's speed when the toast is let go short of dismissing.
+    val snapBack = AppMotion.rememberFastFloatSpatialSpec()
 
     return Modifier
         .offset { IntOffset(offsetX.value.roundToInt(), offsetY.value.roundToInt()) }
@@ -371,9 +374,9 @@ private fun rememberSwipeToDismiss(onDismiss: () -> Unit): Modifier {
                 scope.launch { offsetX.snapTo(offsetX.value + delta) }
             },
             orientation = Orientation.Horizontal,
-            onDragStopped = {
+            onDragStopped = { velocity ->
                 if (abs(offsetX.value) > 300) onDismiss()
-                else offsetX.animateTo(0f, tween(300))
+                else offsetX.animateTo(0f, snapBack, initialVelocity = velocity)
             }
         )
         .draggable(
@@ -383,9 +386,9 @@ private fun rememberSwipeToDismiss(onDismiss: () -> Unit): Modifier {
                 }
             },
             orientation = Orientation.Vertical,
-            onDragStopped = {
+            onDragStopped = { velocity ->
                 if (offsetY.value < -200) onDismiss()
-                else offsetY.animateTo(0f, tween(300))
+                else offsetY.animateTo(0f, snapBack, initialVelocity = velocity)
             }
         )
 }

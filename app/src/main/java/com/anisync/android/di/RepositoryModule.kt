@@ -5,6 +5,7 @@ import com.anisync.android.data.CalendarRepositoryImpl
 import com.anisync.android.data.DetailsRepositoryImpl
 import com.anisync.android.data.DiscoverRepositoryImpl
 import com.anisync.android.data.FeedRepositoryImpl
+import com.anisync.android.data.FollowRequestRepositoryImpl
 import com.anisync.android.data.ForumRepositoryImpl
 import com.anisync.android.data.LibraryRepositoryImpl
 import com.anisync.android.data.LinkPreviewProviderImpl
@@ -16,11 +17,13 @@ import com.anisync.android.data.SearchRepositoryImpl
 import com.anisync.android.data.StatisticsRepositoryImpl
 import com.anisync.android.data.UserOptionsRepositoryImpl
 import com.anisync.android.data.repository.PreferencesRepositoryImpl
+import com.anisync.android.domain.AccountMemory
 import com.anisync.android.domain.ActivityRepository
 import com.anisync.android.domain.CalendarRepository
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.DiscoverRepository
 import com.anisync.android.domain.FeedRepository
+import com.anisync.android.domain.FollowRequestRepository
 import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LinkPreviewProvider
@@ -32,6 +35,7 @@ import com.anisync.android.domain.RecapRepository
 import com.anisync.android.domain.SearchRepository
 import com.anisync.android.domain.StatisticsRepository
 import com.anisync.android.domain.UserOptionsRepository
+import com.anisync.android.presentation.util.AccountMemoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -55,6 +59,11 @@ abstract class RepositoryModule {
     abstract fun bindProfileRepository(
         impl: ProfileRepositoryImpl
     ): ProfileRepository
+
+    @Binds
+    abstract fun bindFollowRequestRepository(
+        impl: FollowRequestRepositoryImpl
+    ): FollowRequestRepository
 
     @Binds
     abstract fun bindDetailsRepository(
@@ -140,4 +149,9 @@ abstract class RepositoryModule {
     abstract fun bindSupportersRepository(
         impl: com.anisync.android.data.SupportersRepositoryImpl
     ): com.anisync.android.domain.SupportersRepository
+
+    @Binds
+    abstract fun bindAccountMemory(
+        impl: AccountMemoryImpl
+    ): AccountMemory
 }
