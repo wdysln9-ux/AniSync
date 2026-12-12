@@ -69,6 +69,8 @@ import com.anisync.android.domain.StaffInfo
 import com.anisync.android.domain.VoicedCharacter
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.components.ColorImage
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -415,10 +417,12 @@ fun RelationItem(
         }
 
         Box(modifier = Modifier.clip(imageShape)) {
-            AsyncImage(
+            ColorImage(
                 model = relation.cover.url() ?: relation.coverUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                color = relation.coverColor.toAniListCoverColor(),
+                fallbackColor = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = imageModifier
             )
 
@@ -491,10 +495,12 @@ fun RecommendationItem(
                 .clip(imageShape)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            AsyncImage(
+            ColorImage(
                 model = recommendation.cover.url() ?: recommendation.coverUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                color = recommendation.coverColor.toAniListCoverColor(),
+                fallbackColor = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxSize()
             )
 
