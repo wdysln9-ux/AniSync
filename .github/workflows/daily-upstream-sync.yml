@@ -71,6 +71,8 @@ jobs:
                 git cherry-pick --abort || true
                 echo "::error::Newest upstream merge commit conflicts with the fork. No sync state was advanced."
                 exit 1
+              else
+                git cherry-pick --skip
               fi
             fi
           else
@@ -79,6 +81,8 @@ jobs:
                 git cherry-pick --abort || true
                 echo "::error::Newest upstream commit conflicts with the fork. No sync state was advanced."
                 exit 1
+              else
+                git cherry-pick --skip
               fi
             fi
           fi
