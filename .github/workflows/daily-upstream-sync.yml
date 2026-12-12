@@ -1,0 +1,97 @@
+name: Daily Upstream Commit Sync
+
+on:
+  schedule:
+    # 00:00 WIB (17:00 UTC)
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-upstream-sync-main
+  cancel-in-progress: false
+
+jobs:
+  sync-latest-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/Marco-9456/AniSync.git
+          git fetch upstream main
+
+      - name: Apply only the newest upstream commit
+        id: sync
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          STATE_FILE=".github/upstream-sync-state"
+          if [[ ! -f "$STATE_FILE" ]]; then
+            echo "::error::Upstream sync baseline is missing. Refusing to guess a starting point."
+            exit 1
+          fi
+
+          LAST_SYNCED="$(tr -d '[:space:]' < "$STATE_FILE")"
+          LATEST="$(git rev-parse upstream/main)"
+
+          if [[ "$LAST_SYNCED" == "$LATEST" ]]; then
+            echo "No new upstream commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! git cat-file -e "${LAST_SYNCED}^{commit}" 2>/dev/null; then
+            echo "::error::The recorded upstream baseline is not available in fetched history."
+            exit 1
+          fi
+
+          echo "Latest upstream commit: $LATEST"
+          git show -s --format='%h %s' "$LATEST"
+
+          # Apply only the latest commit, not the commits accumulated in between.
+          PARENTS="$(git rev-list --parents -n 1 "$LATEST" | awk '{print NF-1}')"
+          if [[ "$PARENTS" -gt 1 ]]; then
+            if ! git cherry-pick -m 1 -x "$LATEST"; then
+              if git diff --cached --quiet; then
+                git cherry-pick --skip
+              else
+                git cherry-pick --abort || true
+                echo "::error::Newest upstream merge commit conflicts with the fork. No sync state was advanced."
+                exit 1
+              fi
+            fi
+          else
+            if ! git cherry-pick -x "$LATEST"; then
+              if git diff --cached --quiet; then
+                git cherry-pick --skip
+              else
+                git cherry-pick --abort || true
+                echo "::error::Newest upstream commit conflicts with the fork. No sync state was advanced."
+                exit 1
+              fi
+            fi
+          fi
+
+          printf '%s\n' "$LATEST" > "$STATE_FILE"
+          git add "$STATE_FILE"
+          git commit -m "chore: record latest upstream sync"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push synchronized commit to fork
+        if: steps.sync.outputs.changed == 'true'
+        run: git push origin HEAD:main
