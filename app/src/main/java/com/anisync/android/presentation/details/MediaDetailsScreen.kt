@@ -1912,8 +1912,13 @@ fun DetailsPageContent(
             }
             item(key = "tab_scroll_space") {
                 val emptyTab = listState.layoutInfo.totalItemsCount <= 4
-                if (emptyTab || (pageTab == DetailsTab.WATCH && watchEpisodeCount.intValue <= 2)) {
-                    Spacer(Modifier.fillParentMaxHeight().fillMaxWidth())
+                val watchTabStillLoadingOrEmpty = pageTab == DetailsTab.WATCH && watchEpisodeCount.intValue <= 2
+                if (emptyTab || watchTabStillLoadingOrEmpty) {
+                    // Keep enough blank scroll room for the shared header to collapse, but
+                    // shorten it slightly on Watch so Auto Resolve is not pushed underneath
+                    // the pinned tab strip when the episode list is still empty/loading.
+                    val scrollRoom = if (watchTabStillLoadingOrEmpty) 0.92f else 1f
+                    Spacer(Modifier.fillParentMaxHeight(scrollRoom).fillMaxWidth())
                 }
             }
             }
