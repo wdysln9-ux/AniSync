@@ -2381,10 +2381,10 @@ internal fun VideoControlsOverlay(
                                 drawContent()
                                 val bufferStart = fraction.coerceIn(0f, 1f)
                                 val bufferEnd = bufferedFraction.coerceIn(bufferStart, 1f)
+                                val trackInset = 6.dp.toPx()
+                                val trackWidth = (size.width - trackInset * 2f).coerceAtLeast(0f)
+                                val y = size.height / 2f
                                 if (bufferEnd > bufferStart) {
-                                    val trackInset = 6.dp.toPx()
-                                    val trackWidth = (size.width - trackInset * 2f).coerceAtLeast(0f)
-                                    val y = size.height / 2f
                                     drawLine(
                                         color = Color.White.copy(alpha = 0.78f),
                                         start = androidx.compose.ui.geometry.Offset(
@@ -2398,6 +2398,33 @@ internal fun VideoControlsOverlay(
                                         strokeWidth = 4.dp.toPx(),
                                         cap = androidx.compose.ui.graphics.StrokeCap.Round
                                     )
+                                }
+                                // OP/ED markers are an additional overlay; keep the original
+                                // slider track, playback progress, and buffer layer intact.
+                                if (durationMs > 0L && trackWidth > 0f) {
+                                    skipSegments
+                                        .filter { it.label == "Opening" || it.label == "Ending" }
+                                        .forEach { segment ->
+                                            val segmentStart = (segment.startMs.toFloat() / durationMs)
+                                                .coerceIn(0f, 1f)
+                                            val segmentEnd = (segment.endMs.toFloat() / durationMs)
+                                                .coerceIn(segmentStart, 1f)
+                                            if (segmentEnd > segmentStart) {
+                                                drawLine(
+                                                    color = Color(0xFFFFD54F).copy(alpha = 0.95f),
+                                                    start = androidx.compose.ui.geometry.Offset(
+                                                        trackInset + trackWidth * segmentStart,
+                                                        y
+                                                    ),
+                                                    end = androidx.compose.ui.geometry.Offset(
+                                                        trackInset + trackWidth * segmentEnd,
+                                                        y
+                                                    ),
+                                                    strokeWidth = 4.dp.toPx(),
+                                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                                )
+                                            }
+                                        }
                                 }
                             }
                     )
