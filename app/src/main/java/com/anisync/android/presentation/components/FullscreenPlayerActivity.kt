@@ -183,6 +183,8 @@ internal object FullscreenVideoBridge {
     var ownerDisposed: Boolean = false
     var requestCloseFullscreen: (() -> Unit)? = null
     val aspectRatio = mutableFloatStateOf(DEFAULT_VIDEO_ASPECT)
+    // Anime ID used only to scope the Stretch preference for the fullscreen player.
+    val stretchAnimeId = mutableStateOf<Int?>(null)
     var closeFullscreen: (() -> Unit)? = null
     var onPlaybackEnded: (() -> Unit)? = null
     var onAutoNextChange: ((Boolean) -> Unit)? = null
