@@ -2394,6 +2394,9 @@ internal fun VideoControlsOverlay(
                                 sliderState = sliderState,
                                 trackCornerSize = 2.dp,
                                 colors = sliderColors,
+                                drawStopIndicator = null,
+                                thumbTrackGapSize = 6.dp,
+                                trackInsideCornerSize = 2.dp,
                                 modifier = Modifier.drawWithContent {
                                     drawContent()
 
