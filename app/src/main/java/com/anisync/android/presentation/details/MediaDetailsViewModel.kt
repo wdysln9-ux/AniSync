@@ -51,6 +51,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
+data class PagedMediaItems<T>(
+    val items: List<T> = emptyList(),
+    val hasNextPage: Boolean = true,
+    val isLoading: Boolean = false,
+    val initialized: Boolean = false
+)
+
 @HiltViewModel
 class MediaDetailsViewModel @Inject constructor(
     private val getMediaDetailsUseCase: GetMediaDetailsUseCase,
@@ -99,6 +106,71 @@ class MediaDetailsViewModel @Inject constructor(
 
     private val _hasMoreDiscussions = MutableStateFlow(false)
     val hasMoreDiscussions: StateFlow<Boolean> = _hasMoreDiscussions.asStateFlow()
+
+    // ---- Related / recommendation pagination shared by Overview rails and See-all grids ----
+    private val _relatedMedia = MutableStateFlow(PagedMediaItems<com.anisync.android.domain.RelatedMedia>())
+    val relatedMedia: StateFlow<PagedMediaItems<com.anisync.android.domain.RelatedMedia>> = _relatedMedia.asStateFlow()
+    private var relatedPage = 0
+    private var relatedLoading = false
+
+    private val _recommendedMedia = MutableStateFlow(PagedMediaItems<com.anisync.android.domain.RecommendedMedia>())
+    val recommendedMedia: StateFlow<PagedMediaItems<com.anisync.android.domain.RecommendedMedia>> = _recommendedMedia.asStateFlow()
+    private var recommendationPage = 0
+    private var recommendationLoading = false
+
+    fun ensureRelatedLoaded() {
+        if (relatedPage == 0 && !relatedLoading) loadMoreRelated()
+    }
+
+    fun loadMoreRelated() {
+        if (relatedLoading || (relatedPage > 0 && !_relatedMedia.value.hasNextPage)) return
+        relatedLoading = true
+        _relatedMedia.update { it.copy(isLoading = true) }
+        viewModelScope.launch {
+            val next = relatedPage + 1
+            when (val result = withRequestPriority(RequestPriority.Prefetch) {
+                detailsRepository.getMediaRelations(mediaId, next, MEDIA_RELATED_PAGE_SIZE)
+            }) {
+                is Result.Success -> {
+                    relatedPage = next
+                    _relatedMedia.update { current ->
+                        val merged = (current.items + result.data.first)
+                            .distinctBy { "${it.id}_${it.relationType}" }
+                        current.copy(items = merged, hasNextPage = result.data.second, isLoading = false, initialized = true)
+                    }
+                }
+                is Result.Error -> _relatedMedia.update { it.copy(isLoading = false, initialized = true) }
+            }
+            relatedLoading = false
+        }
+    }
+
+    fun ensureRecommendationsLoaded() {
+        if (recommendationPage == 0 && !recommendationLoading) loadMoreRecommendations()
+    }
+
+    fun loadMoreRecommendations() {
+        if (recommendationLoading || (recommendationPage > 0 && !_recommendedMedia.value.hasNextPage)) return
+        recommendationLoading = true
+        _recommendedMedia.update { it.copy(isLoading = true) }
+        viewModelScope.launch {
+            val next = recommendationPage + 1
+            when (val result = withRequestPriority(RequestPriority.Prefetch) {
+                detailsRepository.getMediaRecommendations(mediaId, next, MEDIA_RELATED_PAGE_SIZE)
+            }) {
+                is Result.Success -> {
+                    recommendationPage = next
+                    _recommendedMedia.update { current ->
+                        val merged = (current.items + result.data.first.filter { it.rating > 0 })
+                            .distinctBy { it.id }
+                        current.copy(items = merged, hasNextPage = result.data.second, isLoading = false, initialized = true)
+                    }
+                }
+                is Result.Error -> _recommendedMedia.update { it.copy(isLoading = false, initialized = true) }
+            }
+            recommendationLoading = false
+        }
+    }
 
     // ---- Full Cast / Staff paging for the See-all grids (#83) ----
     // GetMediaDetails only carries page 1 (perPage 25) of characters/staff for the
@@ -613,6 +685,7 @@ class MediaDetailsViewModel @Inject constructor(
         private const val MAX_RATE_LIMIT_RETRIES = 3
 
         /** Asking on the exact instant the window turns over tends to land just before it. */
+        private const val MEDIA_RELATED_PAGE_SIZE = 25
         private const val RETRY_GRACE_MS = 1_000L
 
         private const val EDITOR_CHECK_TIMEOUT_MS = 2_000L
