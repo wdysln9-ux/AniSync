@@ -1239,9 +1239,7 @@ class DetailsRepositoryImpl @Inject constructor(
     ): Result<Pair<List<RelatedMedia>, Boolean>> = safeApiCall {
         val response = apolloClient.query(
             GetMediaRelationsQuery(
-                id = Optional.present(mediaId),
-                page = Optional.present(page),
-                perPage = Optional.present(perPage)
+                id = Optional.present(mediaId)
             )
         ).fetchPolicy(FetchPolicy.CacheFirst).execute()
         val connection = response.data?.Media?.relations
