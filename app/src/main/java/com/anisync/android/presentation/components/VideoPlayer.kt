@@ -2449,7 +2449,7 @@ internal fun VideoControlsOverlay(
                                         drawFill(
                                             played,
                                             buffered,
-                                            Color.White.copy(alpha = 0.55f)
+                                            Color.White.copy(alpha = 0.45f)
                                         )
                                     }
 
