@@ -2218,6 +2218,7 @@ class ProfileViewModel @Inject constructor(
             ProfileSocialTab.FOLLOWING -> current.followingHasNextPage
             ProfileSocialTab.FOLLOWERS -> current.followersHasNextPage
             ProfileSocialTab.MUTUALS -> current.mutualsHasNextPage
+            ProfileSocialTab.REQUESTS -> false
             ProfileSocialTab.FORUM_THREADS -> current.threadsHasNextPage
             ProfileSocialTab.FORUM_COMMENTS -> current.commentsHasNextPage
         }
