@@ -23,6 +23,7 @@ query GetUserProfile($name: String, $includeViewer: Boolean = false) {
     statistics {
       anime {
         count
+        episodesWatched
         minutesWatched
         meanScore
         statuses {
