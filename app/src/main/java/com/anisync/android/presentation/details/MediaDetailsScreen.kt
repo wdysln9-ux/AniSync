@@ -216,6 +216,8 @@ fun MediaDetailsScreen(
     sourceScreen: String = "unknown",
     onBackClick: () -> Unit,
     onRelationClick: (Int) -> Unit = {},
+    onRecommendationClick: (Int) -> Unit = onRelationClick,
+    onOpenSearch: (Any) -> Unit = {},
     onCharacterClick: (Int) -> Unit = {},
     onStaffClick: (Int) -> Unit = {},
     onStudioClick: (Int) -> Unit = {},
@@ -1650,7 +1652,7 @@ fun DetailsPageContent(
                                     ) { recommendation ->
                                         RecommendationItem(
                                             recommendation = recommendation,
-                                            onClick = { onRelationClick(recommendation.id) },
+                                            onClick = { onRecommendationClick(recommendation.id) },
                                             onRate = { isUpvote ->
                                                 val rating = when {
                                                     isUpvote && recommendation.userRating == "RATE_UP" ->

@@ -19,7 +19,11 @@ data class LinkPreview(
     val fullName: String? = null,
     val nativeName: String? = null,
     /** A title's name in every language (media only), so the card follows the title language. */
-    val titles: TitleSet? = null
+    val titles: TitleSet? = null,
+    /** Average AniList score for a media preview. */
+    val score: Int? = null,
+    /** Genre labels shown in the expanded preview card. */
+    val genres: List<String> = emptyList()
 )
 
 interface LinkPreviewProvider {

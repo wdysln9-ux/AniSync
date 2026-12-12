@@ -300,10 +300,10 @@ class AppTransitions(
     }
 
     private fun NavDestination.isTab(): Boolean =
-        if (settingsInRail()) isRailTab() || hasRoute<Login>() else isMainTab() || hasRoute<Login>()
+        if (settingsInRail()) isAppRailTab() || hasRoute<Login>() else isAppMainTab() || hasRoute<Login>()
 
     private fun NavDestination.tabOrder(): Int =
-        (if (settingsInRail()) railTab() else mainTab())?.ordinal ?: 0
+        (if (settingsInRail()) appRailTab() else appMainTab())?.ordinal ?: 0
 
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.forward(): Boolean =
         targetState.destination.tabOrder() > initialState.destination.tabOrder()

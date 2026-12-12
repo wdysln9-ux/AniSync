@@ -197,7 +197,7 @@ private fun DiscoverTwoPane(
                 onClose = onClose,
                 listIcon = Icons.Outlined.Explore,
                 listLabel = R.string.nav_discover,
-                extraGraph = { paneNav, sharedScope ->
+                extraGraph = { paneNav, sharedScope, transitions ->
                     // Reviews are a Discover list item, so their detail lives in the pane too. The
                     // review's media banner drills to the media WITHIN the pane; users escalate.
                     composable<ReviewDetail> { backStackEntry ->

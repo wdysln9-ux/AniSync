@@ -157,9 +157,11 @@ fun LazyListScope.profileSocialTab(
         ProfileSocialTab.REQUESTS -> {
             item(key = "social_requests_empty") {
                 Spacer(modifier = Modifier.height(16.dp))
-                PlaceholderTabContent(
-                    message = stringResource(R.string.profile_social_placeholder, stringResource(selectedTab.labelRes)),
-                    modifier = modifier.height(360.dp)
+                Text(
+                    text = stringResource(R.string.profile_social_placeholder, stringResource(selectedTab.labelRes)),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
