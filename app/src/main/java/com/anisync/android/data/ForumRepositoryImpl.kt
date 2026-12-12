@@ -87,7 +87,7 @@ class ForumRepositoryImpl @Inject constructor(
                         sort = Optional.present(sortList)
                     )
                 )
-                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .fetchPolicy(if (allowCached && page == 1) FetchPolicy.CacheFirst else FetchPolicy.NetworkOnly)
                 .execute()
 
             val pageData = response.data?.Page
@@ -183,11 +183,11 @@ class ForumRepositoryImpl @Inject constructor(
     // READ: Single thread detail
     // =========================================================================
 
-    override suspend fun getThread(threadId: Int): Result<ForumThread> {
+    override suspend fun getThread(threadId: Int, allowCached: Boolean): Result<ForumThread> {
         return runCatchingApi("load thread details") {
             val response = apolloClient
                 .query(GetForumThreadQuery(id = threadId))
-                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .fetchPolicy(if (allowCached) FetchPolicy.CacheFirst else FetchPolicy.NetworkOnly)
                 .execute()
 
             response.data?.Thread?.toForumThread()
@@ -221,7 +221,8 @@ class ForumRepositoryImpl @Inject constructor(
     override suspend fun getComments(
         threadId: Int,
         page: Int,
-        sort: String?
+        sort: String?,
+        allowCached: Boolean
     ): Result<PaginatedResult<ForumComment>> {
         return runCatchingApi("load comments") {
             val isDesc = sort?.equals("ID_DESC", ignoreCase = true) == true
