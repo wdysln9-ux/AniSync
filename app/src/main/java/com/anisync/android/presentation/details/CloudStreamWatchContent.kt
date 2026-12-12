@@ -454,7 +454,7 @@ internal fun CloudStreamWatchContent(
         // completed episode from 00:00 whenever the user opens it again.
         val episodeAlreadyFinished = rememberPlayback && savedProgress >= 0.95f
         activePlaybackPosition = if (rememberPlayback && !episodeAlreadyFinished) savedPlaybackPosition(chosen) else 0L
-        activePlaybackQuality = if (rememberPlayback) savedPlaybackQuality(chosen) ?: 0 else 0
+        activePlaybackQuality = playbackStatePrefs.getInt("youtube_global_quality", 0).takeIf { it > 0 } ?: if (rememberPlayback) savedPlaybackQuality(chosen) ?: 0 else 0
         val restoreServer = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackServer(chosen) else null
         sheet = true
         error = null
