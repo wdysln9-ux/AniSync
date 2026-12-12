@@ -64,13 +64,13 @@ fun VoicedCharacter.offerAsHandoff() = PersonHandoffs.offer(
 fun SearchResult.CharacterResult.offerAsHandoff() = PersonHandoffs.offer(
     PersonHandoffs.Kind.CHARACTER,
     id,
-    PersonHandoff(nameFull, nameUserPreferred, nameNative, imageUrl)
+    PersonHandoff(displayName, displayName, nativeName, imageUrl)
 )
 
 fun SearchResult.StaffResult.offerAsHandoff() = PersonHandoffs.offer(
     PersonHandoffs.Kind.STAFF,
     id,
-    PersonHandoff(fullName ?: displayName, displayName, nativeName, imageUrl)
+    PersonHandoff(displayName, displayName, nativeName, imageUrl)
 )
 
 internal fun PersonHandoff.toCharacter(id: Int) = CharacterDetails(
