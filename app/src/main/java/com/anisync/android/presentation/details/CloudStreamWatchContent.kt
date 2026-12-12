@@ -863,6 +863,7 @@ internal fun CloudStreamWatchContent(
                                 }
                             },
                             aniskipMalId = malId,
+                            stretchAnimeId = malId,
                             aniskipEpisodeNumber = number,
                             onPlaybackEnded = {
                                 // Keep the episode's completed state and full card progress.
