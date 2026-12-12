@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.details
 
+import androidx.activity.compose.BackHandler
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -135,14 +137,16 @@ internal fun CloudStreamWatchContent(
     var orientationChangeInProgress by remember { mutableStateOf(false) }
     var rotationGuardUntilMs by remember { mutableLongStateOf(0L) }
     var manualSheetDismissRequested by remember { mutableStateOf(false) }
+    var manualBackDismissRequested by remember { mutableStateOf(false) }
     val episodeSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
             if (target != SheetValue.Hidden) true else {
-                val acceptedAsManualClose =
+                val acceptedAsManualClose = manualBackDismissRequested || (
                     !orientationChangeInProgress &&
                     android.os.SystemClock.elapsedRealtime() >= rotationGuardUntilMs &&
                     currentOrientation == lastSheetOrientation
+                )
                 if (acceptedAsManualClose) manualSheetDismissRequested = true
                 acceptedAsManualClose
             }
@@ -769,10 +773,18 @@ internal fun CloudStreamWatchContent(
                 episodePopupVisible = false
             }
         }
+        BackHandler(enabled = sheet && episode != null) {
+            // An explicit system Back press is intentional, even during the short
+            // rotation guard that protects the sheet from accidental orientation dismissals.
+            manualBackDismissRequested = true
+            scope.launch { episodeSheetState.hide() }
+        }
         ThemeSheet(
             sheetState = episodeSheetState,
             onDismiss = {
                 val orientationAtDismiss = currentOrientation
+                val wasManualBackClose = manualBackDismissRequested
+                manualBackDismissRequested = false
                 scope.launch {
                     delay(700L)
                     val rotationDismissal =
@@ -781,7 +793,7 @@ internal fun CloudStreamWatchContent(
                         currentOrientation != orientationAtDismiss
                     val wasManualClose = manualSheetDismissRequested
                     manualSheetDismissRequested = false
-                    if (rotationDismissal || !wasManualClose) {
+                    if (!wasManualBackClose && (rotationDismissal || !wasManualClose)) {
                         sheet = true
                         episodeSheetState.expand()
                     } else {
