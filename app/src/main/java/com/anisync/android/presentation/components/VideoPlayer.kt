@@ -248,6 +248,7 @@ fun VideoPlayer(
     preloadHeaders: Map<String, String> = emptyMap(),
     onBufferComplete: () -> Unit = {},
     aniskipMalId: Int? = null,
+    stretchAnimeId: Int? = null,
     aniskipEpisodeNumber: Int? = null,
     youtubeVideoId: String? = null,
     preferredVideoHeight: Int? = null,
@@ -269,8 +270,8 @@ fun VideoPlayer(
     LaunchedEffect(youtubeVideoId) {
         FullscreenVideoBridge.youtubeVideoId.value = youtubeVideoId
     }
-    LaunchedEffect(aniskipMalId) {
-        FullscreenVideoBridge.stretchAnimeId.value = aniskipMalId
+    LaunchedEffect(stretchAnimeId) {
+        FullscreenVideoBridge.stretchAnimeId.value = stretchAnimeId
     }
     LaunchedEffect(subtitleTracks) {
         FullscreenVideoBridge.subtitleTracks.value = subtitleTracks
@@ -2364,6 +2365,7 @@ internal fun VideoControlsOverlay(
 
                     val seekState = remember { SliderState(fraction) }
                     seekState.value = fraction
+                    val progressAccentColor = MaterialTheme.colorScheme.primary
                     Slider(
                         state = seekState,
                         onValueChange = { poke(); onSeek(it) },
@@ -2414,7 +2416,7 @@ internal fun VideoControlsOverlay(
                                 }
                                 if (played > 0f) {
                                     drawLine(
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = progressAccentColor,
                                         start = androidx.compose.ui.geometry.Offset(startX, y),
                                         end = androidx.compose.ui.geometry.Offset(startX + trackWidth * played, y),
                                         strokeWidth = stroke,
