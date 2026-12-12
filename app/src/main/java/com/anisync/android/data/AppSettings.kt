@@ -1,6 +1,10 @@
 package com.anisync.android.data
 
 import android.content.Context
+import com.anisync.android.domain.RefreshModes
+import com.anisync.android.domain.RefreshMode
+import com.anisync.android.domain.NotificationIntervals
+import androidx.core.os.LocaleListCompat
 import android.content.SharedPreferences
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatDelegate
@@ -227,6 +231,13 @@ class AppSettings @Inject constructor(
     )
     val displaySize: StateFlow<DisplaySize> = _displaySize.asStateFlow()
 
+    // Motion scheme the whole app springs on. Device-local.
+    private val _motionStyle = MutableStateFlow(
+        runCatching { MotionStyle.valueOf(prefs.getString(KEY_MOTION_STYLE, null) ?: MotionStyle.EXPRESSIVE.name) }
+            .getOrDefault(MotionStyle.EXPRESSIVE)
+    )
+    val motionStyle: StateFlow<MotionStyle> = _motionStyle.asStateFlow()
+
     // Avatar shape setting
     private val _avatarShape = MutableStateFlow(readAvatarShape())
     val avatarShape: StateFlow<AvatarShape> = _avatarShape.asStateFlow()
@@ -312,6 +323,27 @@ class AppSettings @Inject constructor(
     // Notifications setting
     private val _notificationsEnabled = MutableStateFlow(prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, false))
     val notificationsEnabled: StateFlow<Boolean> = _notificationsEnabled.asStateFlow()
+
+    /** Minutes between two checks for new notifications, one of [NotificationIntervals.CHOICES]. */
+    private val _notificationIntervalMinutes = MutableStateFlow(
+        NotificationIntervals.coerce(prefs.getInt(KEY_NOTIFICATION_INTERVAL_MINUTES, NotificationIntervals.DEFAULT))
+    )
+    val notificationIntervalMinutes: StateFlow<Int> = _notificationIntervalMinutes.asStateFlow()
+
+    /** Off stops the airing and trending syncs that only widgets read, the widgets keep what they hold. */
+    private val _widgetsUpdateInBackground = MutableStateFlow(prefs.getBoolean(KEY_WIDGETS_BACKGROUND, true))
+    val widgetsUpdateInBackground: StateFlow<Boolean> = _widgetsUpdateInBackground.asStateFlow()
+
+    /**
+     * Whether a link to a user is looked up for the avatar and the name. Every user is a request of
+     * their own, so it starts off and a link shows the name it was written with.
+     */
+    private val _userLinkPreviews = MutableStateFlow(prefs.getBoolean(KEY_USER_LINK_PREVIEWS, false))
+    val userLinkPreviews: StateFlow<Boolean> = _userLinkPreviews.asStateFlow()
+
+    /** How eagerly screens refresh what they show, which sets every lifetime in `Lifetimes`. */
+    private val _refreshMode = MutableStateFlow(RefreshModes.fromName(prefs.getString(KEY_REFRESH_MODE, null)))
+    val refreshMode: StateFlow<RefreshMode> = _refreshMode.asStateFlow()
 
     // Score Format setting
     private val _userScoreFormat = MutableStateFlow(
@@ -987,6 +1019,11 @@ class AppSettings @Inject constructor(
         prefs.edit().putString(KEY_DISPLAY_SIZE, "${(size.scale * 100f).toInt()}").apply()
     }
 
+    fun setMotionStyle(style: MotionStyle) {
+        _motionStyle.value = style
+        prefs.edit { putString(KEY_MOTION_STYLE, style.name) }
+    }
+
     fun setAvatarShape(shape: AvatarShape) {
         _avatarShape.value = shape
         prefs.edit().putString(KEY_AVATAR_SHAPE, shape.name).apply()
@@ -1100,6 +1137,27 @@ class AppSettings @Inject constructor(
     fun setNotificationsEnabled(enabled: Boolean) {
         _notificationsEnabled.value = enabled
         prefs.edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, enabled).apply()
+    }
+    
+    fun setWidgetsUpdateInBackground(enabled: Boolean) {
+        _widgetsUpdateInBackground.value = enabled
+        prefs.edit { putBoolean(KEY_WIDGETS_BACKGROUND, enabled) }
+    }
+
+    fun setUserLinkPreviews(enabled: Boolean) {
+        _userLinkPreviews.value = enabled
+        prefs.edit { putBoolean(KEY_USER_LINK_PREVIEWS, enabled) }
+    }
+
+    fun setRefreshMode(mode: RefreshMode) {
+        _refreshMode.value = mode
+        prefs.edit { putString(KEY_REFRESH_MODE, mode.name) }
+    }
+
+    fun setNotificationIntervalMinutes(minutes: Int) {
+        val choice = NotificationIntervals.coerce(minutes)
+        _notificationIntervalMinutes.value = choice
+        prefs.edit { putInt(KEY_NOTIFICATION_INTERVAL_MINUTES, choice) }
     }
     
     /**
@@ -1689,6 +1747,25 @@ companion object {
             return mode.toNightMode()
         }
 
+        /** The saved refresh mode, read straight from prefs so the first screen already asks by it. */
+        fun persistedRefreshMode(context: Context): RefreshMode =
+            RefreshModes.fromName(
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_REFRESH_MODE, null)
+            )
+
+        /** The saved language, read straight from prefs for the same reason as [persistedNightMode]. */
+        fun persistedLocale(context: Context): AppLocale {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return AppLocale.entries.getOrElse(prefs.getInt(KEY_APP_LOCALE, AppLocale.SYSTEM.ordinal)) {
+                AppLocale.SYSTEM
+            }
+        }
+
+        private const val KEY_MOTION_STYLE = "motion_style"
+        private const val KEY_NOTIFICATION_INTERVAL_MINUTES = "notification_interval_minutes"
+        private const val KEY_REFRESH_MODE = "refresh_mode"
+        private const val KEY_WIDGETS_BACKGROUND = "widgets_update_in_background"
+        private const val KEY_USER_LINK_PREVIEWS = "user_link_previews"
         private const val PREFS_NAME = "anisync_settings"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_AMOLED_ENABLED = "amoled_enabled"
