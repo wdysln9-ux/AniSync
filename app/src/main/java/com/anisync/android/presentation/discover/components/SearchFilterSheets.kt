@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,13 +21,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -208,8 +200,7 @@ private fun AnimeWStyleFilterSheet(
             options = sortColumns(category, hasQuery),
             label = { it.label() },
             isSelected = { it == filters.sort.column.on(category) },
-            onClick = { onFiltersChange(filters.copy(sort = SearchSort(it, filters.sort.descending))) },
-            singleSelection = true
+            onClick = { onFiltersChange(filters.copy(sort = SearchSort(it, filters.sort.descending))) }
         )
 
         Spacer(Modifier.height(18.dp))
@@ -256,8 +247,7 @@ private fun AnimeWStyleFilterSheet(
                 OriginCountry.TAIWAN -> "Taiwan"
             } },
             isSelected = { it == filters.country },
-            onClick = { onFiltersChange(filters.copy(country = it.takeIf { it != filters.country })) },
-            singleSelection = true
+            onClick = { onFiltersChange(filters.copy(country = it.takeIf { it != filters.country })) }
         )
 
         Spacer(Modifier.height(18.dp))
@@ -413,8 +403,7 @@ private fun AnimeWStyleFilterSheet(
                     else -> ""
                 } },
                 isSelected = { it == filters.season },
-                onClick = { season -> onFiltersChange(filters.copy(season = season.takeIf { it != filters.season })) },
-                singleSelection = true
+                onClick = { season -> onFiltersChange(filters.copy(season = season.takeIf { it != filters.season })) }
             )
         }
 
@@ -534,51 +523,22 @@ private fun <T> FilterChoiceChipGroup(
     options: List<T>,
     label: @Composable (T) -> String,
     isSelected: (T) -> Boolean,
-    onClick: (T) -> Unit,
-    singleSelection: Boolean = false
+    onClick: (T) -> Unit
 ) {
-    if (singleSelection) {
-        // Material 3 segmented controls are used for mutually exclusive choices.
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-        ) {
-            options.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = isSelected(option),
-                    onClick = { onClick(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    label = { Text(label(option), maxLines = 1) }
-                )
-            }
-        }
-    } else {
-        // FilterChip communicates that several values can be active at once.
-        FlowRow(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            options.forEach { option ->
-                val selected = isSelected(option)
-                FilterChip(
-                    selected = selected,
-                    onClick = { onClick(option) },
-                    label = { Text(label(option)) },
-                    leadingIcon = if (selected) {
-                        { androidx.compose.material3.Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Default.Check,
-                            contentDescription = null
-                        ) }
-                    } else null,
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                )
-            }
+    FlowRow(
+        modifier = Modifier.padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { option ->
+            val selected = isSelected(option)
+            IncludeExcludeChip(
+                label = label(option),
+                state = if (selected) TriState.INCLUDED else TriState.OFF,
+                onStateChange = { next ->
+                    if (next != TriState.EXCLUDED) onClick(option)
+                }
+            )
         }
     }
 }
