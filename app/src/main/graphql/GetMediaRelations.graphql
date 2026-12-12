@@ -1,0 +1,17 @@
+query GetMediaRelations($id: Int, $page: Int, $perPage: Int) {
+  Media(id: $id) {
+    relations(page: $page, perPage: $perPage) {
+      pageInfo { currentPage hasNextPage }
+      edges {
+        relationType(version: 3)
+        node {
+          id
+          title { userPreferred romaji english native }
+          format
+          status
+          coverImage { medium large extraLarge color }
+        }
+      }
+    }
+  }
+}
