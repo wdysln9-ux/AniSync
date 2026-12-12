@@ -316,6 +316,7 @@ enum class ProfileSocialTab(@StringRes val labelRes: Int) {
     FOLLOWING(R.string.profile_social_following),
     FOLLOWERS(R.string.profile_social_followers),
     MUTUALS(R.string.profile_social_mutuals),
+    REQUESTS(R.string.profile_social_requests),
     FORUM_THREADS(R.string.profile_social_forum_threads),
     FORUM_COMMENTS(R.string.profile_social_forum_comments);
 
