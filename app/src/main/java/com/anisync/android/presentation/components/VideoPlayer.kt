@@ -984,6 +984,7 @@ internal fun FullscreenVideoHost() {
             FullscreenVideoContent(
                 player = player,
                 aspectRatio = FullscreenVideoBridge.aspectRatio.floatValue,
+                stretchAnimeId = aniskipMalId,
                 onClose = { FullscreenVideoBridge.requestCloseFullscreen?.invoke() }
             )
         }
