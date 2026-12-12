@@ -24,6 +24,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      # The repository contains .gitmodules but no tracked gitlink for this dependency.
+      # Fetch the exact Rubber Band release required by app/src/main/cpp/CMakeLists.txt.
+      - name: Fetch Rubber Band native sources
+        run: |
+          mkdir -p third_party
+          git clone --depth 1 --branch v4.0.0 https://github.com/breakfastquay/rubberband.git third_party/rubberband
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
