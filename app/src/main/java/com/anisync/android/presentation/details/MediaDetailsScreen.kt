@@ -614,6 +614,7 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onRelationClick = navigateToRelationDetails,
+                                    onRecommendationClick = onRecommendationClick,
                                     onCharacterClick = navigateToCharacterDetails,
                                     onStaffClick = navigateToStaffDetails,
                                     onVoiceActorClick = navigateToStaffDetails,
@@ -1054,6 +1055,7 @@ fun DetailsPageContent(
     onGenreClick: (String) -> Unit,
     onTagClick: (com.anisync.android.domain.Tag) -> Unit,
     onRelationClick: (Int) -> Unit,
+    onRecommendationClick: (Int) -> Unit,
     onCharacterClick: (Int) -> Unit,
     onStaffClick: (Int) -> Unit,
     onVoiceActorClick: (Int) -> Unit,
