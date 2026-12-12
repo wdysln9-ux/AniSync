@@ -48,6 +48,9 @@ fun YouTubePlayerDialog(
 
     BackHandler(onBack = onDismiss)
 
+    // This host must be a sibling of the YouTube dialog. Without it, the fullscreen
+    // button only requests landscape rotation; no fullscreen surface is mounted.
+    FullscreenVideoHost()
 
     Dialog(
         onDismissRequest = onDismiss,
