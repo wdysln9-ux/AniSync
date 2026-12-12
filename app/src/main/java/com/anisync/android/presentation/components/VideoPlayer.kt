@@ -2445,7 +2445,7 @@ internal fun VideoControlsOverlay(
                                         drawFill(
                                             played,
                                             buffered,
-                                            Color.White.copy(alpha = 0.78f)
+                                            Color.White.copy(alpha = 0.55f)
                                         )
                                     }
 
@@ -2458,7 +2458,7 @@ internal fun VideoControlsOverlay(
                                                 val segmentEnd = (segment.endMs.toFloat() / durationMs)
                                                     .coerceIn(segmentStart, 1f)
                                                 if (segmentEnd > segmentStart) {
-                                                    drawFill(segmentStart, segmentEnd, Color(0xFFFFD54F))
+                                                    drawFill(segmentStart, segmentEnd, Color(0xFFFFD54F).copy(alpha = 0.42f))
                                                 }
                                             }
                                     }
