@@ -2,6 +2,8 @@ package com.anisync.android.data
 
 import com.anisync.android.DeleteMediaListEntryMutation
 import com.anisync.android.GetCharacterDetailsQuery
+import com.anisync.android.GetMediaRelationsQuery
+import com.anisync.android.GetMediaRecommendationsQuery
 import com.anisync.android.GetMediaCharactersQuery
 import com.anisync.android.GetMediaDetailsQuery
 import com.anisync.android.GetMediaStaffQuery
@@ -1228,6 +1230,77 @@ class DetailsRepositoryImpl @Inject constructor(
                 mediaTotal = pageInfo?.total.exactConnectionTotal()
             )
         }
+    }
+
+    override suspend fun getMediaRelations(
+        mediaId: Int,
+        page: Int,
+        perPage: Int
+    ): Result<Pair<List<RelatedMedia>, Boolean>> = safeApiCall {
+        val response = apolloClient.query(
+            GetMediaRelationsQuery(
+                id = Optional.present(mediaId),
+                page = Optional.present(page),
+                perPage = Optional.present(perPage)
+            )
+        ).fetchPolicy(FetchPolicy.CacheFirst).execute()
+        val connection = response.data?.Media?.relations
+            ?: throw Exception("Media not found")
+        val items = connection.edges?.filterNotNull()?.mapNotNull { edge ->
+            val node = edge.node ?: return@mapNotNull null
+            RelatedMedia(
+                id = node.id,
+                titleRomaji = node.title?.romaji,
+                titleEnglish = node.title?.english,
+                titleNative = node.title?.native,
+                titleUserPreferred = node.title?.userPreferred ?: "Unknown",
+                coverUrl = node.coverImage?.large,
+                cover = com.anisync.android.domain.CoverImage.of(
+                    node.coverImage?.medium, node.coverImage?.large, node.coverImage?.extraLarge
+                ),
+                coverColor = node.coverImage?.color,
+                format = node.format?.name,
+                status = node.status?.name,
+                relationType = edge.relationType?.name ?: "UNKNOWN"
+            )
+        }.orEmpty()
+        items to (connection.pageInfo?.hasNextPage ?: false)
+    }
+
+    override suspend fun getMediaRecommendations(
+        mediaId: Int,
+        page: Int,
+        perPage: Int
+    ): Result<Pair<List<RecommendedMedia>, Boolean>> = safeApiCall {
+        val response = apolloClient.query(
+            GetMediaRecommendationsQuery(
+                id = Optional.present(mediaId),
+                page = Optional.present(page),
+                perPage = Optional.present(perPage)
+            )
+        ).fetchPolicy(FetchPolicy.CacheFirst).execute()
+        val connection = response.data?.Media?.recommendations
+            ?: throw Exception("Media not found")
+        val items = connection.nodes?.filterNotNull()?.mapNotNull { node ->
+            val media = node.mediaRecommendation ?: return@mapNotNull null
+            RecommendedMedia(
+                id = media.id,
+                titleRomaji = media.title?.romaji,
+                titleEnglish = media.title?.english,
+                titleNative = media.title?.native,
+                titleUserPreferred = media.title?.userPreferred ?: "Unknown",
+                coverUrl = media.coverImage?.large,
+                cover = com.anisync.android.domain.CoverImage.of(
+                    media.coverImage?.medium, media.coverImage?.large, media.coverImage?.extraLarge
+                ),
+                coverColor = media.coverImage?.color,
+                format = media.format?.name,
+                score = media.averageScore,
+                rating = node.rating ?: 0,
+                userRating = node.userRating?.name
+            )
+        }.orEmpty()
+        items to (connection.pageInfo?.hasNextPage ?: false)
     }
 
     override suspend fun getMediaCharacters(
