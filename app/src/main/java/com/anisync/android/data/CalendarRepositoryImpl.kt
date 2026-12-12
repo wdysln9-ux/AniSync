@@ -6,6 +6,7 @@ import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.CalendarRepository
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.map
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
