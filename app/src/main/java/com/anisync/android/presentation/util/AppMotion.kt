@@ -45,6 +45,20 @@ object AppMotion {
      * Use for hero moments, dramatic reveals.
      */
     @Composable
+    fun rememberSpatialSpec(): FiniteAnimationSpec<Rect> {
+        val motionScheme = MaterialTheme.motionScheme
+        return remember(motionScheme) {
+            motionScheme.defaultSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold)
+        }
+    }
+
+    // ==================== SPATIAL SPECS (for movement) ====================
+    
+    /**
+     * Slow spatial motion for emphasized transitions.
+     * Use for hero moments, dramatic reveals.
+     */
+    @Composable
     fun rememberSlowSpatialSpec(): FiniteAnimationSpec<Rect> {
         val motionScheme = MaterialTheme.motionScheme
         return remember(motionScheme) { motionScheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
