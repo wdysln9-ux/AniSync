@@ -271,7 +271,10 @@ fun ProfileContent(
     }
     LaunchedEffect(pagerState, swipeTabs, uiState.selectedTab) {
         snapshotFlow { pagerState.settledPage to pagerState.isScrollInProgress }.collect { (page, scrolling) ->
-            if (!scrolling) {
+            // The pager only represents Overview, Lists, Activity and Stats.
+            // When a full-screen profile page (Compare/Favourites/Social) opens, the pager
+            // remains on its previous page; do not let that stale page selection close it.
+            if (!scrolling && !uiState.selectedTab.isPage) {
                 swipeTabs.getOrNull(page)?.let { tab ->
                     if (uiState.selectedTab != tab) onAction(ProfileAction.SelectTab(tab))
                 }
