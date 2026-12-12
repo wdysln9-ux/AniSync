@@ -2402,7 +2402,7 @@ internal fun VideoControlsOverlay(
 
                                     val trackHeight = size.height
                                     val trackWidth = size.width
-                                    val radius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
+                                    // Buffer and OP/ED fills use square ends; the native Material track remains unchanged.
                                     val played = sliderState.value.coerceIn(0f, 1f)
                                     val buffered = bufferedFraction.coerceIn(played, 1f)
 
@@ -2422,22 +2422,20 @@ internal fun VideoControlsOverlay(
                                         if (startX < gapStart) {
                                             val leftEnd = minOf(endX, gapStart)
                                             if (leftEnd > startX) {
-                                                drawRoundRect(
+                                                drawRect(
                                                     color = color,
                                                     topLeft = androidx.compose.ui.geometry.Offset(startX, 0f),
-                                                    size = androidx.compose.ui.geometry.Size(leftEnd - startX, trackHeight),
-                                                    cornerRadius = radius
+                                                    size = androidx.compose.ui.geometry.Size(leftEnd - startX, trackHeight)
                                                 )
                                             }
                                         }
                                         if (endX > gapEnd) {
                                             val rightStart = maxOf(startX, gapEnd)
                                             if (endX > rightStart) {
-                                                drawRoundRect(
+                                                drawRect(
                                                     color = color,
                                                     topLeft = androidx.compose.ui.geometry.Offset(rightStart, 0f),
-                                                    size = androidx.compose.ui.geometry.Size(endX - rightStart, trackHeight),
-                                                    cornerRadius = radius
+                                                    size = androidx.compose.ui.geometry.Size(endX - rightStart, trackHeight)
                                                 )
                                             }
                                         }
