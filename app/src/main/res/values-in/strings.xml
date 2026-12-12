@@ -2147,26 +2147,86 @@
     <string name="recap_finished_eyebrow">Kamu menyelesaikan</string>
     <string name="recap_rhythm_eyebrow">Rhythm kamu</string>
     <string name="recap_date_range">%1$s sampai %2$s</string>
-    <string name="notifications_group_expand_updates">Pembaruan</string>
-    <string name="notifications_group_expand_likes">Suka</string>
-    <string name="notifications_group_expand_replies">Balasan</string>
-    <string name="notifications_group_expand_comments">Komentar</string>
-    <string name="notifications_group_expand_people">Orang</string>
-    <string name="notifications_group_episodes_pill">Episode</string>
-    <string name="notifications_media_videos">Video</string>
-    <string name="notifications_media_youtube_videos">Video YouTube</string>
-    <string name="notifications_media_gifs">GIF</string>
-    <string name="notifications_media_photos">Foto</string>
-    <string name="notifications_group_pill_mentions">Sebutan</string>
-    <string name="notifications_group_pill_replies">Balasan</string>
-    <string name="notifications_group_pill_messages">Pesan</string>
-    <string name="notifications_group_pill_comments">Komentar</string>
-    <string name="notifications_group_pill_likes">Suka</string>
-    <string name="notifications_group_pill_followers">Pengikut</string>
-    <string name="notifications_group_more_comments">Komentar lainnya</string>
-    <string name="data_usage_budget_limit">Batas penggunaan</string>
-    <string name="data_usage_budget_blocked">Diblokir</string>
-    <string name="data_usage_budget_resets">Diatur ulang</string>
+    <plurals name="notifications_group_expand_updates">
+        <item quantity="one">Pembaruan</item>
+        <item quantity="other">Pembaruan</item>
+    </plurals>
+    <plurals name="notifications_group_expand_likes">
+        <item quantity="one">Suka</item>
+        <item quantity="other">Suka</item>
+    </plurals>
+    <plurals name="notifications_group_expand_replies">
+        <item quantity="one">Balasan</item>
+        <item quantity="other">Balasan</item>
+    </plurals>
+    <plurals name="notifications_group_expand_comments">
+        <item quantity="one">Komentar</item>
+        <item quantity="other">Komentar</item>
+    </plurals>
+    <plurals name="notifications_group_expand_people">
+        <item quantity="one">Orang</item>
+        <item quantity="other">Orang</item>
+    </plurals>
+    <plurals name="notifications_group_episodes_pill">
+        <item quantity="one">Episode</item>
+        <item quantity="other">Episode</item>
+    </plurals>
+    <plurals name="notifications_media_videos">
+        <item quantity="one">Video</item>
+        <item quantity="other">Video</item>
+    </plurals>
+    <plurals name="notifications_media_youtube_videos">
+        <item quantity="one">Video YouTube</item>
+        <item quantity="other">Video YouTube</item>
+    </plurals>
+    <plurals name="notifications_media_gifs">
+        <item quantity="one">GIF</item>
+        <item quantity="other">GIF</item>
+    </plurals>
+    <plurals name="notifications_media_photos">
+        <item quantity="one">Foto</item>
+        <item quantity="other">Foto</item>
+    </plurals>
+    <plurals name="notifications_group_pill_mentions">
+        <item quantity="one">Sebutan</item>
+        <item quantity="other">Sebutan</item>
+    </plurals>
+    <plurals name="notifications_group_pill_replies">
+        <item quantity="one">Balasan</item>
+        <item quantity="other">Balasan</item>
+    </plurals>
+    <plurals name="notifications_group_pill_messages">
+        <item quantity="one">Pesan</item>
+        <item quantity="other">Pesan</item>
+    </plurals>
+    <plurals name="notifications_group_pill_comments">
+        <item quantity="one">Komentar</item>
+        <item quantity="other">Komentar</item>
+    </plurals>
+    <plurals name="notifications_group_pill_likes">
+        <item quantity="one">Suka</item>
+        <item quantity="other">Suka</item>
+    </plurals>
+    <plurals name="notifications_group_pill_followers">
+        <item quantity="one">Pengikut</item>
+        <item quantity="other">Pengikut</item>
+    </plurals>
+    <plurals name="notifications_group_more_comments">
+        <item quantity="one">Komentar lainnya</item>
+        <item quantity="other">Komentar lainnya</item>
+    </plurals>
+    <plurals name="data_usage_budget_limit">
+        <item quantity="one">Batas penggunaan</item>
+        <item quantity="other">Batas penggunaan</item>
+    </plurals>
+    <plurals name="data_usage_budget_blocked">
+        <item quantity="one">Diblokir</item>
+        <item quantity="other">Diblokir</item>
+    </plurals>
+    <plurals name="data_usage_budget_resets">
+        <item quantity="one">Diatur ulang</item>
+        <item quantity="other">Diatur ulang</item>
+    </plurals>
     <plurals name="onboarding_sync_entry_count">
         <item quantity="one">%d entry</item>
         <item quantity="other">%d entries</item>
