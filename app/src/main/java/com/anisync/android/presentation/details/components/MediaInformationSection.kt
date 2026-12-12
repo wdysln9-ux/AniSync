@@ -883,11 +883,6 @@ private fun InfoExpandSheet(
                             )
                             ProducerChips(studios, onStudioClick)
                         }
-                        if (studios.isNotEmpty() && details.producers.isNotEmpty()) {
-                            androidx.compose.material3.HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-                            )
-                        }
                         if (details.producers.isNotEmpty()) {
                             Text(
                                 text = producersLabel,
