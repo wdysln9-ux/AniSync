@@ -2361,52 +2361,21 @@ internal fun VideoControlsOverlay(
                         state = seekState,
                         onValueChange = { poke(); onSeek(it) },
                         onValueChangeFinished = onSeekFinished,
+                        thumb = {
+                            SliderDefaults.Thumb(
+                                interactionSource = remember { MutableInteractionSource() },
+                                thumbSize = if (wide) DpSize(16.dp, 16.dp) else DpSize(12.dp, 12.dp),
+                                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary)
+                            )
+                        },
+                        colors = SliderDefaults.colors(
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = if (wide) 12.dp else 8.dp)
-                            .height(if (wide) 40.dp else 32.dp),
-                        // Keep the standard Material 3 thumb, while rendering the timeline as
-                        // one continuous segmented track (base, played portion, and OP/ED ranges).
-                        track = { sliderState ->
-                            val trackHeight = 4.dp
-                            val activeTrackColor = MaterialTheme.colorScheme.primary
-                            val inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                            androidx.compose.foundation.Canvas(
-                                modifier = Modifier.fillMaxWidth().height(trackHeight)
-                            ) {
-                                val height = trackHeight.toPx()
-                                val top = (size.height - height) / 2f
-                                val radius = androidx.compose.ui.geometry.CornerRadius(height / 2f)
-                                val fullSize = androidx.compose.ui.geometry.Size(size.width, height)
-                                drawRoundRect(
-                                    color = inactiveTrackColor,
-                                    topLeft = androidx.compose.ui.geometry.Offset(0f, top),
-                                    size = fullSize,
-                                    cornerRadius = radius
-                                )
-                                val progress = sliderState.value.coerceIn(0f, 1f)
-                                if (progress > 0f) {
-                                    drawRoundRect(
-                                        color = activeTrackColor,
-                                        topLeft = androidx.compose.ui.geometry.Offset(0f, top),
-                                        size = androidx.compose.ui.geometry.Size(size.width * progress, height),
-                                        cornerRadius = radius
-                                    )
-                                }
-                                skipSegments.forEach { segment ->
-                                    val start = (segment.startMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f) * size.width
-                                    val end = (segment.endMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f) * size.width
-                                    if (end > start) {
-                                        drawRoundRect(
-                                            color = Color(0xFFFFD54F),
-                                            topLeft = androidx.compose.ui.geometry.Offset(start, top),
-                                            size = androidx.compose.ui.geometry.Size(end - start, height),
-                                            cornerRadius = radius
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                            .height(if (wide) 40.dp else 32.dp)
                     )
 
                     Text(
