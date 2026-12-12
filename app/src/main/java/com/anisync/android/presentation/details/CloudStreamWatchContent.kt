@@ -831,6 +831,7 @@ internal fun CloudStreamWatchContent(
                             preferredVideoHeight = activePlaybackQuality.takeIf { it > 0 },
                             onPreferredVideoHeightChange = { height ->
                                 activePlaybackQuality = height
+                                playbackStatePrefs.edit().putInt("youtube_global_quality", height).apply()
                                 if (PlayerPreferences.rememberPlaybackState(context)) {
                                     playbackStatePrefs.edit().putInt("${playbackKey(current)}_quality", height).apply()
                                 }
