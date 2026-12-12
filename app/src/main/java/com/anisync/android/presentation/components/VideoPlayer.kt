@@ -2366,6 +2366,11 @@ internal fun VideoControlsOverlay(
 
                     val seekState = remember { SliderState(fraction) }
                     seekState.value = fraction
+                    val sliderColors = SliderDefaults.colors(
+                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+                        thumbColor = MaterialTheme.colorScheme.primary
+                    )
                     Slider(
                         state = seekState,
                         onValueChange = { poke(); onSeek(it) },
@@ -2374,22 +2379,21 @@ internal fun VideoControlsOverlay(
                             SliderDefaults.Thumb(
                                 interactionSource = remember { MutableInteractionSource() },
                                 thumbSize = if (wide) DpSize(16.dp, 16.dp) else DpSize(12.dp, 12.dp),
-                                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary)
+                                colors = sliderColors
                             )
                         },
-                        colors = SliderDefaults.colors(
-                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-                        ),
+                        colors = sliderColors,
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = if (wide) 12.dp else 8.dp)
                             .height(if (wide) 40.dp else 32.dp),
                         track = { sliderState ->
-                            // Keep AniSync's original Material track. Add colored fills inside
-                            // that exact track instead of replacing its shape or drawing extra lines.
+                            // Use Material 3's own track, with only the buffer and OP/ED fills
+                            // painted inside its existing 4dp track.
                             SliderDefaults.Track(
                                 sliderState = sliderState,
+                                trackCornerSize = 2.dp,
+                                colors = sliderColors,
                                 modifier = Modifier.drawWithContent {
                                     drawContent()
 
@@ -2399,12 +2403,48 @@ internal fun VideoControlsOverlay(
                                     val played = sliderState.value.coerceIn(0f, 1f)
                                     val buffered = bufferedFraction.coerceIn(played, 1f)
 
+                                    // Keep Material's thumb gap clear so fills never paint over it.
+                                    val thumbHalfGap = (if (wide) 16.dp else 12.dp).toPx() / 2f + 6.dp.toPx()
+                                    val playheadX = trackWidth * played
+                                    val gapStart = (playheadX - thumbHalfGap).coerceAtLeast(0f)
+                                    val gapEnd = (playheadX + thumbHalfGap).coerceAtMost(trackWidth)
+
+                                    fun drawFill(startFraction: Float, endFraction: Float, color: Color) {
+                                        val startX = (trackWidth * startFraction).coerceIn(0f, trackWidth)
+                                        val endX = (trackWidth * endFraction).coerceIn(startX, trackWidth)
+                                        if (endX <= startX) return
+
+                                        // Split any fill that crosses the playhead, preserving the
+                                        // original Material thumb-to-track gap.
+                                        if (startX < gapStart) {
+                                            val leftEnd = minOf(endX, gapStart)
+                                            if (leftEnd > startX) {
+                                                drawRoundRect(
+                                                    color = color,
+                                                    topLeft = androidx.compose.ui.geometry.Offset(startX, 0f),
+                                                    size = androidx.compose.ui.geometry.Size(leftEnd - startX, trackHeight),
+                                                    cornerRadius = radius
+                                                )
+                                            }
+                                        }
+                                        if (endX > gapEnd) {
+                                            val rightStart = maxOf(startX, gapEnd)
+                                            if (endX > rightStart) {
+                                                drawRoundRect(
+                                                    color = color,
+                                                    topLeft = androidx.compose.ui.geometry.Offset(rightStart, 0f),
+                                                    size = androidx.compose.ui.geometry.Size(endX - rightStart, trackHeight),
+                                                    cornerRadius = radius
+                                                )
+                                            }
+                                        }
+                                    }
+
                                     if (buffered > played) {
-                                        drawRoundRect(
-                                            color = Color.White.copy(alpha = 0.78f),
-                                            topLeft = androidx.compose.ui.geometry.Offset(trackWidth * played, 0f),
-                                            size = androidx.compose.ui.geometry.Size(trackWidth * (buffered - played), trackHeight),
-                                            cornerRadius = radius
+                                        drawFill(
+                                            (bufferedFraction.coerceIn(played, 1f)),
+                                            buffered,
+                                            Color.White.copy(alpha = 0.78f)
                                         )
                                     }
 
@@ -2417,12 +2457,7 @@ internal fun VideoControlsOverlay(
                                                 val segmentEnd = (segment.endMs.toFloat() / durationMs)
                                                     .coerceIn(segmentStart, 1f)
                                                 if (segmentEnd > segmentStart) {
-                                                    drawRoundRect(
-                                                        color = Color(0xFFFFD54F),
-                                                        topLeft = androidx.compose.ui.geometry.Offset(trackWidth * segmentStart, 0f),
-                                                        size = androidx.compose.ui.geometry.Size(trackWidth * (segmentEnd - segmentStart), trackHeight),
-                                                        cornerRadius = radius
-                                                    )
+                                                    drawFill(segmentStart, segmentEnd, Color(0xFFFFD54F))
                                                 }
                                             }
                                     }
