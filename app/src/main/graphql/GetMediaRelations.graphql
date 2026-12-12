@@ -1,6 +1,6 @@
-query GetMediaRelations($id: Int, $page: Int, $perPage: Int) {
+query GetMediaRelations($id: Int) {
   Media(id: $id) {
-    relations(page: $page, perPage: $perPage) {
+    relations {
       pageInfo { currentPage hasNextPage }
       edges {
         relationType(version: 3)
