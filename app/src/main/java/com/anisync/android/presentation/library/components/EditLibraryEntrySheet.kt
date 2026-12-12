@@ -113,6 +113,8 @@ import com.anisync.android.presentation.components.alert.OverlayToastHost
 import com.anisync.android.presentation.components.iconRes
 import com.anisync.android.presentation.components.rememberControlledSliderState
 import com.anisync.android.presentation.components.rememberSyncedTextFieldState
+import com.anisync.android.presentation.components.AsyncRichTextRenderer
+import com.anisync.android.presentation.components.richtext.RichTextFormatBar
 import com.anisync.android.presentation.components.toIndicatorKind
 import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.rememberHapticFeedback
@@ -1572,26 +1574,64 @@ private fun RewatchRow(
 
 @Composable
 private fun NotesField(notes: String, onNotesChange: (String) -> Unit) {
+    val notesState = rememberSyncedTextFieldState(notes) {
+        onNotesChange(ContentLimits.cap(it, ContentLimits.ListNotes.max))
+    }
+    var showPreview by remember { mutableStateOf(false) }
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = stringResource(R.string.notes))
-        OutlinedTextField(
-            state = rememberSyncedTextFieldState(notes) { onNotesChange(ContentLimits.cap(it, ContentLimits.ListNotes.max)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 92.dp),
-            placeholder = { Text(text = stringResource(R.string.notes_placeholder)) },
-            shape = ControlShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-            ),
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Default
-            ),
-            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SectionLabel(text = stringResource(R.string.notes), modifier = Modifier.weight(1f))
+            TextButton(onClick = { showPreview = !showPreview }) {
+                Text(if (showPreview) "Edit Markdown" else "Pratinjau")
+            }
+        }
+
+        if (showPreview) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp, max = 260.dp),
+                shape = ControlShape,
+                color = MaterialTheme.colorScheme.surfaceContainer
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(12.dp)
+                ) {
+                    AsyncRichTextRenderer(
+                        html = notesState.text.toString(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        } else {
+            OutlinedTextField(
+                state = notesState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 92.dp),
+                placeholder = { Text(text = stringResource(R.string.notes_placeholder)) },
+                shape = ControlShape,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                ),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Default
+                ),
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6)
+            )
+            RichTextFormatBar(
+                textFieldState = notesState,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
