@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.anisync.android.presentation.util.shimmerEffect
 
+private val RowHeight = 116.dp
+
 /**
  * Skeleton loader for Library grid card.
  * Matches the dimensions and structure of NewGridCard.

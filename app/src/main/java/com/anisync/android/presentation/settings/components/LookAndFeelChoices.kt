@@ -121,6 +121,7 @@ private fun RowScope.DisplaySizeTile(
         DisplaySize.DEFAULT -> R.string.display_size_default
         DisplaySize.LARGE -> R.string.display_size_large
         DisplaySize.LARGER -> R.string.display_size_larger
+        else -> R.string.display_size_default
     }
     SettingsChoiceTile(selected = selected, onClick = onClick, modifier = Modifier.weight(1f)) {
         Column(
@@ -154,6 +155,7 @@ private fun RowScope.NavBarStyleTile(style: NavBarStyle, selected: Boolean, onCl
     val label = when (style) {
         NavBarStyle.ANCHORED -> R.string.setting_nav_bar_style_anchored
         NavBarStyle.FLOATING -> R.string.setting_nav_bar_style_floating_short
+        else -> R.string.setting_nav_bar_style_anchored
     }
     SettingsChoiceTile(selected = selected, onClick = onClick, modifier = Modifier.weight(1f)) {
         Column(
@@ -196,6 +198,7 @@ private fun NavBarSketch(style: NavBarStyle) {
                 .height(24.dp)
                 .shadow(3.dp, RoundedCornerShape(12.dp))
                 .background(colors.surfaceContainerHigh, RoundedCornerShape(12.dp))
+            else -> Modifier.fillMaxWidth().height(26.dp)
         }
         Row(
             modifier = Modifier

@@ -16,6 +16,7 @@ query GetUserLibrary($userId: Int, $username: String, $type: MediaType!) {
       entries {
         id
         media {
+          ...MediaHeaderFields
           id
           title {
             userPreferred
@@ -74,4 +75,19 @@ query GetUserLibrary($userId: Int, $username: String, $type: MediaType!) {
       }
     }
   }
+}
+
+
+fragment MediaHeaderFields on Media {
+  type
+  episodes
+  chapters
+  averageScore: weightedScore
+  bannerImage
+  trailer { id site thumbnail }
+  season
+  seasonYear
+  duration
+  coverImage { color }
+  nextAiringEpisode { episode airingAt timeUntilAiring }
 }

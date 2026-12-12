@@ -36,6 +36,7 @@ import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.ConnectedToggleDefaults
 import com.anisync.android.presentation.components.ConnectedToggleSegment
 import com.anisync.android.presentation.components.EmbeddedFullScreenSearchBar
+import com.anisync.android.presentation.components.SearchBarAnchor
 import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.OnSearchSurface
 import com.anisync.android.presentation.components.RecentSearches
@@ -116,7 +117,7 @@ private fun ContainedSearchPreview(@PreviewParameter(AppVariants::class) variant
             val text = rememberTextFieldState()
             EmbeddedFullScreenSearchBar(
                 state = state,
-                anchor = null,
+                anchor = remember { SearchBarAnchor() },
                 inputField = {
                     SearchBarDefaults.InputField(
                         textFieldState = text,

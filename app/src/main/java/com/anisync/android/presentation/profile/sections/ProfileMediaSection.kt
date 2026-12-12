@@ -262,7 +262,6 @@ fun LazyListScope.profileMediaTab(
                             entry = item,
                             mediaType = mediaType,
                             ownerAvatar = ownerAvatar,
-                            transitionPrefix = Morphs.PROFILE_LIST,
                             onClick = {
                                 item.offerAsHandoff()
                                 onMediaClick(item.mediaId)

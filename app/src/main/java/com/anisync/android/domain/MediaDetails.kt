@@ -226,6 +226,7 @@ data class RelatedMedia(
     val format: String?,
     val status: String?,
     val relationType: String,
+    val coverColor: String? = null,
     val header: CardHeader? = null
 )
 
@@ -246,6 +247,7 @@ data class RecommendedMedia(
     val score: Int?,
     val rating: Int, // Community recommendation rating
     val userRating: String? = null, // "RATE_UP", "RATE_DOWN", or "NO_RATING"/null
+    val coverColor: String? = null,
     val header: CardHeader? = null
 )
 

@@ -411,7 +411,7 @@ class MediaDetailsViewModel @Inject constructor(
                 return@launch
             }
             _isSaving.value = true
-            when (val result = libraryRepository.updateProgress(mediaId, progress)) {
+            when (val result = libraryRepository.updateProgress(mediaId, progress, accountStore.activeOwnerId())) {
                 is Result.Success -> {
                     detailsRepository.refreshMediaDetails(mediaId)
                     askForScoreIfFinished(statusBefore)

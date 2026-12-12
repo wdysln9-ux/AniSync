@@ -111,7 +111,6 @@ fun MediaRecommendationsGridScreen(
                                 RecommendationItem(
                                     recommendation = recommendation,
                                     fillCell = true,
-                                    transitionPrefix = TransitionKeys.RECOMMENDATIONS_GRID,
                                     onClick = { onRecommendationClick(recommendation.id) },
                                     onRate = { isUpvote ->
                                         val rating = when {

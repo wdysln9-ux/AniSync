@@ -2,6 +2,7 @@ package com.anisync.android.presentation.recap
 
 import android.content.Context
 import android.media.AudioManager
+import android.net.ConnectivityManager
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -93,6 +94,9 @@ class ThemeSongPlayer(context: Context, url: String, muted: Boolean, cache: Cach
          * it. Music playing while none of the app's own songs do is someone else's. Otherwise the
          * system's list of playing players is counted with the app's own songs taken off.
          */
+        fun onMeteredNetwork(context: Context): Boolean =
+            context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true
+
         fun otherAudioPlaying(context: Context): Boolean {
             val audio = context.getSystemService(AudioManager::class.java) ?: return false
             if (!audio.isMusicActive) return false

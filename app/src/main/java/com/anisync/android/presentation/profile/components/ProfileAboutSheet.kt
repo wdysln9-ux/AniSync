@@ -234,6 +234,7 @@ fun ProfileAboutOverlay(
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileAboutSheet(
     profile: UserProfile,

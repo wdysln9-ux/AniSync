@@ -494,7 +494,7 @@ fun NextEpisodeStrip(
     modifier: Modifier = Modifier
 ) {
     val airing = details.nextAiringEpisode ?: return
-    val remaining = rememberLiveCountdownSeconds(airing)
+    val remaining = rememberLiveCountdownSeconds(airing.airingAt, airing.timeUntilAiring)
     if (remaining <= 0) return
 
     Surface(

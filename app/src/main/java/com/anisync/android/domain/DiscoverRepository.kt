@@ -90,6 +90,7 @@ interface DiscoverRepository {
         sectionType: String,
         type: MediaType,
         page: Int,
-        format: MediaFormat? = null
+        format: MediaFormat? = null,
+        perPage: Int = 50
     ): Result<PaginatedResult<LibraryEntry>>
 }

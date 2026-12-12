@@ -209,7 +209,8 @@ class DiscoverRepositoryImpl @Inject constructor(
         sectionType: String,
         type: MediaType,
         page: Int,
-        format: MediaFormat?
+        format: MediaFormat?,
+        perPage: Int
     ): Result<PaginatedResult<LibraryEntry>> {
         return safeApiCall {
             val (sort, status) = when (sectionType) {

@@ -38,7 +38,9 @@ data class UserProfile(
     /** Total anime episodes watched from AniList. */
     val episodesWatched: Int = 0,
     /** Total anime watch time from AniList, in minutes. */
-    val minutesWatched: Int = 0
+    val minutesWatched: Int = 0,
+    val takesFollowRequests: Boolean = false,
+    val isLocked: Boolean = false
 )
 
 @Immutable

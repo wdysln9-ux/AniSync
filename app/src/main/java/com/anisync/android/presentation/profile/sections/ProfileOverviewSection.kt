@@ -156,7 +156,6 @@ private fun OverviewPinned(blocks: OverviewBlocks) {
         maxBodyLines = 10,
         showAuthor = true,
         pinnedLabel = true,
-        morphSource = "profile_overview"
     )
 }
 
@@ -213,11 +212,9 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                 FavouritePortraitRow(
                     items = profile.favoriteCharactersOverview.take(FAVOURITES_PER_KIND).map {
                         FavouritePortrait(
-                            it.id, it.imageUrl, it.nameUserPreferred, it.series?.getTitle(blocks.titleLanguage),
-                            offer = it::offerAsHandoff
+                            it.id, it.imageUrl, it.nameUserPreferred, it.series?.getTitle(blocks.titleLanguage)
                         )
                     },
-                    kind = Morphs.CHARACTER,
                     onClick = blocks.onCharacterClick
                 )
             }
@@ -226,11 +223,9 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                 FavouritePortraitRow(
                     items = profile.favoriteStaffOverview.take(FAVOURITES_PER_KIND).map {
                         FavouritePortrait(
-                            it.id, it.imageUrl, it.nameUserPreferred, it.primaryOccupations.firstOrNull(),
-                            offer = it::offerAsHandoff
+                            it.id, it.imageUrl, it.nameUserPreferred, it.primaryOccupations.firstOrNull()
                         )
                     },
-                    kind = Morphs.STAFF,
                     onClick = blocks.onStaffClick
                 )
             }

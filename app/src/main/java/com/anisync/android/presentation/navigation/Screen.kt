@@ -45,7 +45,7 @@ object Feed
 object Profile
 
 @Serializable
-data class UserProfile(val username: String, val tab: String? = null, val section: String? = null)
+data class UserProfile(val username: String, val tab: String? = null, val section: String? = null, val from: String? = null)
 
 /**
  * Details screen route with media ID and source screen for shared element matching.
@@ -61,17 +61,20 @@ data class MediaDetails(
 
 @Serializable
 data class CharacterDetails(
-    val characterId: Int
+    val characterId: Int,
+    val from: String? = null
 )
 
 @Serializable
 data class StaffDetails(
-    val staffId: Int
+    val staffId: Int,
+    val from: String? = null
 )
 
 @Serializable
 data class StudioDetails(
-    val studioId: Int
+    val studioId: Int,
+    val from: String? = null
 )
 
 /**
@@ -228,7 +231,8 @@ data class ForumThreadDetail(
     val commentId: Int = 0,
     val coverColor: String? = null,
     val profileColor: String? = null,
-    val commentDetailMode: Boolean = false
+    val commentDetailMode: Boolean = false,
+    val from: String? = null
 )
 
 /**
@@ -298,7 +302,8 @@ data class ForumMediaThreads(
 data class ReviewDetail(
     val reviewId: Int,
     val sourceScreen: String = "link",
-    val coverColor: String? = null
+    val coverColor: String? = null,
+    val from: String? = null
 )
 
 /**
@@ -367,7 +372,8 @@ data class WriteReview(
 data class ActivityDetail(
     val activityId: Int,
     val targetReplyId: Int = 0,
-    val profileColor: String? = null
+    val profileColor: String? = null,
+    val from: String? = null
 )
 
 /**

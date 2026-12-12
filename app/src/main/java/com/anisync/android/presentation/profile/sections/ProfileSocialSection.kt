@@ -95,6 +95,7 @@ fun LazyListScope.profileSocialTab(
         ProfileSocialTab.MUTUALS -> uiState.mutualsHasNextPage
         ProfileSocialTab.FORUM_THREADS -> uiState.threadsHasNextPage
         ProfileSocialTab.FORUM_COMMENTS -> uiState.commentsHasNextPage
+        ProfileSocialTab.REQUESTS -> false
     }
 
     when (selectedTab) {
@@ -151,6 +152,15 @@ fun LazyListScope.profileSocialTab(
                 if (isPaginating) {
                     item(key = "threads_paginating") { PaginatingSpinner() }
                 }
+            }
+        }
+        ProfileSocialTab.REQUESTS -> {
+            item(key = "social_requests_empty") {
+                Spacer(modifier = Modifier.height(16.dp))
+                PlaceholderTabContent(
+                    message = stringResource(R.string.profile_social_placeholder, stringResource(selectedTab.labelRes)),
+                    modifier = modifier.height(360.dp)
+                )
             }
         }
         ProfileSocialTab.FORUM_COMMENTS -> {

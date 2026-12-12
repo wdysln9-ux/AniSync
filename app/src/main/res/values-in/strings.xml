@@ -2147,4 +2147,28 @@
     <string name="recap_finished_eyebrow">Kamu menyelesaikan</string>
     <string name="recap_rhythm_eyebrow">Rhythm kamu</string>
     <string name="recap_date_range">%1$s sampai %2$s</string>
+    <string name="notifications_group_expand_updates">Pembaruan</string>
+    <string name="notifications_group_expand_likes">Suka</string>
+    <string name="notifications_group_expand_replies">Balasan</string>
+    <string name="notifications_group_expand_comments">Komentar</string>
+    <string name="notifications_group_expand_people">Orang</string>
+    <string name="notifications_group_episodes_pill">Episode</string>
+    <string name="notifications_media_videos">Video</string>
+    <string name="notifications_media_youtube_videos">Video YouTube</string>
+    <string name="notifications_media_gifs">GIF</string>
+    <string name="notifications_media_photos">Foto</string>
+    <string name="notifications_group_pill_mentions">Sebutan</string>
+    <string name="notifications_group_pill_replies">Balasan</string>
+    <string name="notifications_group_pill_messages">Pesan</string>
+    <string name="notifications_group_pill_comments">Komentar</string>
+    <string name="notifications_group_pill_likes">Suka</string>
+    <string name="notifications_group_pill_followers">Pengikut</string>
+    <string name="notifications_group_more_comments">Komentar lainnya</string>
+    <string name="data_usage_budget_limit">Batas penggunaan</string>
+    <string name="data_usage_budget_blocked">Diblokir</string>
+    <string name="data_usage_budget_resets">Diatur ulang</string>
+    <plurals name="onboarding_sync_entry_count">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
 </resources>

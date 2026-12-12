@@ -703,7 +703,7 @@ class DetailsRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getCharacterDetails(id: Int, page: Int): Result<CharacterDetails> {
+    override suspend fun getCharacterDetails(id: Int, page: Int, allowCached: Boolean): Result<CharacterDetails> {
         return safeApiCall {
             // NetworkOnly: the toggle favourite mutation does not patch the normalized
             // cache, so CacheFirst would serve stale isFavourite on re-entry.
@@ -1041,7 +1041,8 @@ class DetailsRepositoryImpl @Inject constructor(
     override suspend fun getStaffDetails(
         id: Int,
         page: Int,
-        staffMediaPage: Int
+        staffMediaPage: Int,
+        allowCached: Boolean
     ): Result<StaffDetails> {
         return safeApiCall {
             // See getCharacterDetails — favourite toggle doesn't update the cache.

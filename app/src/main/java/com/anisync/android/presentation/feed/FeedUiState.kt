@@ -58,7 +58,8 @@ data class FeedUiState(
     val replyDrafts: Map<Int, String> = emptyMap(),
     val submittingReplyIds: Set<Int> = emptySet(),
     /** Reply IDs whose like mutation is currently in flight. */
-    val pendingReplyLikeIds: ImmutableSet<Int> = persistentSetOf()
+    val pendingReplyLikeIds: ImmutableSet<Int> = persistentSetOf(),
+    val paginationFailed: Boolean = false
 )
 
 sealed interface FeedAction {

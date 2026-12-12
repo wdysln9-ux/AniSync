@@ -67,12 +67,13 @@ interface DetailsRepository {
 
     suspend fun toggleStudioFavourite(studioId: Int, newState: Boolean): Result<Unit>
 
-    suspend fun getCharacterDetails(id: Int, page: Int = 1): Result<CharacterDetails>
+    suspend fun getCharacterDetails(id: Int, page: Int = 1, allowCached: Boolean = false): Result<CharacterDetails>
 
     suspend fun getStaffDetails(
         id: Int,
         page: Int = 1,
-        staffMediaPage: Int = 1
+        staffMediaPage: Int = 1,
+        allowCached: Boolean = false
     ): Result<StaffDetails>
 
     /**

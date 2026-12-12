@@ -251,7 +251,23 @@ fun StaffDetailsScreen(
                         titleLanguage = titleLanguage,
                         onMediaClick = onMediaClick,
                         onCharacterClick = onCharacterClick,
-                        isLoadingMore = state.isLoadingMore,
+                        isLoadingMore = false,
+                        onLoadMoreCharacters = viewModel::loadMoreMedia,
+                        onLoadMoreCredits = viewModel::loadMoreProductionMedia,
+                        onBackClick = onBackClick,
+                        chromeActions = chromeActions,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope
+                    )
+                }
+
+                is StaffDetailsUiState.Partial -> {
+                    StaffDetailsContent(
+                        staff = state.details,
+                        titleLanguage = titleLanguage,
+                        onMediaClick = onMediaClick,
+                        onCharacterClick = onCharacterClick,
+                        isLoadingMore = true,
                         onLoadMoreCharacters = viewModel::loadMoreMedia,
                         onLoadMoreCredits = viewModel::loadMoreProductionMedia,
                         onBackClick = onBackClick,

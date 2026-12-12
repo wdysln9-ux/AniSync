@@ -253,7 +253,22 @@ fun CharacterDetailsScreen(
                         character = state.details,
                         titleLanguage = titleLanguage,
                         onMediaClick = onMediaClick,
-                        isLoadingMore = state.isLoadingMore,
+                        isLoadingMore = false,
+                        onLoadMore = viewModel::loadMoreMedia,
+                        onStaffClick = onStaffClick,
+                        onBackClick = onBackClick,
+                        chromeActions = chromeActions,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope
+                    )
+                }
+
+                is CharacterDetailsUiState.Partial -> {
+                    CharacterDetailsContent(
+                        character = state.details,
+                        titleLanguage = titleLanguage,
+                        onMediaClick = onMediaClick,
+                        isLoadingMore = true,
                         onLoadMore = viewModel::loadMoreMedia,
                         onStaffClick = onStaffClick,
                         onBackClick = onBackClick,

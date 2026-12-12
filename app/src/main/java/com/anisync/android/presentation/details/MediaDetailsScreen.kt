@@ -336,6 +336,7 @@ fun MediaDetailsScreen(
     // the scrim to sit over and nothing for the chrome to sit on.
     val bannerVisible = when (val state = uiState) {
         is DetailsUiState.Success -> state.details.headerBanner != null
+        is DetailsUiState.Partial -> state.details.headerBanner != null
         is DetailsUiState.Error -> false
         DetailsUiState.Loading -> true
     }
@@ -541,6 +542,11 @@ fun MediaDetailsScreen(
                                     painter = bannerPainter,
                                     modifier = Modifier.shownWhilePulled()
                                 )
+                                is DetailsUiState.Partial -> HeaderBanner(
+                                    details = state.details,
+                                    painter = bannerPainter,
+                                    modifier = Modifier.shownWhilePulled()
+                                )
                                 is DetailsUiState.Error -> Unit
                             }
                         }
@@ -551,6 +557,160 @@ fun MediaDetailsScreen(
                             when (val state = uiState) {
                                 is DetailsUiState.Loading -> DetailsSkeletonContent(onBackClick = onBackClick)
                             is DetailsUiState.Success -> {
+                                val context = LocalContext.current
+                                DetailsPageContent(
+                                    details = state.details,
+                                    bannerPainter = bannerPainter,
+                                    sourceScreen = sourceScreen,
+                                    onScrollFractionChanged = { overlappedFraction = it },
+                                    selectedTab = selectedTab,
+                                    onTabSelected = { selectedTab = it },
+                                    following = following,
+                                    hasMoreFollowing = hasMoreFollowing,
+                                    cast = cast,
+                                    staff = staff,
+                                    onEnsureCastLoaded = viewModel::ensureCastLoaded,
+                                    onLoadMoreCast = viewModel::loadMoreCast,
+                                    onCastSortChange = viewModel::setCastSort,
+                                    onEnsureStaffLoaded = viewModel::ensureStaffLoaded,
+                                    onLoadMoreStaff = viewModel::loadMoreStaff,
+                                    onStaffSortChange = viewModel::setStaffSort,
+                                    mediaStats = mediaStats,
+                                    malStatusDistribution = malStatusDistribution,
+                                    malAnimeStats = malAnimeStats,
+                                    onEnsureStatsLoaded = { viewModel.ensureStatsLoaded(state.details.idMal, state.details.type) },
+                                    onRetryStats = viewModel::retryStats,
+                                    onRankingClick = { ranking ->
+                                        viewModel.openDiscoverSearch(
+                                            rankingSearchFilters(ranking),
+                                            state.details.type
+                                        )
+                                    },
+                                    onInfoFilterClick = { filters ->
+                                        viewModel.openDiscoverSearch(filters, state.details.type)
+                                    },
+                                    onHeaderMetadataFilterClick = { filters ->
+                                        viewModel.openDiscoverSearch(filters, state.details.type)
+                                    },
+                                    onEnglishTitleClick = { title ->
+                                        viewModel.openDiscoverSearch(
+                                            com.anisync.android.domain.SearchFilters(),
+                                            state.details.type,
+                                            query = title
+                                        )
+                                    },
+                                    onGenreClick = { genre ->
+                                        viewModel.openDiscoverSearch(
+                                            com.anisync.android.domain.SearchFilters(genresIncluded = setOf(genre)),
+                                            state.details.type
+                                        )
+                                    },
+                                    onTagClick = { tag ->
+                                        viewModel.openDiscoverSearch(
+                                            com.anisync.android.domain.SearchFilters(tagsIncluded = setOf(tag.name)),
+                                            state.details.type
+                                        )
+                                    },
+                                    onRelationClick = navigateToRelationDetails,
+                                    onCharacterClick = navigateToCharacterDetails,
+                                    onStaffClick = navigateToStaffDetails,
+                                    onVoiceActorClick = navigateToStaffDetails,
+                                    onStudioClick = onStudioClick,
+                                    onRelatedSeeAllClick = {
+                                        shouldKeepChromeOverlayForReturn = true
+                                        hasObservedDetailsReEnter = false
+                                        onRelatedSeeAllClick(
+                                            state.details.id,
+                                            state.details.getTitle(titleLanguage),
+                                            state.details.coverColor
+                                        )
+                                    },
+                                    onRecommendationsSeeAllClick = {
+                                        shouldKeepChromeOverlayForReturn = true
+                                        hasObservedDetailsReEnter = false
+                                        onRecommendationsSeeAllClick(
+                                            state.details.id,
+                                            state.details.getTitle(titleLanguage),
+                                            state.details.coverColor
+                                        )
+                                    },
+                                    onThemesSeeAllClick = {
+                                        shouldKeepChromeOverlayForReturn = true
+                                        hasObservedDetailsReEnter = false
+                                        onThemesSeeAllClick(
+                                            state.details.id,
+                                            state.details.getTitle(titleLanguage),
+                                            state.details.coverageEpisodeCount,
+                                            state.details.bannerUrl ?: state.details.coverUrl,
+                                            state.details.coverColor
+                                        )
+                                    },
+                                    themesState = themesState,
+                                    onRetryThemes = themesViewModel::retry,
+                                    onWriteReviewClick = {
+                                        onWriteReviewClick(
+                                            state.details.id,
+                                            state.details.getTitle(titleLanguage),
+                                            state.details.coverColor
+                                        )
+                                    },
+                                    onReviewClick = { reviewId ->
+                                        shouldKeepChromeOverlayForReturn = true
+                                        hasObservedDetailsReEnter = false
+                                        onReviewClick(reviewId, state.details.coverColor)
+                                    },
+                                    onEditNotes = viewModel::openEditSheet,
+                                    discussions = discussions,
+                                    onDiscussionClick = { threadId, threadTitle ->
+                                        shouldKeepChromeOverlayForReturn = true
+                                        hasObservedDetailsReEnter = false
+                                        onDiscussionClick(threadId, threadTitle, state.details.coverColor)
+                                    },
+                                    onViewAllDiscussions = {
+                                        shouldKeepChromeOverlayForReturn = true
+                                        hasObservedDetailsReEnter = false
+                                        onViewAllDiscussions(
+                                            state.details.id,
+                                            state.details.getTitle(titleLanguage),
+                                            state.details.coverColor
+                                        )
+                                    },
+                                    onStartDiscussion = {
+                                        onStartDiscussion(
+                                            state.details.id,
+                                            state.details.getTitle(titleLanguage),
+                                            state.details.coverUrl,
+                                            state.details.coverColor
+                                        )
+                                    },
+                                    onScoreExplanationClick = {
+                                        shouldKeepChromeOverlayForReturn = true
+                                        hasObservedDetailsReEnter = false
+                                        // A site announcement, not this title's thread, so it keeps
+                                        // the app's own colours.
+                                        onDiscussionClick(
+                                            WEIGHTED_SCORE_THREAD_ID,
+                                            WEIGHTED_SCORE_THREAD_TITLE,
+                                            null
+                                        )
+                                    },
+                                    onRecommendMedia = viewModel::recommendMedia,
+                                    onUserClick = onUserClick,
+                                    onStatusSelect = viewModel::saveMediaListEntry,
+                                    onProgressChange = { progress ->
+                                        viewModel.updateProgress(progress.coerceAtLeast(0))
+                                    },
+                                    onEditEntry = viewModel::openEditSheet,
+                                    onRemoveEntry = viewModel::deleteMediaListEntry,
+                                    onRateRecommendation = viewModel::rateRecommendation,
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    titleLanguage = titleLanguage,
+                                    topBarHeight = paddingValues.calculateTopPadding()
+                                )
+                            }
+
+                            is DetailsUiState.Partial -> {
                                 val context = LocalContext.current
                                 DetailsPageContent(
                                     details = state.details,

@@ -43,6 +43,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
+import com.anisync.android.domain.MainTab
 import androidx.navigation.NavDeepLink
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -478,3 +479,17 @@ inline fun <reified T : Any> NavGraphBuilder.tab(
     deepLinks: List<NavDeepLink> = emptyList(),
     noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) = page<T>(transitions, deepLinks, content)
+
+
+private fun NavDestination.mainTab(): MainTab? = when (route?.substringBefore('?')?.substringAfterLast('.')) {
+    "Library" -> MainTab.LIBRARY
+    "Discover" -> MainTab.DISCOVER
+    "Feed" -> MainTab.FEED
+    "Forum" -> MainTab.FORUM
+    "Profile" -> MainTab.PROFILE
+    else -> null
+}
+
+private fun NavDestination.railTab(): MainTab? = mainTab()
+private fun NavDestination.isRailTab(): Boolean = railTab() != null
+private fun NavDestination.isMainTab(): Boolean = mainTab() != null

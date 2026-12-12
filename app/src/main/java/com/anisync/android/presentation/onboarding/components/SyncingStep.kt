@@ -68,7 +68,7 @@ import com.anisync.android.presentation.profile.components.ProfileAvatarSize
 import com.anisync.android.presentation.profile.components.ProfileBannerSurface
 import com.anisync.android.presentation.profile.components.ProfileHeaderAvatar
 import com.anisync.android.presentation.profile.components.profileBackdropHeight
-import com.anisync.android.presentation.profile.wideBannerHeight
+import com.anisync.android.presentation.profile.components.wideBannerHeight
 import com.anisync.android.presentation.settings.SettingsGroup
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo

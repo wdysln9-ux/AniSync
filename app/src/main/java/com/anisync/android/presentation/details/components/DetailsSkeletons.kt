@@ -251,3 +251,24 @@ fun CharacterSkeletonContent() {
 
 
 
+
+
+@Composable
+fun DetailsSkeletonBanner(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxWidth().height(220.dp).shimmerEffect())
+}
+
+@Composable
+fun DetailsSkeletonContent(onBackClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        repeat(5) { index ->
+            Spacer(modifier = Modifier.fillMaxWidth(if (index == 0) 0.72f else 0.94f).height(14.dp).shimmerEffect())
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+fun PendingLine(width: Dp, @Suppress("UNUSED_PARAMETER") style: androidx.compose.ui.text.TextStyle) {
+    Spacer(modifier = Modifier.width(width).height(18.dp).shimmerEffect())
+}

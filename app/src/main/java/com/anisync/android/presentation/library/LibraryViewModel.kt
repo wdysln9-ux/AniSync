@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.SearchSurface
 import com.anisync.android.data.network.RequestPriority
 import com.anisync.android.data.network.withRequestPriority
@@ -53,6 +54,7 @@ import com.anisync.android.domain.observeTab
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val libraryRepository: LibraryRepository,
+    private val accountStore: AccountStore,
     private val detailsRepository: DetailsRepository,
     private val profileRepository: ProfileRepository,
     private val appSettings: AppSettings,
@@ -755,7 +757,7 @@ class LibraryViewModel @Inject constructor(
                 toastManager.showToast(ToastType.INFO, R.string.library_progress_changed_elsewhere, elsewhere)
                 return@MutationCoalescer false
             }
-            when (val result = libraryRepository.updateProgress(mediaId, progress)) {
+            when (val result = libraryRepository.updateProgress(mediaId, progress, accountStore.activeOwnerId())) {
                 is Result.Success -> {
                     progressBaseline[mediaId] = progress
                     askForScoreIfFinished(mediaId, statusBaseline.remove(mediaId))

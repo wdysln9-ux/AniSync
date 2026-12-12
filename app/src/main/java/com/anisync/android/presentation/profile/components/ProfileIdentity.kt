@@ -157,7 +157,9 @@ val ProfileAvatarHalfSize = ProfileAvatarSize / 2
  */
 @Composable
 fun ProfileBannerSurface(
-    profile: UserProfile,
+    profile: UserProfile? = null,
+    bannerUrl: String? = profile?.bannerUrl,
+    name: String = profile?.name.orEmpty(),
     height: Dp,
     endControl: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -176,10 +178,10 @@ fun ProfileBannerSurface(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        if (profile.bannerUrl != null) {
+        if (bannerUrl != null) {
             AsyncImage(
-                model = profile.bannerUrl,
-                contentDescription = stringResource(R.string.content_description_cover, profile.name),
+                model = bannerUrl,
+                contentDescription = stringResource(R.string.content_description_cover, name),
                 contentScale = ContentScale.Crop,
                 // Anchor the crop to the top so the banner shows from above — banners often carry the
                 // details the user put up top, which center-cropping would hide.
@@ -938,3 +940,8 @@ internal fun ProfileVisitBar(
         )
     }
 }
+
+
+/** Banner height used by the wide onboarding identity column. */
+fun wideBannerHeight(maxWidth: Dp, compactHeight: Boolean): Dp =
+    if (compactHeight) 176.dp else (maxWidth * 0.28f).coerceIn(176.dp, 320.dp)

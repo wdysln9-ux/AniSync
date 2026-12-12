@@ -870,7 +870,8 @@ internal fun rememberOverviewBlocks(
                 onAction(ProfileAction.SelectTab(ProfileTab.ACTIVITY))
                 onAction(ProfileAction.SelectActivityFilter(ProfileActivityFilter.REVIEWS))
             },
-            onReviewClick = { onAction(ProfileAction.SelectReview(it)) }
+            onReviewClick = { onAction(ProfileAction.SelectReview(it)) },
+            onReviewsNeeded = {}
         )
     }
 }

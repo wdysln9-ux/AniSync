@@ -26,5 +26,6 @@ data class AiringEpisode(
     val isOnList: Boolean,
     /** The viewer's list status for this media, if on their list. */
     val listStatus: LibraryStatus?,
-    val isAdult: Boolean
+    val isAdult: Boolean,
+    val header: CardHeader? = null
 )
