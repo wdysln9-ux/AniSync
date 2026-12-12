@@ -2366,6 +2366,7 @@ internal fun VideoControlsOverlay(
 
                     val seekState = remember { SliderState(fraction) }
                     seekState.value = fraction
+                    val sliderPrimaryColor = MaterialTheme.colorScheme.primary
                     Slider(
                         state = seekState,
                         onValueChange = { poke(); onSeek(it) },
@@ -2415,7 +2416,7 @@ internal fun VideoControlsOverlay(
 
                                 if (played > 0f) {
                                     drawRoundRect(
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = sliderPrimaryColor,
                                         size = androidx.compose.ui.geometry.Size(width * played, trackHeight),
                                         cornerRadius = radius
                                     )
