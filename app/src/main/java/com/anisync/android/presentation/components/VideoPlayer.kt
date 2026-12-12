@@ -2365,7 +2365,6 @@ internal fun VideoControlsOverlay(
 
                     val seekState = remember { SliderState(fraction) }
                     seekState.value = fraction
-                    val progressAccentColor = MaterialTheme.colorScheme.primary
                     Slider(
                         state = seekState,
                         onValueChange = { poke(); onSeek(it) },
@@ -2378,53 +2377,35 @@ internal fun VideoControlsOverlay(
                             )
                         },
                         colors = SliderDefaults.colors(
-                            activeTrackColor = Color.Transparent,
-                            inactiveTrackColor = Color.Transparent
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
                         ),
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = if (wide) 12.dp else 8.dp)
                             .height(if (wide) 40.dp else 32.dp)
-                            .drawBehind {
-                                val trackInset = 8.dp.toPx()
+                            .drawWithContent {
+                                // Keep the original Material slider and only draw indicators over it.
+                                drawContent()
+                                val trackInset = 6.dp.toPx()
                                 val trackWidth = (size.width - trackInset * 2f).coerceAtLeast(0f)
                                 val y = size.height / 2f
-                                val stroke = (if (wide) 10.dp else 8.dp).toPx()
-                                val startX = trackInset
-                                val endX = trackInset + trackWidth
                                 val played = fraction.coerceIn(0f, 1f)
                                 val buffered = bufferedFraction.coerceIn(played, 1f)
                                 val cap = androidx.compose.ui.graphics.StrokeCap.Round
 
-                                // One continuous track: base, buffered range, and played range
-                                // all share the exact same centerline and thickness.
-                                drawLine(
-                                    color = Color.White.copy(alpha = 0.30f),
-                                    start = androidx.compose.ui.geometry.Offset(startX, y),
-                                    end = androidx.compose.ui.geometry.Offset(endX, y),
-                                    strokeWidth = stroke,
-                                    cap = cap
-                                )
+                                // Buffer is an overlay on the original unplayed track, not a new track.
                                 if (buffered > played) {
                                     drawLine(
-                                        color = Color.White.copy(alpha = 0.62f),
-                                        start = androidx.compose.ui.geometry.Offset(startX + trackWidth * played, y),
-                                        end = androidx.compose.ui.geometry.Offset(startX + trackWidth * buffered, y),
-                                        strokeWidth = stroke,
-                                        cap = cap
-                                    )
-                                }
-                                if (played > 0f) {
-                                    drawLine(
-                                        color = progressAccentColor,
-                                        start = androidx.compose.ui.geometry.Offset(startX, y),
-                                        end = androidx.compose.ui.geometry.Offset(startX + trackWidth * played, y),
-                                        strokeWidth = stroke,
+                                        color = Color.White.copy(alpha = 0.78f),
+                                        start = androidx.compose.ui.geometry.Offset(trackInset + trackWidth * played, y),
+                                        end = androidx.compose.ui.geometry.Offset(trackInset + trackWidth * buffered, y),
+                                        strokeWidth = 4.dp.toPx(),
                                         cap = cap
                                     )
                                 }
 
-                                // Opening and ending ranges are highlighted inside this same track.
+                                // OP/ED markers share the same original slider track.
                                 if (durationMs > 0L && trackWidth > 0f) {
                                     skipSegments
                                         .filter { it.label == "Opening" || it.label == "Ending" }
@@ -2436,9 +2417,9 @@ internal fun VideoControlsOverlay(
                                             if (segmentEnd > segmentStart) {
                                                 drawLine(
                                                     color = Color(0xFFFFD54F),
-                                                    start = androidx.compose.ui.geometry.Offset(startX + trackWidth * segmentStart, y),
-                                                    end = androidx.compose.ui.geometry.Offset(startX + trackWidth * segmentEnd, y),
-                                                    strokeWidth = stroke,
+                                                    start = androidx.compose.ui.geometry.Offset(trackInset + trackWidth * segmentStart, y),
+                                                    end = androidx.compose.ui.geometry.Offset(trackInset + trackWidth * segmentEnd, y),
+                                                    strokeWidth = 4.dp.toPx(),
                                                     cap = cap
                                                 )
                                             }
