@@ -2257,6 +2257,10 @@ internal fun VideoControlsOverlay(
                             DropdownMenuItem(
                                 text = { Text("${if (youtubeQuality == height) "✓ " else ""}${height}p") },
                                 onClick = {
+                                    context.getSharedPreferences("anisync_playback_state", Context.MODE_PRIVATE)
+                                        .edit()
+                                        .putInt("youtube_global_quality", height)
+                                        .apply()
                                     onYouTubeQualityChange(height)
                                     quickSettingsExpanded = false
                                     poke()
