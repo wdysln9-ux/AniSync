@@ -99,7 +99,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -2384,30 +2383,44 @@ internal fun VideoControlsOverlay(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = if (wide) 12.dp else 8.dp)
-                            .height(if (wide) 40.dp else 32.dp)
-                            .drawWithContent {
-                                // Keep the original Material slider and only draw indicators over it.
-                                drawContent()
-                                val trackInset = 6.dp.toPx()
-                                val trackWidth = (size.width - trackInset * 2f).coerceAtLeast(0f)
-                                val y = size.height / 2f
-                                val played = fraction.coerceIn(0f, 1f)
+                            .height(if (wide) 40.dp else 32.dp),
+                        track = { sliderState ->
+                            // Render every state as a filled section of ONE Material-sized track.
+                            Canvas(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                            ) {
+                                val trackHeight = size.height
+                                val radius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
+                                val width = size.width
+                                val played = sliderState.value.coerceIn(0f, 1f)
                                 val buffered = bufferedFraction.coerceIn(played, 1f)
-                                val cap = androidx.compose.ui.graphics.StrokeCap.Round
 
-                                // Buffer is an overlay on the original unplayed track, not a new track.
+                                drawRoundRect(
+                                    color = Color.White.copy(alpha = 0.3f),
+                                    size = androidx.compose.ui.geometry.Size(width, trackHeight),
+                                    cornerRadius = radius
+                                )
+
                                 if (buffered > played) {
-                                    drawLine(
+                                    drawRoundRect(
                                         color = Color.White.copy(alpha = 0.78f),
-                                        start = androidx.compose.ui.geometry.Offset(trackInset + trackWidth * played, y),
-                                        end = androidx.compose.ui.geometry.Offset(trackInset + trackWidth * buffered, y),
-                                        strokeWidth = 4.dp.toPx(),
-                                        cap = cap
+                                        topLeft = androidx.compose.ui.geometry.Offset(width * played, 0f),
+                                        size = androidx.compose.ui.geometry.Size(width * (buffered - played), trackHeight),
+                                        cornerRadius = radius
                                     )
                                 }
 
-                                // OP/ED markers share the same original slider track.
-                                if (durationMs > 0L && trackWidth > 0f) {
+                                if (played > 0f) {
+                                    drawRoundRect(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        size = androidx.compose.ui.geometry.Size(width * played, trackHeight),
+                                        cornerRadius = radius
+                                    )
+                                }
+
+                                if (durationMs > 0L) {
                                     skipSegments
                                         .filter { it.label == "Opening" || it.label == "Ending" }
                                         .forEach { segment ->
@@ -2416,17 +2429,17 @@ internal fun VideoControlsOverlay(
                                             val segmentEnd = (segment.endMs.toFloat() / durationMs)
                                                 .coerceIn(segmentStart, 1f)
                                             if (segmentEnd > segmentStart) {
-                                                drawLine(
+                                                drawRoundRect(
                                                     color = Color(0xFFFFD54F),
-                                                    start = androidx.compose.ui.geometry.Offset(trackInset + trackWidth * segmentStart, y),
-                                                    end = androidx.compose.ui.geometry.Offset(trackInset + trackWidth * segmentEnd, y),
-                                                    strokeWidth = 4.dp.toPx(),
-                                                    cap = cap
+                                                    topLeft = androidx.compose.ui.geometry.Offset(width * segmentStart, 0f),
+                                                    size = androidx.compose.ui.geometry.Size(width * (segmentEnd - segmentStart), trackHeight),
+                                                    cornerRadius = radius
                                                 )
                                             }
                                         }
                                 }
                             }
+                        }
                     )
 
                     Text(
