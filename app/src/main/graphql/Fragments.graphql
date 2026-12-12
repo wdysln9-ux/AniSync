@@ -43,6 +43,11 @@ fragment MediaCardFields on Media {
 Fields used by title headers on media cards and detail pages.
 """
 fragment MediaHeaderFields on Media {
+  type
+  episodes
+  chapters
+  averageScore: weightedScore
+  seasonYear
   coverImage {
     color
   }

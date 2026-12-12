@@ -24,7 +24,12 @@ query GetLinkPreviews(
               color
             }
             format
+            season
             seasonYear
+            episodes
+            chapters
+            averageScore: weightedScore
+            genres
             type
             bannerImage
         }
