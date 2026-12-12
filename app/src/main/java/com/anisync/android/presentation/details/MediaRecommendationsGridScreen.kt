@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,8 +43,18 @@ fun MediaRecommendationsGridScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val recommendedMedia by viewModel.recommendedMedia.collectAsStateWithLifecycle()
 
     val listState = rememberLazyGridState()
+    LaunchedEffect(mediaId) { viewModel.ensureRecommendationsLoaded() }
+    LaunchedEffect(listState, recommendedMedia.items.size) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .collect { last ->
+                if (last != null && last >= listState.layoutInfo.totalItemsCount - 5 && recommendedMedia.hasNextPage) {
+                    viewModel.loadMoreRecommendations()
+                }
+            }
+    }
 
     CollapsingTopBarScaffold(
         title = stringResource(R.string.section_recommendations),
@@ -75,8 +87,8 @@ fun MediaRecommendationsGridScreen(
                 }
 
                 is DetailsUiState.Success -> {
-                    val recommendations = remember(state.details.recommendations) {
-                        state.details.recommendations.distinctBy { it.id }
+                    val recommendations = remember(state.details.recommendations, recommendedMedia.items, recommendedMedia.initialized) {
+                        (if (recommendedMedia.initialized) recommendedMedia.items else state.details.recommendations).distinctBy { it.id }
                     }
                     if (recommendations.isEmpty()) {
                         Box(
