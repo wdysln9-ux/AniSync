@@ -269,6 +269,9 @@ fun VideoPlayer(
     LaunchedEffect(youtubeVideoId) {
         FullscreenVideoBridge.youtubeVideoId.value = youtubeVideoId
     }
+    LaunchedEffect(aniskipMalId) {
+        FullscreenVideoBridge.stretchAnimeId.value = aniskipMalId
+    }
     LaunchedEffect(subtitleTracks) {
         FullscreenVideoBridge.subtitleTracks.value = subtitleTracks
         FullscreenVideoBridge.translatedSubtitleAvailable.value = false
@@ -984,7 +987,7 @@ internal fun FullscreenVideoHost() {
             FullscreenVideoContent(
                 player = player,
                 aspectRatio = FullscreenVideoBridge.aspectRatio.floatValue,
-                stretchAnimeId = aniskipMalId,
+                stretchAnimeId = FullscreenVideoBridge.stretchAnimeId.value,
                 onClose = { FullscreenVideoBridge.requestCloseFullscreen?.invoke() }
             )
         }
