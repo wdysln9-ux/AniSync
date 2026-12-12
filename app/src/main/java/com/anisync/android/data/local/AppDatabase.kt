@@ -153,7 +153,7 @@ import com.anisync.android.data.local.entity.UserProfileEntity
         RecapEntity::class,
         LinkPreviewEntity::class
     ],
-    version = 34,
+    version = 35,
     exportSchema = true,
     autoMigrations = [
         androidx.room.AutoMigration(from = 2, to = 3),

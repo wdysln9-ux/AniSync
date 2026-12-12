@@ -37,5 +37,7 @@ data class StudioMediaEntry(
     val popularity: Int?,
     val favourites: Int?,
     val isMainStudio: Boolean,
-    val isOnList: Boolean
+    val isOnList: Boolean,
+    /** Header metadata used to open a complete title page from the studio grid. */
+    val header: CardHeader? = null
 )

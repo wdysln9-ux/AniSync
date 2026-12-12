@@ -6,6 +6,7 @@ import com.anisync.android.data.util.InflightTracker
 import com.anisync.android.GetSearchTaxonomyQuery
 import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
+import com.anisync.android.SearchUsersQuery
 import com.anisync.android.SearchMediaQuery
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
 import com.anisync.android.data.mapper.toMediaSort
@@ -212,6 +213,28 @@ class SearchRepositoryImpl @Inject constructor(
                 studios = studios
             )
         }
+    }
+
+    override suspend fun searchUsers(query: String): Result<List<SearchResult.UserResult>> = safeApiCall {
+        val text = query.trim()
+        if (text.isBlank()) return@safeApiCall emptyList()
+        val response = apolloClient.query(
+            SearchUsersQuery(
+                search = Optional.present(text),
+                page = Optional.present(1),
+                perPage = Optional.present(5)
+            )
+        ).fetchPolicy(FetchPolicy.NetworkOnly).doNotStore(true).execute()
+        response.dataOrThrow().Page?.users?.filterNotNull()?.map { user ->
+            SearchResult.UserResult(
+                id = user.id,
+                displayName = user.name,
+                imageUrl = user.avatar?.medium,
+                donatorTier = user.donatorTier ?: 0,
+                donatorBadge = user.donatorBadge,
+                isActiveModerator = isActiveModerator(user.moderatorRoles)
+            )
+        } ?: emptyList()
     }
 
     override suspend fun searchEverything(

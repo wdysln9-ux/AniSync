@@ -87,7 +87,7 @@ class ForumRepositoryImpl @Inject constructor(
                         sort = Optional.present(sortList)
                     )
                 )
-                .fetchPolicy(if (allowCached && page == 1) FetchPolicy.CacheFirst else FetchPolicy.NetworkOnly)
+                .fetchPolicy(FetchPolicy.NetworkOnly)
                 .execute()
 
             val pageData = response.data?.Page

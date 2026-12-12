@@ -2889,4 +2889,6 @@
 <string name="local_notes_title">Local notes</string>
 <string name="filter_hide_my_anime">Hide My Anime</string>
 <string name="filter_hide_my_anime_desc">Hide anime already on your AniList list</string>
+    <!-- Strings restored with the upstream notification, data-usage and onboarding screens. -->
+    
 </resources>

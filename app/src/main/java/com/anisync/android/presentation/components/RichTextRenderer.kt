@@ -123,14 +123,6 @@ import com.anisync.android.presentation.util.shimmerEffect
  */
 internal val LocalInlineYouTubePlaybackEnabled = staticCompositionLocalOf { true }
 
-private object RichTextParseCache {
-    private val cache = android.util.LruCache<String, ParsedRichText>(200)
-    fun get(html: String): ParsedRichText? = cache.get(html)
-    fun put(html: String, parsed: ParsedRichText) {
-        cache.put(html, parsed)
-    }
-}
-
 @Composable
 fun AsyncRichTextRenderer(
     html: String,

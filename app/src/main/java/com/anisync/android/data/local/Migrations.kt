@@ -156,12 +156,27 @@ object Migrations {
         }
     }
 
+    /** v34 to v35: persist title-page header metadata in cached library rows. */
+    val MIGRATION_34_35 = object : Migration(34, 35) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `library_entries` ADD COLUMN `averageScore` INTEGER DEFAULT NULL")
+            db.execSQL("ALTER TABLE `library_entries` ADD COLUMN `bannerUrl` TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE `library_entries` ADD COLUMN `trailerId` TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE `library_entries` ADD COLUMN `trailerSite` TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE `library_entries` ADD COLUMN `trailerThumbnail` TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE `library_entries` ADD COLUMN `season` TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE `library_entries` ADD COLUMN `duration` INTEGER DEFAULT NULL")
+            db.execSQL("ALTER TABLE `library_entries` ADD COLUMN `headerFetched` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     val ALL_MIGRATIONS: Array<Migration> = arrayOf(
         MIGRATION_22_23,
         MIGRATION_30_31,
         MIGRATION_31_32,
         MIGRATION_32_33,
         MIGRATION_33_34,
+        MIGRATION_34_35,
     )
 
     // ─────────────────────────────────────────────────────────────────────────────
