@@ -451,8 +451,18 @@ fun MediaRelationsGridScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val relatedMedia by viewModel.relatedMedia.collectAsStateWithLifecycle()
 
     val listState = rememberLazyGridState()
+    androidx.compose.runtime.LaunchedEffect(mediaId) { viewModel.ensureRelatedLoaded() }
+    androidx.compose.runtime.LaunchedEffect(listState, relatedMedia.items.size) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .collect { last ->
+                if (last != null && last >= listState.layoutInfo.totalItemsCount - 5 && relatedMedia.hasNextPage) {
+                    viewModel.loadMoreRelated()
+                }
+            }
+    }
 
     CollapsingTopBarScaffold(
         title = stringResource(R.string.section_related),
@@ -485,7 +495,7 @@ fun MediaRelationsGridScreen(
                 }
 
                 is DetailsUiState.Success -> {
-                    val relations = state.details.relations
+                    val relations = if (relatedMedia.initialized) relatedMedia.items else state.details.relations
                     if (relations.isEmpty()) {
                         Box(
                             modifier = Modifier
