@@ -143,6 +143,7 @@ query GetFullUserProfile(
     statistics {
       anime {
         count
+        episodesWatched
         minutesWatched
         meanScore
         statuses {
