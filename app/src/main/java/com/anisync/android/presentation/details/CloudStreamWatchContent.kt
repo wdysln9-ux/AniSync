@@ -456,6 +456,11 @@ internal fun CloudStreamWatchContent(
         activePlaybackPosition = if (rememberPlayback && !episodeAlreadyFinished) savedPlaybackPosition(chosen) else 0L
         activePlaybackQuality = playbackStatePrefs.getInt("youtube_global_quality", 0).takeIf { it > 0 } ?: if (rememberPlayback) savedPlaybackQuality(chosen) ?: 0 else 0
         val restoreServer = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackServer(chosen) else null
+        // Protect the newly opened episode panel from an accidental swipe dismissal.
+        // System Back remains an explicit, immediate close action.
+        manualSheetDismissRequested = false
+        manualBackDismissRequested = false
+        rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 2_500L
         sheet = true
         error = null
 
