@@ -15,6 +15,9 @@ interface DiscoverRepository {
      */
     suspend fun getTrending(type: MediaType): Result<List<LibraryEntry>>
 
+    /** Fetch trailer metadata only when the Trending spotlight has no banner. */
+    suspend fun getMediaTrailer(mediaId: Int): Result<Trailer?>
+
     /**
      * Get community recommendations, ordered by recommendation rating, for the requested media type.
      * @param type Media type (ANIME or MANGA)
