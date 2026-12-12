@@ -264,6 +264,8 @@ fun MediaDetailsScreen(
     val animeAdvancedScoring by viewModel.animeAdvancedScoring.collectAsStateWithLifecycle()
     val mangaAdvancedScoring by viewModel.mangaAdvancedScoring.collectAsStateWithLifecycle()
     val mangaCustomLists by viewModel.mangaCustomLists.collectAsStateWithLifecycle()
+    val relatedMedia by viewModel.relatedMedia.collectAsStateWithLifecycle()
+    val recommendedMedia by viewModel.recommendedMedia.collectAsStateWithLifecycle()
     val following by viewModel.following.collectAsStateWithLifecycle()
     val hasMoreFollowing by viewModel.hasMoreFollowing.collectAsStateWithLifecycle()
     val discussions by viewModel.discussions.collectAsStateWithLifecycle()
@@ -567,6 +569,12 @@ fun MediaDetailsScreen(
                                     onScrollFractionChanged = { overlappedFraction = it },
                                     selectedTab = selectedTab,
                                     onTabSelected = { selectedTab = it },
+                                    relatedMedia = relatedMedia,
+                                    recommendedMedia = recommendedMedia,
+                                    onEnsureRelatedLoaded = viewModel::ensureRelatedLoaded,
+                                    onLoadMoreRelated = viewModel::loadMoreRelated,
+                                    onEnsureRecommendationsLoaded = viewModel::ensureRecommendationsLoaded,
+                                    onLoadMoreRecommendations = viewModel::loadMoreRecommendations,
                                     following = following,
                                     hasMoreFollowing = hasMoreFollowing,
                                     cast = cast,
@@ -1034,6 +1042,12 @@ fun DetailsPageContent(
     onScrollFractionChanged: (Float) -> Unit,
     selectedTab: DetailsTab,
     onTabSelected: (DetailsTab) -> Unit,
+    relatedMedia: PagedMediaItems<com.anisync.android.domain.RelatedMedia>,
+    recommendedMedia: PagedMediaItems<com.anisync.android.domain.RecommendedMedia>,
+    onEnsureRelatedLoaded: () -> Unit,
+    onLoadMoreRelated: () -> Unit,
+    onEnsureRecommendationsLoaded: () -> Unit,
+    onLoadMoreRecommendations: () -> Unit,
     following: List<MediaFollowingEntry>,
     hasMoreFollowing: Boolean,
     cast: PagedPeople<com.anisync.android.domain.CharacterInfo>,
