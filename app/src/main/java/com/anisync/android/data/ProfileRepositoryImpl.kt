@@ -289,6 +289,7 @@ class ProfileRepositoryImpl @Inject constructor(
                 aboutMarkdown = user.aboutRaw,
                 activeAt = user.updatedAt?.toLong()?.times(1000),
                 animeCount = stats?.count ?: 0,
+                episodesWatched = stats?.episodesWatched ?: 0,
                 daysWatched = daysWatched,
                 mangaCount = mangaStats?.count ?: 0,
                 chaptersRead = mangaStats?.chaptersRead ?: 0,
