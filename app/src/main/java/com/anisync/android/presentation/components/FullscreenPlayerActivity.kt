@@ -155,9 +155,15 @@ internal object PlayerPreferences {
     fun setSubtitleOutlineOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_OPACITY, value.coerceIn(0f, 1f)).apply() }
     fun subtitleBold(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_BOLD, false)
     fun setSubtitleBold(context: android.content.Context, value: Boolean) { prefs(context).edit().putBoolean(SUBTITLE_BOLD, value).apply() }
-    fun stretchScale(context: android.content.Context) = prefs(context).getFloat(STRETCH_SCALE, 1f).coerceIn(0.45f, 2.5f)
-    fun setStretchScale(context: android.content.Context, value: Float) {
-        prefs(context).edit().putFloat(STRETCH_SCALE, value.coerceIn(0.45f, 2.5f)).apply()
+    // Stretch is the only player preference scoped to an anime.
+    // If no anime ID is available, use the default and do not persist globally.
+    private fun stretchScaleKey(animeId: Int) = "${STRETCH_SCALE}_anime_${animeId}"
+    fun stretchScale(context: android.content.Context, animeId: Int?) =
+        animeId?.let { prefs(context).getFloat(stretchScaleKey(it), 1f) }
+            ?.coerceIn(0.45f, 2.5f) ?: 1f
+    fun setStretchScale(context: android.content.Context, animeId: Int?, value: Float) {
+        if (animeId == null) return
+        prefs(context).edit().putFloat(stretchScaleKey(animeId), value.coerceIn(0.45f, 2.5f)).apply()
     }
 }
 
@@ -223,6 +229,7 @@ internal object FullscreenVideoBridge {
 internal fun FullscreenVideoContent(
     player: ExoPlayer,
     aspectRatio: Float,
+    stretchAnimeId: Int?,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
@@ -252,7 +259,7 @@ internal fun FullscreenVideoContent(
         mutableStateOf(mapPlaybackState(player.playbackState, PlayerState.Loading))
     }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var stretchX by remember { mutableFloatStateOf(PlayerPreferences.stretchScale(context)) }
+    var stretchX by remember(stretchAnimeId) { mutableFloatStateOf(PlayerPreferences.stretchScale(context, stretchAnimeId)) }
     var isStretching by remember { mutableStateOf(false) }
     var snappedRatio by remember { mutableStateOf<Float?>(null) }
     var cinematicIntensity by remember { mutableFloatStateOf(if (PlayerPreferences.cinematicEnabled(context)) PlayerPreferences.cinematicIntensity(context) else 0f) }
@@ -397,7 +404,7 @@ internal fun FullscreenVideoContent(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .pointerInput(aspect) {
+            .pointerInput(aspect, stretchAnimeId) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     var baseSpan = 0f
@@ -424,7 +431,7 @@ internal fun FullscreenVideoContent(
                                     snappedRatio = nearest
                                 } else snappedRatio = null
                                 stretchX = next
-                                PlayerPreferences.setStretchScale(context, next)
+                                PlayerPreferences.setStretchScale(context, stretchAnimeId, next)
                             }
                             fingers.forEach { it.consume() }
                         }
@@ -558,7 +565,7 @@ internal fun FullscreenVideoContent(
                     if (intensity > 0f) PlayerPreferences.setCinematicIntensity(context, intensity)
                     FullscreenVideoBridge.cinematicIntensity.floatValue = intensity
                 },
-                onResetStretch = { stretchX = 1f; PlayerPreferences.setStretchScale(context, 1f) },
+                onResetStretch = { stretchX = 1f; PlayerPreferences.setStretchScale(context, stretchAnimeId, 1f) },
                 displayMode = displayMode,
                 onDisplayModeChange = { displayMode = it; PlayerPreferences.setDisplayMode(context, it) },
                 onToggleFullscreen = closeFullscreenOnce,
