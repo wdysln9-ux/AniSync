@@ -38,3 +38,48 @@ fragment MediaCardFields on Media {
     color
   }
 }
+
+"""
+Fields used by title headers on media cards and detail pages.
+"""
+fragment MediaHeaderFields on Media {
+  coverImage {
+    color
+  }
+  bannerImage
+  trailer {
+    id
+    site
+    thumbnail
+  }
+  season
+  duration
+  startDate {
+    year
+    month
+    day
+  }
+  nextAiringEpisode {
+    episode
+    timeUntilAiring
+    airingAt
+  }
+}
+
+"""
+Shared height selection for AniList people details.
+"""
+fragment PersonHeightFields on Height {
+  initial {
+    metric
+    imperial
+  }
+  min {
+    metric
+    imperial
+  }
+  max {
+    metric
+    imperial
+  }
+}
