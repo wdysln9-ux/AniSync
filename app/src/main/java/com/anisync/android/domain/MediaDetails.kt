@@ -1,5 +1,6 @@
 package com.anisync.android.domain
 
+import androidx.compose.runtime.Immutable
 import com.anisync.android.type.MediaType
 import kotlinx.serialization.Serializable
 
@@ -15,6 +16,7 @@ enum class ExternalLinkType {
 /**
  * Represents an external link to a streaming service or other resource.
  */
+@Immutable
 @Serializable
 data class ExternalLink(
     val id: Int,
@@ -30,6 +32,7 @@ data class ExternalLink(
 /**
  * Represents a content tag for themes, warnings, etc.
  */
+@Immutable
 @Serializable
 data class Tag(
     val name: String,
@@ -44,13 +47,21 @@ data class Tag(
 /**
  * Represents a media trailer (typically from YouTube).
  */
+@Immutable
 @Serializable
 data class Trailer(
     val id: String?,
     val site: String?,
     val thumbnail: String?
-)
+) {
+    companion object {
+        /** A trailer only counts with both an id and a site, the two a player needs. */
+        fun of(id: String?, site: String?, thumbnail: String?): Trailer? =
+            if (id != null && site != null) Trailer(id, site, thumbnail) else null
+    }
+}
 
+@Immutable
 data class MediaDetails(
     val id: Int,
     /** MyAnimeList id used to retrieve AniZip episode metadata. */
@@ -123,12 +134,14 @@ data class MediaDetails(
     val isReviewBlocked: Boolean? = null
 )
 
+@Immutable
 @Serializable
 data class StudioRef(
     val id: Int,
     val name: String
 )
 
+@Immutable
 @Serializable
 data class CharacterInfo(
     val id: Int,
@@ -147,6 +160,7 @@ data class CharacterInfo(
     val series: TitleSet? = null
 )
 
+@Immutable
 @Serializable
 data class TitleSet(
     val romaji: String? = null,
@@ -155,12 +169,22 @@ data class TitleSet(
     val userPreferred: String? = null
 )
 
+@Immutable
 @Serializable
 data class NextAiringEpisode(
     val episode: Int,
     val airingAt: Long,         // unix seconds, absolute — survives cache reads
     val timeUntilAiring: Int    // seconds, snapshot at fetch time (fallback only)
-)
+) {
+    /**
+     * Seconds until it airs, counted from the absolute [airingAt] so the figure stays right across
+     * cache reads and backgrounding, and 0 once it has aired. [timeUntilAiring] was only true when
+     * the title was fetched, so it stands in just when there is no airing time at all.
+     */
+    fun secondsLeft(nowSeconds: Long): Int =
+        if (airingAt > 0) (airingAt - nowSeconds).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        else timeUntilAiring.coerceAtLeast(0)
+}
 
 /**
  * Episodes to measure a theme's coverage against.
@@ -177,6 +201,7 @@ val MediaDetails.coverageEpisodeCount: Int?
 fun coverageEpisodeCount(episodes: Int?, nextAiringEpisode: Int?): Int? =
     episodes ?: nextAiringEpisode?.minus(1)?.takeIf { it > 0 }
 
+@Immutable
 @Serializable
 data class StaffInfo(
     val id: Int,
@@ -188,6 +213,7 @@ data class StaffInfo(
     val primaryOccupations: List<String> = emptyList()
 )
 
+@Immutable
 @Serializable
 data class RelatedMedia(
     val id: Int,
@@ -197,15 +223,16 @@ data class RelatedMedia(
     val titleUserPreferred: String,
     val coverUrl: String?,
     val cover: CoverImage? = null,
-    val coverColor: String? = null,
     val format: String?,
     val status: String?,
-    val relationType: String
+    val relationType: String,
+    val header: CardHeader? = null
 )
 
 /**
  * Represents a recommended media item from the AniList recommendations system.
  */
+@Immutable
 @Serializable
 data class RecommendedMedia(
     val id: Int,
@@ -215,16 +242,38 @@ data class RecommendedMedia(
     val titleUserPreferred: String,
     val coverUrl: String?,
     val cover: CoverImage? = null,
-    val coverColor: String? = null,
     val format: String?,
     val score: Int?,
     val rating: Int, // Community recommendation rating
-    val userRating: String? = null // "RATE_UP", "RATE_DOWN", or "NO_RATING"/null
+    val userRating: String? = null, // "RATE_UP", "RATE_DOWN", or "NO_RATING"/null
+    val header: CardHeader? = null
+)
+
+/**
+ * What a title page draws above its tabs, carried by a related or recommended title so the page it
+ * opens starts from it. Null on rows cached before it was fetched.
+ */
+@Immutable
+@Serializable
+data class CardHeader(
+    val type: MediaType? = null,
+    val episodes: Int? = null,
+    val chapters: Int? = null,
+    val averageScore: Int? = null,
+    val coverColor: String? = null,
+    val bannerUrl: String? = null,
+    val trailer: Trailer? = null,
+    val season: String? = null,
+    val startYear: Int? = null,
+    val duration: Int? = null,
+    val nextAiringEpisode: NextAiringEpisode? = null,
+    val format: String? = null
 )
 
 /**
  * Represents a followed user's list entry for a given media.
  */
+@Immutable
 @Serializable
 data class MediaFollowingEntry(
     val userId: Int,
@@ -241,6 +290,7 @@ data class MediaFollowingEntry(
 /**
  * Represents a user review for a media.
  */
+@Immutable
 @Serializable
 data class MediaReview(
     val id: Int,
@@ -255,6 +305,7 @@ data class MediaReview(
     val createdAt: Long,    // Unix timestamp
     val mediaId: Int? = null,
     val mediaTitle: String? = null,
+    val mediaTitles: TitleSet? = null,
     val mediaCoverUrl: String? = null,
     val mediaCover: CoverImage? = null,
     val mediaBannerUrl: String? = null,
