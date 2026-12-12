@@ -649,7 +649,7 @@ class DetailsRepositoryImpl @Inject constructor(
             // Override bridges AniList's eventual-consistency window: a follow-up
             // Character(id) query can still return the pre-toggle isFavourite for
             // several seconds. Cleared by getCharacterDetails once server catches up.
-            favouriteOverrideStore.set(FavouriteEntity.CHARACTER, characterId, newState)
+            favouriteOverrideStore.set(currentOwnerId(), FavouriteEntity.CHARACTER, characterId, newState)
         }
     }
 
@@ -674,7 +674,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 throw Exception(errorMessage)
             }
             // See toggleCharacterFavourite — paged response + EC window.
-            favouriteOverrideStore.set(FavouriteEntity.STAFF, staffId, newState)
+            favouriteOverrideStore.set(currentOwnerId(), FavouriteEntity.STAFF, staffId, newState)
         }
     }
 
@@ -699,7 +699,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 throw Exception(errorMessage)
             }
             // See toggleCharacterFavourite — paged response + EC window.
-            favouriteOverrideStore.set(FavouriteEntity.STUDIO, studioId, newState)
+            favouriteOverrideStore.set(currentOwnerId(), FavouriteEntity.STUDIO, studioId, newState)
         }
     }
 
@@ -762,9 +762,9 @@ class DetailsRepositoryImpl @Inject constructor(
             val serverIsFav = charData.isFavourite ?: false
             // Bridge AniList eventual consistency: clear override if server caught up,
             // else apply override on top of (stale) server value.
-            favouriteOverrideStore.clearIfMatches(FavouriteEntity.CHARACTER, id, serverIsFav)
+            favouriteOverrideStore.clearIfMatches(currentOwnerId(), FavouriteEntity.CHARACTER, id, serverIsFav)
             val effectiveIsFav =
-                favouriteOverrideStore.get(FavouriteEntity.CHARACTER, id) ?: serverIsFav
+                favouriteOverrideStore.get(currentOwnerId(), FavouriteEntity.CHARACTER, id) ?: serverIsFav
 
             CharacterDetails(
                 id = charData.id ?: 0,
@@ -1069,9 +1069,9 @@ class DetailsRepositoryImpl @Inject constructor(
                 ?: emptyList()
 
             val serverIsFav = staffData.isFavourite ?: false
-            favouriteOverrideStore.clearIfMatches(FavouriteEntity.STAFF, id, serverIsFav)
+            favouriteOverrideStore.clearIfMatches(currentOwnerId(), FavouriteEntity.STAFF, id, serverIsFav)
             val effectiveIsFav =
-                favouriteOverrideStore.get(FavouriteEntity.STAFF, id) ?: serverIsFav
+                favouriteOverrideStore.get(currentOwnerId(), FavouriteEntity.STAFF, id) ?: serverIsFav
 
             val productionMedia = staffData.staffMedia?.edges
                 ?.mapNotNull { it?.staffProductionMediaFields?.toDomain() }
@@ -1211,9 +1211,9 @@ class DetailsRepositoryImpl @Inject constructor(
                 ?: emptyList()
 
             val serverIsFav = studioData.isFavourite
-            favouriteOverrideStore.clearIfMatches(FavouriteEntity.STUDIO, id, serverIsFav)
+            favouriteOverrideStore.clearIfMatches(currentOwnerId(), FavouriteEntity.STUDIO, id, serverIsFav)
             val effectiveIsFav =
-                favouriteOverrideStore.get(FavouriteEntity.STUDIO, id) ?: serverIsFav
+                favouriteOverrideStore.get(currentOwnerId(), FavouriteEntity.STUDIO, id) ?: serverIsFav
 
             StudioDetails(
                 id = studioData.id,
