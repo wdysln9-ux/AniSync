@@ -2045,7 +2045,7 @@ internal fun VideoControlsOverlay(
                                         Text("Resolusi maksimum")
                                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                             listOf(0, 1080, 720, 480, 360).forEach { height ->
-                                                TextButton(onClick = { onStreamQualityChange(height); poke() }) {
+                                                TextButton(onClick = { onStreamQualityChange(height); context.getSharedPreferences("anisync_playback_state", Context.MODE_PRIVATE).edit().putInt("youtube_global_quality", height).apply(); poke() }) {
                                                     val label = if (height == 0) "Auto" else "${height}p"
                                                     Text(if ((streamQuality ?: 0) == height) "✓ $label" else label)
                                                 }
