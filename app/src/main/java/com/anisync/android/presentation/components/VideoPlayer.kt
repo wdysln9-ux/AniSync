@@ -98,6 +98,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -2376,6 +2377,29 @@ internal fun VideoControlsOverlay(
                             .weight(1f)
                             .padding(horizontal = if (wide) 12.dp else 8.dp)
                             .height(if (wide) 40.dp else 32.dp)
+                            .drawWithContent {
+                                drawContent()
+                                val bufferStart = fraction.coerceIn(0f, 1f)
+                                val bufferEnd = bufferedFraction.coerceIn(bufferStart, 1f)
+                                if (bufferEnd > bufferStart) {
+                                    val trackInset = 6.dp.toPx()
+                                    val trackWidth = (size.width - trackInset * 2f).coerceAtLeast(0f)
+                                    val y = size.height / 2f
+                                    drawLine(
+                                        color = Color.White.copy(alpha = 0.78f),
+                                        start = androidx.compose.ui.geometry.Offset(
+                                            trackInset + trackWidth * bufferStart,
+                                            y
+                                        ),
+                                        end = androidx.compose.ui.geometry.Offset(
+                                            trackInset + trackWidth * bufferEnd,
+                                            y
+                                        ),
+                                        strokeWidth = 4.dp.toPx(),
+                                        cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                    )
+                                }
+                            }
                     )
 
                     Text(
