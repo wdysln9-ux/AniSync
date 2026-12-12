@@ -97,6 +97,10 @@ interface DetailsRepository {
      * [sort] maps to AniList `CharacterSort` and is applied server-side; null requests the
      * API default (moderator/relevance) order, which is what the AniList website shows.
      */
+    suspend fun getMediaRelations(mediaId: Int, page: Int, perPage: Int = 25): Result<Pair<List<RelatedMedia>, Boolean>>
+
+    suspend fun getMediaRecommendations(mediaId: Int, page: Int, perPage: Int = 25): Result<Pair<List<RecommendedMedia>, Boolean>>
+
     suspend fun getMediaCharacters(
         mediaId: Int,
         page: Int,
