@@ -28,7 +28,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -100,6 +99,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -2366,7 +2366,6 @@ internal fun VideoControlsOverlay(
 
                     val seekState = remember { SliderState(fraction) }
                     seekState.value = fraction
-                    val sliderPrimaryColor = MaterialTheme.colorScheme.primary
                     Slider(
                         state = seekState,
                         onValueChange = { poke(); onSeek(it) },
@@ -2387,60 +2386,48 @@ internal fun VideoControlsOverlay(
                             .padding(horizontal = if (wide) 12.dp else 8.dp)
                             .height(if (wide) 40.dp else 32.dp),
                         track = { sliderState ->
-                            // Render every state as a filled section of ONE Material-sized track.
-                            Canvas(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                            ) {
-                                val trackHeight = size.height
-                                val radius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
-                                val width = size.width
-                                val played = sliderState.value.coerceIn(0f, 1f)
-                                val buffered = bufferedFraction.coerceIn(played, 1f)
+                            // Keep AniSync's original Material track. Add colored fills inside
+                            // that exact track instead of replacing its shape or drawing extra lines.
+                            SliderDefaults.Track(
+                                sliderState = sliderState,
+                                modifier = Modifier.drawWithContent {
+                                    drawContent()
 
-                                drawRoundRect(
-                                    color = Color.White.copy(alpha = 0.3f),
-                                    size = androidx.compose.ui.geometry.Size(width, trackHeight),
-                                    cornerRadius = radius
-                                )
+                                    val trackHeight = size.height
+                                    val trackWidth = size.width
+                                    val radius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
+                                    val played = sliderState.value.coerceIn(0f, 1f)
+                                    val buffered = bufferedFraction.coerceIn(played, 1f)
 
-                                if (buffered > played) {
-                                    drawRoundRect(
-                                        color = Color.White.copy(alpha = 0.78f),
-                                        topLeft = androidx.compose.ui.geometry.Offset(width * played, 0f),
-                                        size = androidx.compose.ui.geometry.Size(width * (buffered - played), trackHeight),
-                                        cornerRadius = radius
-                                    )
-                                }
+                                    if (buffered > played) {
+                                        drawRoundRect(
+                                            color = Color.White.copy(alpha = 0.78f),
+                                            topLeft = androidx.compose.ui.geometry.Offset(trackWidth * played, 0f),
+                                            size = androidx.compose.ui.geometry.Size(trackWidth * (buffered - played), trackHeight),
+                                            cornerRadius = radius
+                                        )
+                                    }
 
-                                if (played > 0f) {
-                                    drawRoundRect(
-                                        color = sliderPrimaryColor,
-                                        size = androidx.compose.ui.geometry.Size(width * played, trackHeight),
-                                        cornerRadius = radius
-                                    )
-                                }
-
-                                if (durationMs > 0L) {
-                                    skipSegments
-                                        .filter { it.label == "Opening" || it.label == "Ending" }
-                                        .forEach { segment ->
-                                            val segmentStart = (segment.startMs.toFloat() / durationMs)
-                                                .coerceIn(0f, 1f)
-                                            val segmentEnd = (segment.endMs.toFloat() / durationMs)
-                                                .coerceIn(segmentStart, 1f)
-                                            if (segmentEnd > segmentStart) {
-                                                drawRoundRect(
-                                                    color = Color(0xFFFFD54F),
-                                                    topLeft = androidx.compose.ui.geometry.Offset(width * segmentStart, 0f),
-                                                    size = androidx.compose.ui.geometry.Size(width * (segmentEnd - segmentStart), trackHeight),
-                                                    cornerRadius = radius
-                                                )
+                                    if (durationMs > 0L) {
+                                        skipSegments
+                                            .filter { it.label == "Opening" || it.label == "Ending" }
+                                            .forEach { segment ->
+                                                val segmentStart = (segment.startMs.toFloat() / durationMs)
+                                                    .coerceIn(0f, 1f)
+                                                val segmentEnd = (segment.endMs.toFloat() / durationMs)
+                                                    .coerceIn(segmentStart, 1f)
+                                                if (segmentEnd > segmentStart) {
+                                                    drawRoundRect(
+                                                        color = Color(0xFFFFD54F),
+                                                        topLeft = androidx.compose.ui.geometry.Offset(trackWidth * segmentStart, 0f),
+                                                        size = androidx.compose.ui.geometry.Size(trackWidth * (segmentEnd - segmentStart), trackHeight),
+                                                        cornerRadius = radius
+                                                    )
+                                                }
                                             }
-                                        }
+                                    }
                                 }
-                            }
+                            )
                         }
                     )
 
