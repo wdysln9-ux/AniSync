@@ -105,6 +105,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -1922,6 +1923,14 @@ internal fun VideoControlsOverlay(
             modifier = Modifier
                 .align(if (seekFeedbackForward) Alignment.CenterEnd else Alignment.CenterStart)
                 .padding(horizontal = edgePadding)
+                // The seek label is visual feedback only. Observe pointer events without
+                // consuming them so repeated double-taps on top of the label still reach
+                // the player's gesture detector underneath.
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) awaitPointerEvent(PointerEventPass.Initial)
+                    }
+                }
         ) {
             Surface(shape = RoundedCornerShape(24.dp), color = Color.Black.copy(alpha = 0.72f), contentColor = Color.White) {
                 Text(
