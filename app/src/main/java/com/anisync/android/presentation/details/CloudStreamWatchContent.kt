@@ -1041,7 +1041,7 @@ internal fun CloudStreamWatchContent(
 
 private fun normalizeTitle(value: String): String =
     Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
-        .replace(Regex("\\p{Mn}+"), "").replace(Regex("[^a-z0-9]+"), " ").trim().replace(Regex("\s+"), " ")
+        .replace(Regex("\\p{Mn}+"), "").replace(Regex("[^a-z0-9]+"), " ").trim().replace(Regex("""\s+"""), " ")
 
 private fun matchScore(candidate: String, aliases: List<String>): Int {
     val title = normalizeTitle(candidate)
