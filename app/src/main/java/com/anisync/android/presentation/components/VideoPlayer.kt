@@ -727,7 +727,7 @@ fun VideoPlayer(
         }
     }
 
-    val onPlayPause: () -> Unit = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play() }
+    val onPlayPause: () -> Unit = { if (exoPlayer.playWhenReady) exoPlayer.pause() else exoPlayer.play() }
     val onToggleMute: () -> Unit = {
         isMuted = !isMuted
         PlayerPreferences.setMuted(context, isMuted)
