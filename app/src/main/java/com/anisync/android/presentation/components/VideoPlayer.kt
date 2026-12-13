@@ -1414,7 +1414,7 @@ internal fun PlayerStatusVisuals(
     }
 
     Box(modifier.fillMaxSize()) {
-        AnimatedVisibility(visible = isLoading, enter = fadeIn(), exit = fadeOut()) {
+        if (isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1424,19 +1424,15 @@ internal fun PlayerStatusVisuals(
                 // Keep the loading background responsive, but only show the spinner after
                 // one uninterrupted second of loading or buffering.
                 if (showLoadingIndicator) {
-LoadingIndicator(
-                    modifier = Modifier.size(48.dp),
-                    color = MaterialTheme.colorScheme.primary
-                )
+                    LoadingIndicator(
+                        modifier = Modifier.size(48.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }
 
-        AnimatedVisibility(
-            visible = isBuffering && !isLoading && errorMessage == null && showLoadingIndicator,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
+        if (isBuffering && !isLoading && errorMessage == null && showLoadingIndicator) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
