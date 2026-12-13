@@ -24,6 +24,8 @@ import com.anisync.android.R
 import com.anisync.android.util.TranslateUtils
 import com.anisync.android.util.stripHtml
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -35,33 +37,55 @@ fun TranslateIconButton(
     iconSize: Dp = 24.dp,
     tint: Color = LocalContentColor.current,
     onTranslationChange: (String?) -> Unit = {},
-    autoTranslate: Boolean = false
+    autoTranslate: Boolean = false,
+    additionalText: String? = null,
+    onAdditionalTranslationChange: (String?) -> Unit = {}
 ) {
     val context = LocalContext.current
     val sourceMarkup = text.orEmpty()
-    val plainText = remember(text) { text?.stripHtml()?.trim().orEmpty() }
-    var translatedText by remember(sourceMarkup) { mutableStateOf<String?>(null) }
-    var isLoading by remember(sourceMarkup) { mutableStateOf(false) }
-    var requestToken by remember(sourceMarkup) { mutableIntStateOf(if (autoTranslate) 1 else 0) }
-    var isTranslated by remember(sourceMarkup) { mutableStateOf(false) }
+    val additionalSource = additionalText.orEmpty()
+    val plainText = remember(text, additionalText) {
+        listOfNotNull(text?.stripHtml()?.trim(), additionalText?.stripHtml()?.trim())
+            .any(String::isNotBlank)
+    }
+    var translatedText by remember(sourceMarkup, additionalSource) { mutableStateOf<String?>(null) }
+    var translatedAdditionalText by remember(sourceMarkup, additionalSource) { mutableStateOf<String?>(null) }
+    var isLoading by remember(sourceMarkup, additionalSource) { mutableStateOf(false) }
+    var requestToken by remember(sourceMarkup, additionalSource) { mutableIntStateOf(if (autoTranslate) 1 else 0) }
+    var isTranslated by remember(sourceMarkup, additionalSource) { mutableStateOf(false) }
 
-    LaunchedEffect(requestToken) {
+    LaunchedEffect(requestToken, sourceMarkup, additionalSource) {
         if (requestToken > 0 && !isLoading) {
             isLoading = true
             try {
-                val result = withContext(Dispatchers.IO) {
-                    TranslateUtils.translateMarkupToIndonesian(context, sourceMarkup)
+                val results = withContext(Dispatchers.IO) {
+                    coroutineScope {
+                        val body = async {
+                            sourceMarkup.takeIf(String::isNotBlank)?.let {
+                                TranslateUtils.translateMarkupToIndonesian(context, it)
+                            }
+                        }
+                        val additional = async {
+                            additionalSource.takeIf(String::isNotBlank)?.let {
+                                TranslateUtils.translateToIndonesian(context, it)
+                            }
+                        }
+                        body.await() to additional.await()
+                    }
                 }
-                translatedText = result?.takeIf { it.isNotBlank() }
-                if (translatedText != null) {
+                translatedText = results.first?.takeIf { it.isNotBlank() }
+                translatedAdditionalText = results.second?.takeIf { it.isNotBlank() }
+                if (translatedText != null || translatedAdditionalText != null) {
                     isTranslated = true
                     onTranslationChange(translatedText)
+                    onAdditionalTranslationChange(translatedAdditionalText)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 // A failed request must return the button to its idle state so it can be retried.
                 translatedText = null
+                translatedAdditionalText = null
                 isTranslated = false
             } finally {
                 isLoading = false
@@ -74,16 +98,18 @@ fun TranslateIconButton(
             if (isTranslated) {
                 isTranslated = false
                 onTranslationChange(null)
-            } else if (!isLoading && plainText.isNotBlank()) {
-                if (translatedText != null) {
+                onAdditionalTranslationChange(null)
+            } else if (!isLoading && plainText) {
+                if (translatedText != null || translatedAdditionalText != null) {
                     isTranslated = true
                     onTranslationChange(translatedText)
+                    onAdditionalTranslationChange(translatedAdditionalText)
                 } else {
                     requestToken++
                 }
             }
         },
-        enabled = plainText.isNotBlank() && !isLoading,
+        enabled = plainText && !isLoading,
         modifier = modifier
     ) {
         if (isLoading) {
