@@ -93,6 +93,7 @@ import com.anisync.android.presentation.settings.DeveloperToolsScreen
 import com.anisync.android.presentation.settings.RecapBuilderScreen
 import com.anisync.android.presentation.settings.FontSettingsScreen
 import com.anisync.android.presentation.settings.GeneralScreen
+import com.anisync.android.presentation.settings.HistorySettingsScreen
 import com.anisync.android.presentation.settings.LanguageScreen
 import com.anisync.android.presentation.settings.LinksScreen
 import com.anisync.android.presentation.settings.LookAndFeelScreen
@@ -1546,6 +1547,19 @@ fun AniSyncNavHost(
             ) {
                 CloudStreamSettingsScreen(
                     onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            // CloudStream viewing history
+            composable<SettingsHistory>(
+                enterTransition = { sharedAxisZEnter() },
+                exitTransition = { sharedAxisZExit() },
+                popEnterTransition = { sharedAxisZPopEnter() },
+                popExitTransition = { sharedAxisZPopExit() }
+            ) {
+                HistorySettingsScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onMediaClick = { mediaId -> navController.navigate(MediaDetails(mediaId, "watch_history")) }
                 )
             }
 
