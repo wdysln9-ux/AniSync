@@ -356,9 +356,9 @@ internal fun CloudStreamWatchContent(
     fun streamResolution(source: Map<String, Any?>): Int? {
         val quality = source["quality"]?.toString().orEmpty()
         val name = source["name"]?.toString().orEmpty()
-        return Regex("""(?<!\d)(\d{3,4})\s*p?\\b""", RegexOption.IGNORE_CASE)
+        return Regex("""(?<!\d)(\d{3,4})\s*p?\b""", RegexOption.IGNORE_CASE)
             .find(quality)?.groupValues?.getOrNull(1)?.toIntOrNull()
-            ?: Regex("""(?<!\d)(\d{3,4})\s*p?\\b""", RegexOption.IGNORE_CASE)
+            ?: Regex("""(?<!\d)(\d{3,4})\s*p?\b""", RegexOption.IGNORE_CASE)
                 .find(name)?.groupValues?.getOrNull(1)?.toIntOrNull()
     }
 
