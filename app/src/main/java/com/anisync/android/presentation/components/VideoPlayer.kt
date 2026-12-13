@@ -659,11 +659,17 @@ fun VideoPlayer(
     // freezes the buffer bar precisely when it needs to show progress.
     LaunchedEffect(exoPlayer, isScrubbing) {
         while (!isScrubbing) {
-            positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
-            currentOnPlaybackPositionChange(positionMs, exoPlayer.duration.takeIf { it > 0L } ?: durationMs)
-            bufferedPositionMs = exoPlayer.bufferedPosition.coerceAtLeast(0L)
-            val d = exoPlayer.duration
-            if (d > 0) durationMs = d
+            // During Auto Next without a preload, the same ExoPlayer is kept mounted while
+            // the next episode's source is resolved. Do not publish the previous item's playhead
+            // under the newly selected episode key during that transition.
+            val activeMediaUrl = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+            if (activeMediaUrl == url) {
+                positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
+                currentOnPlaybackPositionChange(positionMs, exoPlayer.duration.takeIf { it > 0L } ?: durationMs)
+                bufferedPositionMs = exoPlayer.bufferedPosition.coerceAtLeast(0L)
+                val d = exoPlayer.duration
+                if (d > 0) durationMs = d
+            }
             delay(250L)
         }
     }
