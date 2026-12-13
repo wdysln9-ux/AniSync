@@ -439,6 +439,9 @@ object SettingsAniList
 @Serializable
 object SettingsCloudStream
 
+@Serializable
+object SettingsHistory
+
 /**
  * Notification settings with master toggle and granular controls.
  */
