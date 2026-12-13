@@ -1296,7 +1296,9 @@ internal fun PlayerSurface(
                 if (vignette > 0f) {
                     Box(Modifier.fillMaxSize().background(
                         Brush.radialGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = vignette * 0.9f)),
+                            0.0f to Color.Transparent,
+                            0.45f to Color.Black.copy(alpha = vignette * 0.45f),
+                            1.0f to Color.Black.copy(alpha = vignette),
                             radius = 900f
                         )
                     ))
