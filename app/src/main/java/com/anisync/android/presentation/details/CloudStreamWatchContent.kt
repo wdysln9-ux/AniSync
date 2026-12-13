@@ -353,6 +353,31 @@ internal fun CloudStreamWatchContent(
         return candidate.equals(preferredName.trim(), ignoreCase = true)
     }
 
+    fun streamResolution(source: Map<String, Any?>): Int? {
+        val quality = source["quality"]?.toString().orEmpty()
+        val name = source["name"]?.toString().orEmpty()
+        return Regex("""(?<!\\d)(\\d{3,4})\\s*p?\\b""", RegexOption.IGNORE_CASE)
+            .find(quality)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            ?: Regex("""(?<!\\d)(\\d{3,4})\\s*p?\\b""", RegexOption.IGNORE_CASE)
+                .find(name)?.groupValues?.getOrNull(1)?.toIntOrNull()
+    }
+
+    fun preferredStream(
+        available: List<Map<String, Any?>>,
+        preferredServerName: String? = null,
+        restoreServerName: String? = null
+    ): Map<String, Any?>? {
+        if (available.isEmpty()) return null
+        val explicitServer = available.firstOrNull { sameServer(it, preferredServerName) }
+        if (explicitServer != null) return explicitServer
+        val rememberedResolution = prefs.getInt("remembered_stream_resolution", 0).takeIf { it > 0 }
+        val remembered = rememberedResolution?.let { target ->
+            available.firstOrNull { streamResolution(it) == target }
+        }
+        if (remembered != null) return remembered
+        return available.firstOrNull { sameServer(it, restoreServerName) } ?: available.first()
+    }
+
     // Provider episode arrays are not guaranteed to arrive in playback order, and some
     // extensions expose the episode number as text rather than a Number. Normalize both forms
     // before selecting the next chronological episode.
@@ -494,8 +519,7 @@ internal fun CloudStreamWatchContent(
             if (cachedStreams != null) {
                 streams = cachedStreams.first
                 subtitles = cachedStreams.second
-                selectedStream = cachedStreams.first.firstOrNull { sameServer(it, preferredServerName) }
-                    ?: cachedStreams.first.firstOrNull()
+                selectedStream = preferredStream(cachedStreams.first, preferredServerName, restoreServer)
                 resolving = false
                 return@launch
             }
@@ -540,7 +564,7 @@ internal fun CloudStreamWatchContent(
                             (preferredServerName.isNullOrBlank() || links.any { sameServer(it, preferredServerName) })
                         ) {
                             streams = links; subtitles = subs
-                            selectedStream = links.firstOrNull { sameServer(it, preferredServerName) } ?: links.first(); selected = hit
+                            selectedStream = preferredStream(links, preferredServerName, restoreServer) ?: links.first(); selected = hit
                             CloudStreamWatchCache.streams[cacheKey] = links to subs
                             success = true
                             break
@@ -549,7 +573,7 @@ internal fun CloudStreamWatchContent(
                     if (success) break
                     if (links.isNotEmpty()) {
                         streams = links; subtitles = subs
-                        selectedStream = links.firstOrNull { sameServer(it, preferredServerName) } ?: links.first(); selected = hit
+                        selectedStream = preferredStream(links, preferredServerName, restoreServer) ?: links.first(); selected = hit
                         CloudStreamWatchCache.streams[cacheKey] = links to subs
                         success = true
                         break
@@ -975,6 +999,9 @@ internal fun CloudStreamWatchContent(
                                     // server's next episode will be prepared only at buffer completion.
                                     preloadRequestId++
                                     preloadStream = null
+                                    streamResolution(source)?.let { resolution ->
+                                        prefs.edit().putInt("remembered_stream_resolution", resolution).apply()
+                                    }
                                     selectedStream = source
                                 }
                             )
