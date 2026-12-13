@@ -460,7 +460,7 @@ internal fun CloudStreamWatchContent(
         // System Back remains an explicit, immediate close action.
         manualSheetDismissRequested = false
         manualBackDismissRequested = false
-        rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 2_500L
+        rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 300L
         sheet = true
         error = null
 
