@@ -105,7 +105,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -1703,6 +1702,20 @@ internal fun VideoControlsOverlay(
     }
 
     val poke: () -> Unit = { interactions++ }
+    val handleSeekDoubleTap: (Boolean) -> Unit = { forward ->
+        val step = if (forward) 10_000L else -10_000L
+        accumulatedSeekMs = if (seekFeedback != null && seekFeedbackForward == forward) {
+            accumulatedSeekMs + step
+        } else {
+            step
+        }
+        seekFeedbackForward = forward
+        onSeekBy(step)
+        val seconds = kotlin.math.abs(accumulatedSeekMs / 1000L)
+        seekFeedbackText = (if (forward) "+" else "-") + "$seconds detik"
+        seekFeedback = seekFeedbackText
+        controlsVisible = false
+    }
     LaunchedEffect(seekFeedback) {
         if (seekFeedback != null) {
             delay(850)
@@ -1804,18 +1817,7 @@ internal fun VideoControlsOverlay(
                             val xFraction = offset.x / size.width.toFloat().coerceAtLeast(1f)
                             when {
                                 xFraction < 0.35f || xFraction > 0.65f -> {
-                                    val forward = xFraction > 0.65f
-                                    val step = if (forward) 10_000L else -10_000L
-                                    accumulatedSeekMs = if (seekFeedback != null && seekFeedbackForward == forward) {
-                                        accumulatedSeekMs + step
-                                    } else {
-                                        step
-                                    }
-                                    seekFeedbackForward = forward
-                                    onSeekBy(step)
-                                    val seconds = kotlin.math.abs(accumulatedSeekMs / 1000L)
-                                    seekFeedbackText = (if (forward) "+" else "-") + "$seconds detik"
-                                    seekFeedback = seekFeedbackText
+                                    handleSeekDoubleTap(xFraction > 0.65f)
                                 }
                                 else -> {
                                     accumulatedSeekMs = 0L
@@ -1923,13 +1925,12 @@ internal fun VideoControlsOverlay(
             modifier = Modifier
                 .align(if (seekFeedbackForward) Alignment.CenterEnd else Alignment.CenterStart)
                 .padding(horizontal = edgePadding)
-                // The seek label is visual feedback only. Observe pointer events without
-                // consuming them so repeated double-taps on top of the label still reach
-                // the player's gesture detector underneath.
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) awaitPointerEvent(PointerEventPass.Initial)
-                    }
+                // Route double-taps on the feedback pill itself to the same seek action.
+                // The direction is the side currently showing the feedback.
+                .pointerInput(seekFeedbackForward) {
+                    detectTapGestures(
+                        onDoubleTap = { handleSeekDoubleTap(seekFeedbackForward) }
+                    )
                 }
         ) {
             Surface(shape = RoundedCornerShape(24.dp), color = Color.Black.copy(alpha = 0.72f), contentColor = Color.White) {
