@@ -356,9 +356,9 @@ internal fun CloudStreamWatchContent(
     fun streamResolution(source: Map<String, Any?>): Int? {
         val quality = source["quality"]?.toString().orEmpty()
         val name = source["name"]?.toString().orEmpty()
-        return Regex("""(?<!\\d)(\\d{3,4})\\s*p?\\b""", RegexOption.IGNORE_CASE)
+        return Regex("""(?<!\d)(\d{3,4})\s*p?\\b""", RegexOption.IGNORE_CASE)
             .find(quality)?.groupValues?.getOrNull(1)?.toIntOrNull()
-            ?: Regex("""(?<!\\d)(\\d{3,4})\\s*p?\\b""", RegexOption.IGNORE_CASE)
+            ?: Regex("""(?<!\d)(\d{3,4})\s*p?\\b""", RegexOption.IGNORE_CASE)
                 .find(name)?.groupValues?.getOrNull(1)?.toIntOrNull()
     }
 
@@ -1041,7 +1041,7 @@ internal fun CloudStreamWatchContent(
 
 private fun normalizeTitle(value: String): String =
     Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
-        .replace(Regex("\\p{Mn}+"), "").replace(Regex("[^a-z0-9]+"), " ").trim().replace(Regex("\\s+"), " ")
+        .replace(Regex("\\p{Mn}+"), "").replace(Regex("[^a-z0-9]+"), " ").trim().replace(Regex("\s+"), " ")
 
 private fun matchScore(candidate: String, aliases: List<String>): Int {
     val title = normalizeTitle(candidate)
