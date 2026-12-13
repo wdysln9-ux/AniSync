@@ -43,6 +43,8 @@ import com.anisync.android.presentation.navigation.SettingsRecaps
 import com.anisync.android.presentation.navigation.SettingsStorage
 import com.anisync.android.presentation.settings.CloudStreamSettingsScreen
 import com.anisync.android.presentation.navigation.SettingsCloudStream
+import com.anisync.android.presentation.navigation.SettingsHistory
+import com.anisync.android.presentation.navigation.MediaDetails
 import com.anisync.android.presentation.navigation.SettingsSupport
 import com.anisync.android.presentation.navigation.SettingsUpdates
 import com.anisync.android.presentation.navigation.TwoPaneListDetailScaffold
@@ -108,6 +110,7 @@ enum class SettingsCategory {
     LookAndFeel,
     AniList,
     CloudStream,
+    History,
     Notifications,
     Recaps,
     Storage,
@@ -123,6 +126,7 @@ private fun SettingsCategory.toPaneRoute(): Any = when (this) {
     SettingsCategory.LookAndFeel -> SettingsLookAndFeel
     SettingsCategory.AniList -> SettingsAniList
     SettingsCategory.CloudStream -> SettingsCloudStream
+    SettingsCategory.History -> SettingsHistory
     SettingsCategory.Notifications -> SettingsNotifications
     SettingsCategory.Recaps -> SettingsRecaps
     SettingsCategory.Storage -> SettingsStorage
@@ -202,6 +206,12 @@ private fun SettingsDetailPane(
         composable<SettingsLanguage> { LanguageScreen(onBackClick = popOrClose) }
         composable<SettingsCloudStream> {
             CloudStreamSettingsScreen(onBackClick = popOrClose)
+        }
+        composable<SettingsHistory> {
+            HistorySettingsScreen(
+                onBackClick = popOrClose,
+                onMediaClick = { mediaId -> navController.navigate(MediaDetails(mediaId, "watch_history")) }
+            )
         }
         composable<SettingsAniList> {
             AniListSettingsScreen(
