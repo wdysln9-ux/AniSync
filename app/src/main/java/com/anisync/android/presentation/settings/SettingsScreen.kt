@@ -436,6 +436,7 @@ private fun SettingsCategory.cardKey(): String = when (this) {
     SettingsCategory.About -> "about"
     SettingsCategory.DeveloperTools -> "dev_tools"
     SettingsCategory.CloudStream -> "cloudstream"
+    SettingsCategory.History -> "history"
 }
 
 /**
