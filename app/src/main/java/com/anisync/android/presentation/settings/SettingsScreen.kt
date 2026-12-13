@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.AutoAwesomeMotion
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -193,6 +194,13 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.settings_anilist_account_desc),
                 icon = Icons.Outlined.Tune,
                 onClick = { onCategorySelected(SettingsCategory.AniList) }
+            ),
+            CategoryData(
+                key = "history",
+                title = "History",
+                subtitle = "Episode yang kamu tonton hari ini dan hari sebelumnya",
+                icon = Icons.Filled.History,
+                onClick = { onCategorySelected(SettingsCategory.History) }
             ),
             CategoryData(
                 key = "cloudstream",
