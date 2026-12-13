@@ -663,12 +663,14 @@ fun VideoPlayer(
             // the next episode's source is resolved. Do not publish the previous item's playhead
             // under the newly selected episode key during that transition.
             val activeMediaUrl = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+            // Buffer telemetry must keep updating so buffer-complete detection can trigger
+            // next-episode source resolution. Only gate the persisted playhead by episode URL.
+            bufferedPositionMs = exoPlayer.bufferedPosition.coerceAtLeast(0L)
+            val d = exoPlayer.duration
+            if (d > 0) durationMs = d
             if (activeMediaUrl == url) {
                 positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
-                currentOnPlaybackPositionChange(positionMs, exoPlayer.duration.takeIf { it > 0L } ?: durationMs)
-                bufferedPositionMs = exoPlayer.bufferedPosition.coerceAtLeast(0L)
-                val d = exoPlayer.duration
-                if (d > 0) durationMs = d
+                currentOnPlaybackPositionChange(positionMs, d.takeIf { it > 0L } ?: durationMs)
             }
             delay(250L)
         }
