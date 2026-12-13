@@ -1460,6 +1460,15 @@ fun DetailsPageContent(
                 }
             }
 
+            // Keep the Watch tab's collapse space before the tab selector, not between the
+            // pinned tabs and Auto Resolve. It preserves the same scroll distance for collapsing
+            // the header while letting Watch content begin immediately below the tabs.
+            if (pageTab == DetailsTab.WATCH && watchEpisodeCount.intValue <= 2) {
+                item(key = "watch_header_collapse_space") {
+                    Spacer(Modifier.fillParentMaxHeight(0.92f).fillMaxWidth())
+                }
+            }
+
             // Section selector — a real in-list item so it rides with the scroll exactly (no offset
             // tracking that could desync). It reports its window top so the pinned copy below knows
             // when it has reached the dock line. Opaque page background so content doesn't show
@@ -1931,13 +1940,6 @@ fun DetailsPageContent(
                     }
                 }
                 DetailsTab.WATCH -> {
-                    // Place the temporary collapse space before Auto Resolve. This lets the
-                    // header scroll away while Watch content settles directly below pinned tabs.
-                    if (watchEpisodeCount.intValue <= 2) {
-                        item(key = "watch_header_collapse_space") {
-                            Spacer(Modifier.fillParentMaxHeight(0.92f).fillMaxWidth())
-                        }
-                    }
                     item(key = "cloudstream_watch") {
                         CloudStreamWatchContent(
                             mediaId = details.id,
