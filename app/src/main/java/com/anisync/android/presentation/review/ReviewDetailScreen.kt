@@ -84,6 +84,7 @@ fun ReviewDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var translatedReviewBody by remember(reviewId) { mutableStateOf<String?>(null) }
+    var translatedReviewSummary by remember(reviewId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(reviewId) { viewModel.load(reviewId) }
 
@@ -99,7 +100,9 @@ fun ReviewDetailScreen(
                 TranslateIconButton(
                     text = uiState.review?.body,
                     tint = MaterialTheme.colorScheme.onSurface,
-                    onTranslationChange = { translatedReviewBody = it }
+                    onTranslationChange = { translatedReviewBody = it },
+                    additionalText = uiState.review?.summary,
+                    onAdditionalTranslationChange = { translatedReviewSummary = it }
                 )
                 IconButton(
                     onClick = {
@@ -267,7 +270,7 @@ fun ReviewDetailScreen(
                                     Spacer(Modifier.height(24.dp))
 
                                     Text(
-                                        text = review.summary,
+                                        text = translatedReviewSummary ?: review.summary,
                                         style = MaterialTheme.typography.titleMedium.emphasis(),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
