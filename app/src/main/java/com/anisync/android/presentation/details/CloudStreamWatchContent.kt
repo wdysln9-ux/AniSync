@@ -85,6 +85,9 @@ internal fun CloudStreamWatchContent(
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { context.getSharedPreferences("anisync_auto_resolve", 0) }
     val playbackStatePrefs = remember(context) { context.getSharedPreferences("anisync_playback_state", 0) }
+    val watchHistoryPrefs = remember(context) { context.getSharedPreferences("anisync_watch_history", 0) }
+    var lastHistoryWriteIdentity by remember { mutableStateOf<String?>(null) }
+    var lastHistoryWriteAt by remember { mutableLongStateOf(0L) }
     fun playbackKey(item: Map<String, Any?>): String {
         val episodeId = item["data"]?.toString()?.takeIf(String::isNotBlank)
             ?: item["episode"]?.toString()?.takeIf(String::isNotBlank)
@@ -872,6 +875,26 @@ internal fun CloudStreamWatchContent(
                             },
                             onPlaybackPositionChange = { position, duration ->
                                 activePlaybackPosition = position
+                                if (position >= 1_000L) {
+                                    val todayKey = java.time.LocalDate.now().toString()
+                                    val episodeIdentity = "${todayKey}_${mediaId}_${playbackKey(current)}"
+                                    val now = System.currentTimeMillis()
+                                    if (episodeIdentity != lastHistoryWriteIdentity || now - lastHistoryWriteAt >= 10_000L) {
+                                        val historyEntry = JSONObject()
+                                            .put("mediaId", mediaId)
+                                            .put("mediaTitle", mediaTitle)
+                                            .put("episodeNumber", number ?: 0)
+                                            .put("episodeTitle", meta?.title?.takeIf(String::isNotBlank) ?: current["name"]?.toString().orEmpty())
+                                            .put("imageUrl", meta?.image ?: current["posterUrl"]?.toString().orEmpty())
+                                            .put("date", todayKey)
+                                            .put("watchedAt", now)
+                                        watchHistoryPrefs.edit()
+                                            .putString("entry_${todayKey}_${mediaId}", historyEntry.toString())
+                                            .apply()
+                                        lastHistoryWriteIdentity = episodeIdentity
+                                        lastHistoryWriteAt = now
+                                    }
+                                }
                                 if (PlayerPreferences.rememberPlaybackState(context)) {
                                     val currentKey = playbackKey(current)
                                     val edit = playbackStatePrefs.edit().putLong("${currentKey}_position", position)
