@@ -644,11 +644,9 @@ internal fun CloudStreamWatchContent(
             Text(status, style = MaterialTheme.typography.bodySmall)
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        // Keep the collapse space below Auto Resolve, never between the pinned tabs and this panel.
-        // With zero or very few episodes it preserves enough scroll distance for the header to collapse.
-        if (episodes.size <= 2) {
-            Spacer(Modifier.height(configuration.screenHeightDp.dp * 0.92f))
-        }
+        // Do not insert artificial height between Auto Resolve and the episode list.
+        // Short or empty results should keep this section compact instead of scrolling
+        // the Auto Resolve header underneath the pinned tab strip.
         if (anime != null && episodes.isNotEmpty()) {
             var newestFirst by rememberSaveable(mediaId) { mutableStateOf(false) }
             var selectedEpisodeRange by rememberSaveable(mediaId) { mutableIntStateOf(-1) }
