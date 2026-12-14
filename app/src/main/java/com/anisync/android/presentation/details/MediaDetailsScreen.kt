@@ -1951,12 +1951,10 @@ fun DetailsPageContent(
                 }
             }
             item(key = "tab_scroll_space") {
-                val emptyTab = listState.layoutInfo.totalItemsCount <= 4
-                // Watch's collapse space is placed before Auto Resolve above. Do not append
-                // another viewport after it, which would scroll Auto Resolve behind pinned tabs.
-                if (emptyTab && pageTab != DetailsTab.WATCH) {
-                    Spacer(Modifier.fillParentMaxHeight().fillMaxWidth())
-                }
+                // Give every tab the same minimum collapse range. This tail is only reached
+                // after the real tab content, so Auto Resolve and its episode list stay compact
+                // and in order; it lets short tabs scroll the shared header completely away.
+                Spacer(Modifier.fillParentMaxHeight().fillMaxWidth())
             }
             }
         }
