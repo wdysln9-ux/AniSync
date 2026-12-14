@@ -33,6 +33,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
@@ -1228,6 +1234,33 @@ fun DetailsPageContent(
     }
     val pageOverscrollModifier = pageOverscrollEffect?.let { Modifier.overscroll(it) } ?: Modifier
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
+    // Collapse the real header on upward drags; no artificial content is added to the list.
+    val fullHeaderHeight = headerHeight(details)
+    val fullHeaderHeightPx = with(density) { fullHeaderHeight.toPx() }
+    var headerCollapsePx by remember(details.id) { mutableFloatStateOf(0f) }
+    val headerCollapseConnection = remember(activeListState, fullHeaderHeightPx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y >= 0f || activeListState.firstVisibleItemIndex != 0 ||
+                    activeListState.firstVisibleItemScrollOffset != 0
+                ) return Offset.Zero
+                val amount = minOf(-available.y, fullHeaderHeightPx - headerCollapsePx).coerceAtLeast(0f)
+                if (amount <= 0f) return Offset.Zero
+                headerCollapsePx += amount
+                return Offset(0f, -amount)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y <= 0f || activeListState.firstVisibleItemIndex != 0 ||
+                    activeListState.firstVisibleItemScrollOffset != 0
+                ) return Offset.Zero
+                val amount = minOf(available.y, headerCollapsePx).coerceAtLeast(0f)
+                if (amount <= 0f) return Offset.Zero
+                headerCollapsePx -= amount
+                return Offset(0f, amount)
+            }
+        }
+    }
     val pagerScope = rememberCoroutineScope()
     val isSwipeTransitioning = pagerState.isScrollInProgress
     val selectPagerTab: (DetailsTab) -> Unit = { tab ->
@@ -1345,6 +1378,7 @@ fun DetailsPageContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .nestedScroll(headerCollapseConnection)
             .then(pageOverscrollModifier)
             .onGloballyPositioned {
                 contentTopWindow = it.boundsInWindow().top
@@ -1379,6 +1413,8 @@ fun DetailsPageContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height((fullHeaderHeight - with(density) { headerCollapsePx.toDp() }).coerceAtLeast(0.dp))
+                        .clipToBounds()
                         .graphicsLayer {
                             translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
                         }
@@ -1390,6 +1426,9 @@ fun DetailsPageContent(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     titleLanguage = titleLanguage,
+                    modifier = Modifier
+                        .requiredHeight(fullHeaderHeight)
+                        .graphicsLayer { translationY = -headerCollapsePx },
                     enableSharedTransitions = page == initialPagerPage,
                     onTrailerClick = { videoId -> youtubeVideoId = videoId },
                     onCoverClick = {
@@ -1950,13 +1989,7 @@ fun DetailsPageContent(
                     }
                 }
             }
-            item(key = "tab_scroll_space") {
-                // Give every tab the same minimum collapse range. This tail is only reached
-                // after the real tab content, so Auto Resolve and its episode list stay compact
-                // and in order; it lets short tabs scroll the shared header completely away.
-                Spacer(Modifier.fillParentMaxHeight().fillMaxWidth())
-            }
-            }
+}
         }
 
         // Keep the tab strip stationary while the content underneath is being dragged.
