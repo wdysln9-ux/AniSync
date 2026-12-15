@@ -46,7 +46,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.stickyHeader
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -1289,7 +1288,6 @@ fun DetailsPageContent(
         if (effectiveTab == DetailsTab.STATS) onEnsureStatsLoaded()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
     HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
@@ -1865,8 +1863,6 @@ fun DetailsPageContent(
             }
 }
         }
-
-    }
 
     if (showCharSortSheet) {
         SettingsPickerSheet(
