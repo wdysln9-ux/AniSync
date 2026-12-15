@@ -1219,37 +1219,9 @@ fun DetailsPageContent(
     val pageListStates = remember(availableTabs) {
         availableTabs.associateWith { LazyListState() }
     }
-    // The inline strip and its pinned overlay are two renderings of one logical control.
-    // Sharing this state keeps their horizontal offset identical across page swipes.
     val tabsScrollState = rememberScrollState()
 
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
-    // Collapse the complete pre-tab area as part of the normal vertical gesture. This is
-    // actual header content being clipped away, not an artificial scroll spacer.
-    var prefixHeightPx by remember(details.id) { mutableFloatStateOf(0f) }
-    var prefixCollapsePx by remember(details.id) { mutableFloatStateOf(0f) }
-    val prefixCollapseConnection = remember(activeListState) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val height = prefixHeightPx
-                if (height <= 0f) return Offset.Zero
-                val atPrefix = activeListState.firstVisibleItemIndex == 0
-                val atTabsStart = activeListState.firstVisibleItemIndex == 1 &&
-                    activeListState.firstVisibleItemScrollOffset == 0
-                if (available.y < 0f && atPrefix && prefixCollapsePx < height) {
-                    val consumed = minOf(-available.y, height - prefixCollapsePx)
-                    prefixCollapsePx += consumed
-                    return Offset(0f, -consumed)
-                }
-                if (available.y > 0f && (atPrefix || atTabsStart) && prefixCollapsePx > 0f) {
-                    val consumed = minOf(available.y, prefixCollapsePx)
-                    prefixCollapsePx -= consumed
-                    return Offset(0f, consumed)
-                }
-                return Offset.Zero
-            }
-        }
-    }
     val pagerScope = rememberCoroutineScope()
     val isSwipeTransitioning = pagerState.isScrollInProgress
     val selectPagerTab: (DetailsTab) -> Unit = { tab ->
@@ -1316,63 +1288,8 @@ fun DetailsPageContent(
         if (effectiveTab == DetailsTab.STATS) onEnsureStatsLoaded()
     }
 
-    // Sticky tabs. The strip is a real in-list item that rides with the scroll, so it can never
-    // desync from the content — the old overlay tracked listState item offsets and drifted while the
-    // two-pane splitter was being dragged (a continuous resize), pinning the strip mid-content. A
-    // second, *pinned* copy is drawn under the app bar and shown only once the in-list strip's
-    // measured top reaches the dock line; by then the in-list copy has scrolled under the (opaque)
-    // app bar, so the two never read as duplicates. Both positions come from real measurements, not
-    // a scroll-offset lookup, so a resize can't make them drift.
-    val density = LocalDensity.current
-    // The dock line is the app bar's measured height, which the Scaffold hands down. It cannot be
-    // rebuilt from the status bar inset, because the bar only draws under the status bar when the
-    // page fills the window: in a two-pane detail pane the pane already starts below it, and adding
-    // the inset again parked the pinned strip a status bar below the app bar with content showing
-    // through the gap (issue #145).
-    val dockPx = with(density) { topBarHeight.roundToPx() }.toFloat()
-    var contentTopWindow by remember { mutableFloatStateOf(0f) }
-    var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    // Coming back to the page below the tabs never lays the in-list strip out, so its top is never
-    // measured and the pinned copy goes by the list's position instead. The tabs are item 2.
-    val tabsDocked by remember(activeListState) {
-        derivedStateOf {
-            activeListState.firstVisibleItemIndex > 1 || inlineTabsTopWindow <= contentTopWindow + dockPx
-        }
-    }
-
-    // All tabs share one collapse position. While the header is still moving, mirror the
-    // active page's exact prefix offset. As soon as the real tab strip reaches the measured
-    // app-bar dock line, park every inactive page at that same dock line (not at item 2's
-    // origin and never at the active page's deeper content offset).
-    LaunchedEffect(activeListState, pageListStates, tabsDocked, dockPx) {
-        snapshotFlow {
-            Triple(
-                tabsDocked,
-                activeListState.firstVisibleItemIndex,
-                activeListState.firstVisibleItemScrollOffset
-            )
-        }.collect { (collapsed, index, offset) ->
-            pageListStates.values
-                .filter { it !== activeListState }
-                .forEach { state ->
-                    if (collapsed) {
-                        state.scrollToItem(1, 0)
-                    } else {
-                        state.scrollToItem(index, offset)
-                    }
-                }
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(prefixCollapseConnection)
-            .onGloballyPositioned {
-                contentTopWindow = it.boundsInWindow().top
-            }
-    ) {
-        HorizontalPager(
+    Box(modifier = Modifier.fillMaxSize()) {
+    HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
             pageSpacing = 0.dp,
@@ -1396,33 +1313,15 @@ fun DetailsPageContent(
                 // No floating action button to clear any more: the tracker took its job.
                 contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
             ) {
-            // One real, measured prefix containing everything above the tabs. It collapses
-            // under the same finger gesture even when the selected tab has no scrollable items.
+            // Header and all information above the tabs are ordinary LazyColumn content.
             item(key = "page_prefix") {
-                val fullPrefixHeight = with(density) { prefixHeightPx.toDp() }
-                val visiblePrefixHeight = with(density) {
-                    (prefixHeightPx - prefixCollapsePx).coerceAtLeast(0f).toDp()
-                }
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (prefixHeightPx > 0f) Modifier.height(visiblePrefixHeight) else Modifier)
-                        .clipToBounds()
+                        .graphicsLayer {
+                            translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
+                        }
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(if (prefixHeightPx > 0f) Modifier.requiredHeight(fullPrefixHeight) else Modifier)
-                            .onSizeChanged { measured ->
-                                if (prefixHeightPx == 0f && measured.height > 0) {
-                                    prefixHeightPx = measured.height.toFloat()
-                                }
-                            }
-                            .graphicsLayer {
-                                translationY = -prefixCollapsePx
-                                translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
-                            }
-                    ) {
                         PageHeaderSection(
                             details = details,
                             bannerPainter = bannerPainter,
@@ -1484,23 +1383,12 @@ fun DetailsPageContent(
                 }
             }
 
-            // Section selector — a real in-list item so it rides with the scroll exactly (no offset
-            // tracking that could desync). It reports its window top so the pinned copy below knows
-            // when it has reached the dock line. Opaque page background so content doesn't show
-            // through it at rest.
-            item(key = "tabs") {
+            // One real sticky tab row: LazyColumn pins this same instance at the top.
+            // There is no second overlay copy, custom offset, or manual collapse behavior.
+            stickyHeader(key = "tabs") {
                 Surface(
                     color = MaterialTheme.colorScheme.background,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned {
-                            if (page == pagerState.currentPage) {
-                                inlineTabsTopWindow = it.boundsInWindow().top
-                            }
-                        }
-                        .graphicsLayer {
-                            translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
-                        }
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     DetailsTabsButtonGroup(
                         tabs = availableTabs,
@@ -1977,30 +1865,6 @@ fun DetailsPageContent(
 }
         }
 
-        // Keep the tab strip stationary while the content underneath is being dragged.
-        // Normally it only docks once the in-list strip reaches the app bar; during a swipe it
-        // temporarily overlays the strip at its current position so the header layout is unchanged.
-        if (tabsDocked || isSwipeTransitioning) {
-            val overlayY = if (tabsDocked) {
-                dockPx
-            } else {
-                (inlineTabsTopWindow - contentTopWindow).coerceAtLeast(0f)
-            }
-            Surface(
-                color = MaterialTheme.colorScheme.background,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .graphicsLayer { translationY = overlayY }
-            ) {
-                DetailsTabsButtonGroup(
-                    tabs = availableTabs,
-                    selectedTab = effectiveTab,
-                    onTabSelected = selectPagerTab,
-                    scrollState = tabsScrollState
-                )
-            }
-        }
     }
 
     if (showCharSortSheet) {
