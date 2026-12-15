@@ -1359,6 +1359,7 @@ fun DetailsPageContent(
                 modifier = Modifier.fillMaxSize().onGloballyPositioned {
                     watchViewportTopInWindow.floatValue = it.boundsInWindow().top
                 },
+                overscrollEffect = null,
                 // No floating action button to clear any more: the tracker took its job.
                 contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
             ) {
