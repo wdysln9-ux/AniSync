@@ -46,7 +46,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.stickyHeader
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -1381,7 +1380,6 @@ fun DetailsPageContent(
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                     }
                 }
-            }
 
             // One real sticky tab row: LazyColumn pins this same instance at the top.
             // There is no second overlay copy, custom offset, or manual collapse behavior.
