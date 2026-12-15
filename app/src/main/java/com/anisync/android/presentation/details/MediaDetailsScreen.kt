@@ -29,6 +29,13 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
@@ -1217,6 +1224,32 @@ fun DetailsPageContent(
     val tabsScrollState = rememberScrollState()
 
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
+    // Collapse the complete pre-tab area as part of the normal vertical gesture. This is
+    // actual header content being clipped away, not an artificial scroll spacer.
+    var prefixHeightPx by remember(details.id) { mutableFloatStateOf(0f) }
+    var prefixCollapsePx by remember(details.id) { mutableFloatStateOf(0f) }
+    val prefixCollapseConnection = remember(activeListState) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val height = prefixHeightPx
+                if (height <= 0f) return Offset.Zero
+                val atPrefix = activeListState.firstVisibleItemIndex == 0
+                val atTabsStart = activeListState.firstVisibleItemIndex == 1 &&
+                    activeListState.firstVisibleItemScrollOffset == 0
+                if (available.y < 0f && atPrefix && prefixCollapsePx < height) {
+                    val consumed = minOf(-available.y, height - prefixCollapsePx)
+                    prefixCollapsePx += consumed
+                    return Offset(0f, -consumed)
+                }
+                if (available.y > 0f && (atPrefix || atTabsStart) && prefixCollapsePx > 0f) {
+                    val consumed = minOf(available.y, prefixCollapsePx)
+                    prefixCollapsePx -= consumed
+                    return Offset(0f, consumed)
+                }
+                return Offset.Zero
+            }
+        }
+    }
     val pagerScope = rememberCoroutineScope()
     val isSwipeTransitioning = pagerState.isScrollInProgress
     val selectPagerTab: (DetailsTab) -> Unit = { tab ->
@@ -1303,7 +1336,7 @@ fun DetailsPageContent(
     // measured and the pinned copy goes by the list's position instead. The tabs are item 2.
     val tabsDocked by remember(activeListState) {
         derivedStateOf {
-            activeListState.firstVisibleItemIndex > 2 || inlineTabsTopWindow <= contentTopWindow + dockPx
+            activeListState.firstVisibleItemIndex > 1 || inlineTabsTopWindow <= contentTopWindow + dockPx
         }
     }
 
@@ -1323,7 +1356,7 @@ fun DetailsPageContent(
                 .filter { it !== activeListState }
                 .forEach { state ->
                     if (collapsed) {
-                        state.scrollToItem(2, -dockPx.toInt())
+                        state.scrollToItem(1, -dockPx.toInt())
                     } else {
                         state.scrollToItem(index, offset)
                     }
@@ -1334,7 +1367,7 @@ fun DetailsPageContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            
+            .nestedScroll(prefixCollapseConnection)
             .onGloballyPositioned {
                 contentTopWindow = it.boundsInWindow().top
             }
@@ -1363,90 +1396,91 @@ fun DetailsPageContent(
                 // No floating action button to clear any more: the tracker took its job.
                 contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
             ) {
-            // Header (Cover, Banner, Title) — always visible above the tabs
-            item(key = "header") {
+            // One real, measured prefix containing everything above the tabs. It collapses
+            // under the same finger gesture even when the selected tab has no scrollable items.
+            item(key = "page_prefix") {
+                val fullPrefixHeight = with(density) { prefixHeightPx.toDp() }
+                val visiblePrefixHeight = with(density) {
+                    (prefixHeightPx - prefixCollapsePx).coerceAtLeast(0f).toDp()
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .graphicsLayer {
-                            translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
-                        }
+                        .then(if (prefixHeightPx > 0f) Modifier.height(visiblePrefixHeight) else Modifier)
+                        .clipToBounds()
                 ) {
-                PageHeaderSection(
-                    details = details,
-                    bannerPainter = bannerPainter,
-                    sourceScreen = sourceScreen,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    titleLanguage = titleLanguage,
-                    modifier = Modifier,
-                    enableSharedTransitions = page == initialPagerPage,
-                    onTrailerClick = { videoId -> youtubeVideoId = videoId },
-                    onCoverClick = {
-                        viewerIndex = 0
-                        showImageViewer = true
-                    },
-                    onBannerClick = {
-                        viewerIndex = viewerImages.indexOf(details.bannerUrl).coerceAtLeast(0)
-                        showImageViewer = true
-                    },
-                    onScoreClick = { showScoreInfo = true },
-                    onTitleClick = {
-                        showTitlesSheet = true
-                    },
-                    onMetadataFilterClick = onHeaderMetadataFilterClick,
-                    onEnglishTitleClick = {
-                        showTitlesSheet = true
-                    },
-                    onStudioClick = onStudioClick
-                )
-                }
-            }
-
-            // The tracker, the countdown and the streaming links: everything a viewer acts on,
-            // above the tabs and above the fold.
-            item(key = "tracking") {
-                Column(
-                    modifier = Modifier.graphicsLayer {
-                        translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
-                    }
-                ) {
-                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                    TrackingCard(
-                        details = details,
-                        onStatusSelect = onStatusSelect,
-                        onProgressChange = onProgressChange,
-                        onEditClick = onEditEntry,
-                        onRemoveClick = onRemoveEntry,
-                        modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                    )
-                    // The viewer's own note rides with the tracker rather than sitting in the
-                    // Overview tab: it is their data about this entry, like status and progress,
-                    // so it should not be behind a tab.
-                    val viewerNotes = details.listNotes
-                    if (!viewerNotes.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
-                        UserNotesCard(
-                            notes = viewerNotes,
-                            onEditClick = onEditNotes,
-                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                        )
-                    }
-                    if (details.nextAiringEpisode != null) {
-                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
-                        NextEpisodeStrip(
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (prefixHeightPx > 0f) Modifier.requiredHeight(fullPrefixHeight) else Modifier)
+                            .onSizeChanged { measured ->
+                                if (prefixHeightPx == 0f && measured.height > 0) {
+                                    prefixHeightPx = measured.height.toFloat()
+                                }
+                            }
+                            .graphicsLayer {
+                                translationY = -prefixCollapsePx
+                                translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
+                            }
+                    ) {
+                        PageHeaderSection(
                             details = details,
+                            bannerPainter = bannerPainter,
+                            sourceScreen = sourceScreen,
+                            sharedTransitionScope = sharedTransitionScope,
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            titleLanguage = titleLanguage,
+                            modifier = Modifier,
+                            enableSharedTransitions = page == initialPagerPage,
+                            onTrailerClick = { videoId -> youtubeVideoId = videoId },
+                            onCoverClick = {
+                                viewerIndex = 0
+                                showImageViewer = true
+                            },
+                            onBannerClick = {
+                                viewerIndex = viewerImages.indexOf(details.bannerUrl).coerceAtLeast(0)
+                                showImageViewer = true
+                            },
+                            onScoreClick = { showScoreInfo = true },
+                            onTitleClick = { showTitlesSheet = true },
+                            onMetadataFilterClick = onHeaderMetadataFilterClick,
+                            onEnglishTitleClick = { showTitlesSheet = true },
+                            onStudioClick = onStudioClick
+                        )
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                        TrackingCard(
+                            details = details,
+                            onStatusSelect = onStatusSelect,
+                            onProgressChange = onProgressChange,
+                            onEditClick = onEditEntry,
+                            onRemoveClick = onRemoveEntry,
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
                         )
-                    }
-                    if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                        val viewerNotes = details.listNotes
+                        if (!viewerNotes.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
+                            UserNotesCard(
+                                notes = viewerNotes,
+                                onEditClick = onEditNotes,
+                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                            )
+                        }
+                        if (details.nextAiringEpisode != null) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
+                            NextEpisodeStrip(
+                                details = details,
+                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                            )
+                        }
+                        if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                            WatchOnRow(
+                                externalLinks = details.externalLinks,
+                                mediaType = details.type
+                            )
+                        }
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                        WatchOnRow(
-                            externalLinks = details.externalLinks,
-                            mediaType = details.type
-                        )
                     }
-                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                 }
             }
 
