@@ -1356,7 +1356,7 @@ fun DetailsPageContent(
                 .filter { it !== activeListState }
                 .forEach { state ->
                     if (collapsed) {
-                        state.scrollToItem(1, -dockPx.toInt())
+                        state.scrollToItem(1, 0)
                     } else {
                         state.scrollToItem(index, offset)
                     }
