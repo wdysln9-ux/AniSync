@@ -1225,7 +1225,7 @@ fun DetailsPageContent(
                 val consumed = oldOffset - newOffset
                 if (consumed == 0f) return Offset.Zero
                 headerCollapseOffsetPx = newOffset
-                return Offset(0f, -consumed)
+                return Offset(0f, consumed)
             }
 
             override fun onPostScroll(
