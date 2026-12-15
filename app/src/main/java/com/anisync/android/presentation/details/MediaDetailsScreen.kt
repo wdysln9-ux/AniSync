@@ -1236,7 +1236,7 @@ fun DetailsPageContent(
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
     // Collapse the real header on upward drags; no artificial content is added to the list.
     val fullHeaderHeight = headerHeight(details)
-    val fullHeaderHeightPx = with(density) { fullHeaderHeight.toPx() }
+    val fullHeaderHeightPx = with(LocalDensity.current) { fullHeaderHeight.toPx() }
     var headerCollapsePx by remember(details.id) { mutableFloatStateOf(0f) }
     val headerCollapseConnection = remember(activeListState, fullHeaderHeightPx) {
         object : NestedScrollConnection {
