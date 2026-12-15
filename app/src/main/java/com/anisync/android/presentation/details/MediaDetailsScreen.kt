@@ -14,9 +14,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.rememberOverscrollEffect
-import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,12 +30,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
@@ -1225,42 +1216,7 @@ fun DetailsPageContent(
     // Sharing this state keeps their horizontal offset identical across page swipes.
     val tabsScrollState = rememberScrollState()
 
-    // Each page's LazyColumn reports vertical edge events to one shared effect. Drawing that
-    // effect around the pager stretches the complete page (including the neighboring page),
-    // instead of stretching only the currently touched LazyColumn.
-    val pageOverscrollEffect = rememberOverscrollEffect()
-    val pageOverscrollWithoutVisual = remember(pageOverscrollEffect) {
-        pageOverscrollEffect?.withoutVisualEffect()
-    }
-    val pageOverscrollModifier = pageOverscrollEffect?.let { Modifier.overscroll(it) } ?: Modifier
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
-    // Collapse the real header on upward drags; no artificial content is added to the list.
-    val fullHeaderHeight = headerHeight(details)
-    val fullHeaderHeightPx = with(LocalDensity.current) { fullHeaderHeight.toPx() }
-    var headerCollapsePx by remember(details.id) { mutableFloatStateOf(0f) }
-    val headerCollapseConnection = remember(activeListState, fullHeaderHeightPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y >= 0f || activeListState.firstVisibleItemIndex != 0 ||
-                    activeListState.firstVisibleItemScrollOffset != 0
-                ) return Offset.Zero
-                val amount = minOf(-available.y, fullHeaderHeightPx - headerCollapsePx).coerceAtLeast(0f)
-                if (amount <= 0f) return Offset.Zero
-                headerCollapsePx += amount
-                return Offset(0f, -amount)
-            }
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (available.y <= 0f || activeListState.firstVisibleItemIndex != 0 ||
-                    activeListState.firstVisibleItemScrollOffset != 0
-                ) return Offset.Zero
-                val amount = minOf(available.y, headerCollapsePx).coerceAtLeast(0f)
-                if (amount <= 0f) return Offset.Zero
-                headerCollapsePx -= amount
-                return Offset(0f, amount)
-            }
-        }
-    }
     val pagerScope = rememberCoroutineScope()
     val isSwipeTransitioning = pagerState.isScrollInProgress
     val selectPagerTab: (DetailsTab) -> Unit = { tab ->
@@ -1378,8 +1334,7 @@ fun DetailsPageContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .nestedScroll(headerCollapseConnection)
-            .then(pageOverscrollModifier)
+            
             .onGloballyPositioned {
                 contentTopWindow = it.boundsInWindow().top
             }
@@ -1404,7 +1359,6 @@ fun DetailsPageContent(
                 modifier = Modifier.fillMaxSize().onGloballyPositioned {
                     watchViewportTopInWindow.floatValue = it.boundsInWindow().top
                 },
-                overscrollEffect = pageOverscrollWithoutVisual,
                 // No floating action button to clear any more: the tracker took its job.
                 contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
             ) {
@@ -1413,8 +1367,6 @@ fun DetailsPageContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height((fullHeaderHeight - with(density) { headerCollapsePx.toDp() }).coerceAtLeast(0.dp))
-                        .clipToBounds()
                         .graphicsLayer {
                             translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
                         }
@@ -1426,9 +1378,7 @@ fun DetailsPageContent(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     titleLanguage = titleLanguage,
-                    modifier = Modifier
-                        .requiredHeight(fullHeaderHeight)
-                        .graphicsLayer { translationY = -headerCollapsePx },
+                    modifier = Modifier,
                     enableSharedTransitions = page == initialPagerPage,
                     onTrailerClick = { videoId -> youtubeVideoId = videoId },
                     onCoverClick = {
