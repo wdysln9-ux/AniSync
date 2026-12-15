@@ -1860,6 +1860,13 @@ fun DetailsPageContent(
                     }
                 }
             }
+
+            // Give every tab's content area at least one viewport of natural scroll extent.
+            // This is a minimum-height content item (not a header spacer or a collapsing hack),
+            // so even short/empty tabs can scroll the preceding header completely off-screen.
+            item(key = "tab_scroll_extent") {
+                Box(modifier = Modifier.fillParentMaxHeight())
+            }
 }
         }
 
