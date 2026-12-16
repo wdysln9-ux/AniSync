@@ -1345,87 +1345,92 @@ fun DetailsPageContent(
                 contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
             ) {
             // Header and all information above the tabs are ordinary LazyColumn content.
-            item(key = "page_prefix") {
-                Layout(
-                    modifier = Modifier.clipToBounds(),
-                    content = {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onSizeChanged {
-                                    if (page == initialPagerPage) headerContentHeightPx = it.height.toFloat()
-                                }
-                                .graphicsLayer {
-                                    translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
-                                }
-                        ) {
-                        PageHeaderSection(
-                            details = details,
-                            bannerPainter = bannerPainter,
-                            sourceScreen = sourceScreen,
-                            sharedTransitionScope = sharedTransitionScope,
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            titleLanguage = titleLanguage,
-                            modifier = Modifier,
-                            enableSharedTransitions = page == initialPagerPage,
-                            onTrailerClick = { videoId -> youtubeVideoId = videoId },
-                            onCoverClick = {
-                                viewerIndex = 0
-                                showImageViewer = true
-                            },
-                            onBannerClick = {
-                                viewerIndex = viewerImages.indexOf(details.bannerUrl).coerceAtLeast(0)
-                                showImageViewer = true
-                            },
-                            onScoreClick = { showScoreInfo = true },
-                            onTitleClick = { showTitlesSheet = true },
-                            onMetadataFilterClick = onHeaderMetadataFilterClick,
-                            onEnglishTitleClick = { showTitlesSheet = true },
-                            onStudioClick = onStudioClick
-                        )
-                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                        TrackingCard(
-                            details = details,
-                            onStatusSelect = onStatusSelect,
-                            onProgressChange = onProgressChange,
-                            onEditClick = onEditEntry,
-                            onRemoveClick = onRemoveEntry,
-                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                        )
-                        val viewerNotes = details.listNotes
-                        if (!viewerNotes.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
-                            UserNotesCard(
-                                notes = viewerNotes,
-                                onEditClick = onEditNotes,
-                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                            )
-                        }
-                        if (details.nextAiringEpisode != null) {
-                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
-                            NextEpisodeStrip(
+            // Once fully collapsed, remove the zero-height prefix item so the sticky
+            // tab header becomes the first real list item and pins reliably while scrolling.
+            if (headerContentHeightPx <= 0f || headerCollapseOffsetPx < headerContentHeightPx) {
+                item(key = "page_prefix") {
+                    Layout(
+                        modifier = Modifier.clipToBounds(),
+                        content = {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onSizeChanged {
+                                        if (page == initialPagerPage) headerContentHeightPx = it.height.toFloat()
+                                    }
+                                    .graphicsLayer {
+                                        translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
+                                    }
+                            ) {
+                            PageHeaderSection(
                                 details = details,
+                                bannerPainter = bannerPainter,
+                                sourceScreen = sourceScreen,
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                titleLanguage = titleLanguage,
+                                modifier = Modifier,
+                                enableSharedTransitions = page == initialPagerPage,
+                                onTrailerClick = { videoId -> youtubeVideoId = videoId },
+                                onCoverClick = {
+                                    viewerIndex = 0
+                                    showImageViewer = true
+                                },
+                                onBannerClick = {
+                                    viewerIndex = viewerImages.indexOf(details.bannerUrl).coerceAtLeast(0)
+                                    showImageViewer = true
+                                },
+                                onScoreClick = { showScoreInfo = true },
+                                onTitleClick = { showTitlesSheet = true },
+                                onMetadataFilterClick = onHeaderMetadataFilterClick,
+                                onEnglishTitleClick = { showTitlesSheet = true },
+                                onStudioClick = onStudioClick
+                            )
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                            TrackingCard(
+                                details = details,
+                                onStatusSelect = onStatusSelect,
+                                onProgressChange = onProgressChange,
+                                onEditClick = onEditEntry,
+                                onRemoveClick = onRemoveEntry,
                                 modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
                             )
-                        }
-                        if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                            val viewerNotes = details.listNotes
+                            if (!viewerNotes.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
+                                UserNotesCard(
+                                    notes = viewerNotes,
+                                    onEditClick = onEditNotes,
+                                    modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                                )
+                            }
+                            if (details.nextAiringEpisode != null) {
+                                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
+                                NextEpisodeStrip(
+                                    details = details,
+                                    modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                                )
+                            }
+                            if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                                WatchOnRow(
+                                    externalLinks = details.externalLinks,
+                                    mediaType = details.type
+                                )
+                            }
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                            WatchOnRow(
-                                externalLinks = details.externalLinks,
-                                mediaType = details.type
-                            )
+                            }
                         }
-                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                    ) { measurables, constraints ->
+                        val header = measurables.single().measure(constraints.copy(minHeight = 0))
+                        val collapse = headerCollapseOffsetPx.toInt().coerceIn(0, header.height)
+                        val visibleHeight = (header.height - collapse).coerceAtLeast(0)
+                        layout(header.width, visibleHeight) {
+                            header.placeRelative(0, -collapse)
                         }
-                    }
-                ) { measurables, constraints ->
-                    val header = measurables.single().measure(constraints.copy(minHeight = 0))
-                    val collapse = headerCollapseOffsetPx.toInt().coerceIn(0, header.height)
-                    val visibleHeight = (header.height - collapse).coerceAtLeast(0)
-                    layout(header.width, visibleHeight) {
-                        header.placeRelative(0, -collapse)
                     }
                 }
+
             }
 
             // One real sticky tab row: it pins immediately below the app bar after the
