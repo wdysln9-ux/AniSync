@@ -103,6 +103,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -1216,6 +1219,35 @@ fun DetailsPageContent(
     val pageListStates = remember(availableTabs) {
         availableTabs.associateWith { LazyListState() }
     }
+    var headerCollapseOffsetPx by remember(details.id) { mutableFloatStateOf(0f) }
+    var headerContentHeightPx by remember(details.id) { mutableFloatStateOf(0f) }
+    val headerScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y >= 0f) return Offset.Zero
+                val oldOffset = headerCollapseOffsetPx
+                val newOffset = (oldOffset - available.y).coerceIn(0f, headerContentHeightPx)
+                val consumedY = oldOffset - newOffset
+                if (consumedY == 0f) return Offset.Zero
+                headerCollapseOffsetPx = newOffset
+                return Offset(0f, consumedY)
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                if (available.y <= 0f) return Offset.Zero
+                val oldOffset = headerCollapseOffsetPx
+                val newOffset = (oldOffset - available.y).coerceAtLeast(0f)
+                val consumedY = oldOffset - newOffset
+                if (consumedY == 0f) return Offset.Zero
+                headerCollapseOffsetPx = newOffset
+                return Offset(0f, consumedY)
+            }
+        }
+    }
     val tabsScrollState = rememberScrollState()
 
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
@@ -1249,8 +1281,12 @@ fun DetailsPageContent(
     }
     LaunchedEffect(activeListState, effectiveTab) {
         snapshotFlow {
-            if (activeListState.firstVisibleItemIndex > 0) 1f
+            val listFraction = if (activeListState.firstVisibleItemIndex > 0) 1f
             else (activeListState.firstVisibleItemScrollOffset / scrollOverlapRampPx).coerceIn(0f, 1f)
+            val headerFraction = if (headerContentHeightPx > 0f) {
+                (headerCollapseOffsetPx / headerContentHeightPx).coerceIn(0f, 1f)
+            } else 0f
+            maxOf(listFraction, headerFraction)
         }.collect(onScrollFractionChanged)
     }
 
@@ -1303,7 +1339,7 @@ fun DetailsPageContent(
     ) {
     HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().nestedScroll(headerScrollConnection),
             pageSpacing = 0.dp,
             // Keep every tab page composed from entry, so each tab can initialize in the
             // background instead of waiting for the user to swipe to it.
@@ -1327,70 +1363,85 @@ fun DetailsPageContent(
             // Keep the header as a normal LazyColumn item. Natural list scrolling moves
             // the header out of view and lets stickyHeader pin the tabs at the top.
             item(key = "page_prefix") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
-                        }
-                ) {
-                    PageHeaderSection(
-                        details = details,
-                        bannerPainter = bannerPainter,
-                        sourceScreen = sourceScreen,
-                        sharedTransitionScope = sharedTransitionScope,
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        titleLanguage = titleLanguage,
-                        modifier = Modifier,
-                        enableSharedTransitions = page == initialPagerPage,
-                        onTrailerClick = { videoId -> youtubeVideoId = videoId },
-                        onCoverClick = {
-                            viewerIndex = 0
-                            showImageViewer = true
-                        },
-                        onBannerClick = {
-                            viewerIndex = viewerImages.indexOf(details.bannerUrl).coerceAtLeast(0)
-                            showImageViewer = true
-                        },
-                        onScoreClick = { showScoreInfo = true },
-                        onTitleClick = { showTitlesSheet = true },
-                        onMetadataFilterClick = onHeaderMetadataFilterClick,
-                        onEnglishTitleClick = { showTitlesSheet = true },
-                        onStudioClick = onStudioClick
-                    )
-                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                    TrackingCard(
-                        details = details,
-                        onStatusSelect = onStatusSelect,
-                        onProgressChange = onProgressChange,
-                        onEditClick = onEditEntry,
-                        onRemoveClick = onRemoveEntry,
-                        modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                    )
-                    val viewerNotes = details.listNotes
-                    if (!viewerNotes.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
-                        UserNotesCard(
-                            notes = viewerNotes,
-                            onEditClick = onEditNotes,
-                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                        )
-                    }
-                    if (details.nextAiringEpisode != null) {
-                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
-                        NextEpisodeStrip(
+                Layout(
+                    modifier = Modifier.clipToBounds(),
+                    content = {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged {
+                                    if (page == initialPagerPage) headerContentHeightPx = it.height.toFloat()
+                                }
+                                .graphicsLayer {
+                                    translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
+                                }
+                        ) {
+                        PageHeaderSection(
                             details = details,
+                            bannerPainter = bannerPainter,
+                            sourceScreen = sourceScreen,
+                            sharedTransitionScope = sharedTransitionScope,
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            titleLanguage = titleLanguage,
+                            modifier = Modifier,
+                            enableSharedTransitions = page == initialPagerPage,
+                            onTrailerClick = { videoId -> youtubeVideoId = videoId },
+                            onCoverClick = {
+                                viewerIndex = 0
+                                showImageViewer = true
+                            },
+                            onBannerClick = {
+                                viewerIndex = viewerImages.indexOf(details.bannerUrl).coerceAtLeast(0)
+                                showImageViewer = true
+                            },
+                            onScoreClick = { showScoreInfo = true },
+                            onTitleClick = { showTitlesSheet = true },
+                            onMetadataFilterClick = onHeaderMetadataFilterClick,
+                            onEnglishTitleClick = { showTitlesSheet = true },
+                            onStudioClick = onStudioClick
+                        )
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                        TrackingCard(
+                            details = details,
+                            onStatusSelect = onStatusSelect,
+                            onProgressChange = onProgressChange,
+                            onEditClick = onEditEntry,
+                            onRemoveClick = onRemoveEntry,
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
                         )
-                    }
-                    if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                        val viewerNotes = details.listNotes
+                        if (!viewerNotes.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
+                            UserNotesCard(
+                                notes = viewerNotes,
+                                onEditClick = onEditNotes,
+                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                            )
+                        }
+                        if (details.nextAiringEpisode != null) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
+                            NextEpisodeStrip(
+                                details = details,
+                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                            )
+                        }
+                        if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                            WatchOnRow(
+                                externalLinks = details.externalLinks,
+                                mediaType = details.type
+                            )
+                        }
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                        WatchOnRow(
-                            externalLinks = details.externalLinks,
-                            mediaType = details.type
-                        )
+                        }
                     }
-                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                ) { measurables, constraints ->
+                    val header = measurables.single().measure(constraints.copy(minHeight = 0))
+                    val collapse = headerCollapseOffsetPx.toInt().coerceIn(0, header.height)
+                    val visibleHeight = (header.height - collapse).coerceAtLeast(0)
+                    layout(header.width, visibleHeight) {
+                        header.placeRelative(0, -collapse)
+                    }
                 }
             }
 
