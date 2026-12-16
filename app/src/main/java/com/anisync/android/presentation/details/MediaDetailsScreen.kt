@@ -1219,6 +1219,17 @@ fun DetailsPageContent(
     val tabsScrollState = rememberScrollState()
 
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
+    // Restore the measured sticky-tab behavior used by the earlier working detail page.
+    val density = LocalDensity.current
+    val dockPx = with(density) { topBarHeight.roundToPx() }.toFloat()
+    var contentTopWindow by remember { mutableFloatStateOf(0f) }
+    var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val tabsDocked by remember(activeListState, inlineTabsTopWindow, contentTopWindow) {
+        derivedStateOf {
+            activeListState.firstVisibleItemIndex > 1 ||
+                inlineTabsTopWindow <= contentTopWindow + dockPx
+        }
+    }
     val pagerScope = rememberCoroutineScope()
     val isSwipeTransitioning = pagerState.isScrollInProgress
     val selectPagerTab: (DetailsTab) -> Unit = { tab ->
@@ -1285,6 +1296,11 @@ fun DetailsPageContent(
         if (effectiveTab == DetailsTab.STATS) onEnsureStatsLoaded()
     }
 
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { contentTopWindow = it.boundsInWindow().top }
+    ) {
     HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
@@ -1378,13 +1394,20 @@ fun DetailsPageContent(
                 }
             }
 
-            // One real sticky tab row: it pins immediately below the app bar after the
-            // measured header has naturally collapsed, even when this tab has little content.
-            // There is no second overlay copy, custom offset, or manual collapse behavior.
-            stickyHeader(key = "tabs") {
+            // Inline tab row follows this page's own scroll and reports its actual position.
+            item(key = "tabs") {
                 Surface(
                     color = MaterialTheme.colorScheme.background,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned {
+                            if (page == pagerState.currentPage) {
+                                inlineTabsTopWindow = it.boundsInWindow().top
+                            }
+                        }
+                        .graphicsLayer {
+                            translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
+                        }
                 ) {
                     DetailsTabsButtonGroup(
                         tabs = availableTabs,
@@ -1861,6 +1884,27 @@ fun DetailsPageContent(
 
 }
         }
+
+    // Pinned copy takes over when the inline row reaches the app-bar dock line.
+    if (tabsDocked || isSwipeTransitioning) {
+        val overlayY = if (tabsDocked) dockPx
+        else (inlineTabsTopWindow - contentTopWindow).coerceAtLeast(0f)
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .graphicsLayer { translationY = overlayY }
+        ) {
+            DetailsTabsButtonGroup(
+                tabs = availableTabs,
+                selectedTab = effectiveTab,
+                onTabSelected = selectPagerTab,
+                scrollState = tabsScrollState
+            )
+        }
+    }
+    }
 
     if (showCharSortSheet) {
         SettingsPickerSheet(
