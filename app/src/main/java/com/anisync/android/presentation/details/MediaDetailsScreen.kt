@@ -1262,6 +1262,27 @@ fun DetailsPageContent(
                 inlineTabsTopWindow <= contentTopWindow + dockPx
         }
     }
+    // Keep every tab at the same vertical scroll position, matching the earlier detail-page behavior.
+    // The current page prefix is one LazyColumn item, so the tabs row is item 1.
+    LaunchedEffect(activeListState, pageListStates, tabsDocked, dockPx) {
+        snapshotFlow {
+            Triple(
+                tabsDocked,
+                activeListState.firstVisibleItemIndex,
+                activeListState.firstVisibleItemScrollOffset
+            )
+        }.collect { (collapsed, index, offset) ->
+            pageListStates.values
+                .filter { it !== activeListState }
+                .forEach { state ->
+                    if (collapsed) {
+                        state.scrollToItem(1, -dockPx.toInt())
+                    } else {
+                        state.scrollToItem(index, offset)
+                    }
+                }
+        }
+    }
     val pagerScope = rememberCoroutineScope()
     val isSwipeTransitioning = pagerState.isScrollInProgress
     val selectPagerTab: (DetailsTab) -> Unit = { tab ->
