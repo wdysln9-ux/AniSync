@@ -95,17 +95,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -1212,6 +1219,35 @@ fun DetailsPageContent(
     val pageListStates = remember(availableTabs) {
         availableTabs.associateWith { LazyListState() }
     }
+    var headerCollapseOffsetPx by remember(details.id) { mutableFloatStateOf(0f) }
+    var headerContentHeightPx by remember(details.id) { mutableFloatStateOf(0f) }
+    val headerScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y >= 0f) return Offset.Zero
+                val oldOffset = headerCollapseOffsetPx
+                val newOffset = (oldOffset - available.y).coerceIn(0f, headerContentHeightPx)
+                val consumedY = oldOffset - newOffset
+                if (consumedY == 0f) return Offset.Zero
+                headerCollapseOffsetPx = newOffset
+                return Offset(0f, consumedY)
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                if (available.y <= 0f) return Offset.Zero
+                val oldOffset = headerCollapseOffsetPx
+                val newOffset = (oldOffset - available.y).coerceAtLeast(0f)
+                val consumedY = oldOffset - newOffset
+                if (consumedY == 0f) return Offset.Zero
+                headerCollapseOffsetPx = newOffset
+                return Offset(0f, consumedY)
+            }
+        }
+    }
     val tabsScrollState = rememberScrollState()
 
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
@@ -1234,8 +1270,12 @@ fun DetailsPageContent(
     }
     LaunchedEffect(activeListState, effectiveTab) {
         snapshotFlow {
-            if (activeListState.firstVisibleItemIndex > 0) 1f
+            val listFraction = if (activeListState.firstVisibleItemIndex > 0) 1f
             else (activeListState.firstVisibleItemScrollOffset / scrollOverlapRampPx).coerceIn(0f, 1f)
+            val headerFraction = if (headerContentHeightPx > 0f) {
+                (headerCollapseOffsetPx / headerContentHeightPx).coerceIn(0f, 1f)
+            } else 0f
+            maxOf(listFraction, headerFraction)
         }.collect(onScrollFractionChanged)
     }
 
@@ -1283,16 +1323,15 @@ fun DetailsPageContent(
 
     HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().nestedScroll(headerScrollConnection),
             pageSpacing = 0.dp,
             // Keep every tab page composed from entry, so each tab can initialize in the
             // background instead of waiting for the user to swipe to it.
             beyondViewportPageCount = (availableTabs.size - 1).coerceAtLeast(0)
         ) { page ->
             val pageTab = availableTabs[page]
-            // The Watch tab reports its real resolved episode count. Empty tabs get one
-            // viewport of scroll room so the shared header and tab strip can still collapse;
-            // a season with enough episodes uses its actual content height with no fake spacer.
+            // The header collapses through the pager's vertical nested-scroll parent, so even
+            // short or empty tab content can collapse it without adding artificial list items.
             val watchEpisodeCount = remember(pageTab) { mutableIntStateOf(0) }
             val watchViewportTopInWindow = remember(pageTab) { mutableFloatStateOf(0f) }
             val listState = pageListStates.getValue(pageTab)
@@ -1307,13 +1346,19 @@ fun DetailsPageContent(
             ) {
             // Header and all information above the tabs are ordinary LazyColumn content.
             item(key = "page_prefix") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
-                        }
-                ) {
+                Layout(
+                    modifier = Modifier.clipToBounds(),
+                    content = {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged {
+                                    if (page == initialPagerPage) headerContentHeightPx = it.height.toFloat()
+                                }
+                                .graphicsLayer {
+                                    translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
+                                }
+                        ) {
                         PageHeaderSection(
                             details = details,
                             bannerPainter = bannerPainter,
@@ -1371,6 +1416,15 @@ fun DetailsPageContent(
                             )
                         }
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                        }
+                    }
+                ) { measurables, constraints ->
+                    val header = measurables.single().measure(constraints.copy(minHeight = 0))
+                    val collapse = headerCollapseOffsetPx.toInt().coerceIn(0, header.height)
+                    val visibleHeight = (header.height - collapse).coerceAtLeast(0)
+                    layout(header.width, visibleHeight) {
+                        header.placeRelative(0, -collapse)
+                    }
                 }
             }
 
