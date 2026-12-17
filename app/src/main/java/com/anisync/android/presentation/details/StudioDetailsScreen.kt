@@ -327,7 +327,7 @@ private fun StudioDetailsContent(
     val onListCount = studio.media.count { listStatuses.containsKey(it.mediaId) }
     val facts = studioFacts(studio = studio, onListCount = onListCount)
 
-    val anyFormatLabel = stringResource(R.string.studio_filter_any_format)
+    val anyFormatLabel = "Format"
     val formats = remember(studio.media) {
         studio.media.mapNotNull { it.format }.distinct().sorted()
     }
@@ -336,7 +336,7 @@ private fun StudioDetailsContent(
     }
     val mainStudioLabel = stringResource(R.string.studio_main_studio_chip)
     val coProductionLabel = stringResource(R.string.studio_role_co_production)
-    val anyRoleLabel = "Sebagai apapun"
+    val anyRoleLabel = "Kerja"
     val studioRoleOptions = listOf(anyRoleLabel, mainStudioLabel, coProductionLabel)
 
     val sortOptions = listOf(
@@ -460,6 +460,12 @@ private fun StudioDetailsContent(
                     selected = onListOnly,
                     onToggle = { onListOnly = !onListOnly }
                 )
+                PersonDropdownChip(
+                    label = studioRoleOptions[studioRoleIndex],
+                    options = studioRoleOptions,
+                    selectedIndex = studioRoleIndex,
+                    onSelect = { studioRoleIndex = it }
+                )
                 if (formats.size > 1) {
                     PersonDropdownChip(
                         label = formatOptions[formatIndex],
@@ -468,12 +474,6 @@ private fun StudioDetailsContent(
                         onSelect = { formatIndex = it }
                     )
                 }
-                PersonDropdownChip(
-                    label = studioRoleOptions[studioRoleIndex],
-                    options = studioRoleOptions,
-                    selectedIndex = studioRoleIndex,
-                    onSelect = { studioRoleIndex = it }
-                )
             }
             Spacer(Modifier.height(8.dp))
         }
