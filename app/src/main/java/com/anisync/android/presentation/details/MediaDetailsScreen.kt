@@ -338,7 +338,7 @@ fun MediaDetailsScreen(
     // the previous pinnedScrollBehavior bookkeeping also reacted to pull-to-refresh drag
     // deltas, so any pull surfaced the opaque app bar over the PTR indicator while the
     // list was still at rest at the top. Real positions can't lie about overlap.
-    val isScrolled by remember { derivedStateOf { overlappedFraction > 0.01f || areTabsSticky } }
+    val isScrolled by remember { derivedStateOf { overlappedFraction > 0.01f } }
 
     // While the banner is showing behind a transparent app bar (Loading/Success, unscrolled), the
     // status-bar icons must stay white over the dark scrim regardless of theme — like the Play
