@@ -595,6 +595,11 @@ fun ExpandableBiography(html: String) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape)
+            // Toggle the whole biography card without a Material ripple/splash.
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { expanded = !expanded }
             .animateContentSize(
                 animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
             )
