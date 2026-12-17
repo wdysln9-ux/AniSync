@@ -133,6 +133,7 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -1265,14 +1266,12 @@ fun DetailsPageContent(
     val dockPx = with(density) { topBarHeight.roundToPx() }.toFloat()
     var contentTopWindow by remember { mutableFloatStateOf(0f) }
     var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    // Switch to the pinned copy a fraction before the inline row reaches the app-bar
-    // dock line. This tiny overlap avoids a one-frame gap/flash while Compose updates the
-    // inline row's measured window position and swaps which copy is visible.
-    val tabsDockHandoffPx = with(density) { 2.dp.toPx() }
-    val tabsDocked by remember(activeListState, inlineTabsTopWindow, contentTopWindow, tabsDockHandoffPx) {
+    // Both tab rows stay composed; only their visibility and stacking order change.
+    // This keeps Compose from disposing/recreating the pinned row during the handoff.
+    val tabsDocked by remember(activeListState, inlineTabsTopWindow, contentTopWindow) {
         derivedStateOf {
             activeListState.firstVisibleItemIndex > 1 ||
-                inlineTabsTopWindow <= contentTopWindow + dockPx + tabsDockHandoffPx
+                inlineTabsTopWindow <= contentTopWindow + dockPx
         }
     }
     LaunchedEffect(tabsDocked) {
@@ -1970,25 +1969,30 @@ fun DetailsPageContent(
 }
         }
 
-    // Pinned copy takes over when the inline row reaches the app-bar dock line.
-    if (tabsDocked || isSwipeTransitioning) {
-        val overlayY = if (tabsDocked) dockPx
-        else (inlineTabsTopWindow - contentTopWindow).coerceAtLeast(0f)
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .graphicsLayer { translationY = overlayY }
-        ) {
-            DetailsTabsButtonGroup(
-                tabs = availableTabs,
-                selectedTab = effectiveTab,
-                onTabSelected = selectPagerTab,
-                scrollState = tabsScrollState,
-                revealSelection = false
-            )
-        }
+    // Keep the pinned row composed even while hidden. Recreating it at the sticky
+    // boundary can leave a frame where neither copy is drawn. A lower z-order while
+    // hidden also lets the pager receive touches; once active it moves above the pager.
+    val showPinnedTabs = tabsDocked || isSwipeTransitioning
+    val overlayY = if (tabsDocked) dockPx
+    else (inlineTabsTopWindow - contentTopWindow).coerceAtLeast(0f)
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .zIndex(if (showPinnedTabs) 1f else -1f)
+            .graphicsLayer {
+                alpha = if (showPinnedTabs) 1f else 0f
+                translationY = overlayY
+            }
+    ) {
+        DetailsTabsButtonGroup(
+            tabs = availableTabs,
+            selectedTab = effectiveTab,
+            onTabSelected = selectPagerTab,
+            scrollState = tabsScrollState,
+            revealSelection = false
+        )
     }
     }
 
