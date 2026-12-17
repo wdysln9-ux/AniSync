@@ -1219,6 +1219,7 @@ fun DetailsPageContent(
     val pageListStates = remember(availableTabs) {
         availableTabs.associateWith { LazyListState() }
     }
+    // Scroll the full-size header out of view independently of short tab content.
     var headerCollapseOffsetPx by remember(details.id) { mutableFloatStateOf(0f) }
     var headerContentHeightPx by remember(details.id) { mutableFloatStateOf(0f) }
     val headerScrollConnection = remember {
