@@ -1266,6 +1266,10 @@ fun DetailsPageContent(
     val dockPx = with(density) { topBarHeight.roundToPx() }.toFloat()
     var contentTopWindow by remember { mutableFloatStateOf(0f) }
     var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    // The LazyColumn keeps only the tab row's measured space; the actual tab controls
+    // are rendered once in the pinned overlay to avoid a two-row visibility handoff.
+    var tabsRowHeightPx by remember(density) { mutableIntStateOf(with(density) { 64.dp.roundToPx() }) }
+    val tabsRowHeight = with(density) { tabsRowHeightPx.toDp() }
     // Both tab rows stay composed; only their visibility and stacking order change.
     // This keeps Compose from disposing/recreating the pinned row during the handoff.
     val tabsDocked by remember(activeListState, inlineTabsTopWindow, contentTopWindow) {
@@ -1477,29 +1481,18 @@ fun DetailsPageContent(
                 }
             }
 
-            // Inline tab row follows this page's own scroll and reports its actual position.
+            // Preserve the original scroll geometry without composing a second visible tab row.
             item(key = "tabs") {
-                Surface(
-                    color = MaterialTheme.colorScheme.background,
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(tabsRowHeight)
                         .onGloballyPositioned {
                             if (page == pagerState.currentPage) {
                                 inlineTabsTopWindow = it.boundsInWindow().top
                             }
                         }
-                        .graphicsLayer {
-                            alpha = if (tabsDocked) 0f else 1f
-                            translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
-                        }
-                ) {
-                    DetailsTabsButtonGroup(
-                        tabs = availableTabs,
-                        selectedTab = effectiveTab,
-                        onTabSelected = selectPagerTab,
-                        scrollState = tabsScrollState
-                    )
-                }
+                )
             }
 
             when (pageTab) {
@@ -1980,6 +1973,11 @@ fun DetailsPageContent(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
+            .onSizeChanged { measuredSize ->
+                if (measuredSize.height > 0 && tabsRowHeightPx != measuredSize.height) {
+                    tabsRowHeightPx = measuredSize.height
+                }
+            }
             .zIndex(if (showPinnedTabs) 1f else -1f)
             .graphicsLayer {
                 alpha = if (showPinnedTabs) 1f else 0f
