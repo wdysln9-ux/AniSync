@@ -1215,7 +1215,6 @@ fun DetailsPageContent(
         availableTabs.associateWith { LazyListState() }
     }
     val tabsScrollState = rememberScrollState()
-    val tabsScrollState = rememberScrollState()
 
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
     // Restore the measured sticky-tab behavior used by the earlier working detail page.
