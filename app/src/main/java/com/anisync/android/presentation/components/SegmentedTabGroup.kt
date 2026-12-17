@@ -98,6 +98,7 @@ fun <T> SegmentedTabGroup(
     fillEqually: Boolean = false,
     labelStyle: TextStyle = MaterialTheme.typography.labelLarge,
     scrollState: ScrollState = rememberScrollState(),
+    revealSelection: Boolean = true,
     badge: (T) -> (@Composable () -> Unit)? = { null },
     colors: ToggleButtonColors = ToggleButtonDefaults.colors(),
     labelWeight: FontWeight = FontWeight.Bold,
@@ -117,7 +118,8 @@ fun <T> SegmentedTabGroup(
         val selectedIndex = options.indexOf(selected)
         val direction = LocalLayoutDirection.current
         val inset = with(LocalDensity.current) { ScrollInset.roundToPx() }
-        LaunchedEffect(selectedIndex) {
+        LaunchedEffect(selectedIndex, revealSelection) {
+            if (!revealSelection) return@LaunchedEffect
             // One frame on, so the buttons have been placed with the selection this effect is for.
             withFrameNanos { }
             reveal.show(placed.getOrNull(selectedIndex), scrollState, inset, direction)
