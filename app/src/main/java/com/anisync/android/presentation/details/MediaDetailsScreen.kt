@@ -1265,10 +1265,14 @@ fun DetailsPageContent(
     val dockPx = with(density) { topBarHeight.roundToPx() }.toFloat()
     var contentTopWindow by remember { mutableFloatStateOf(0f) }
     var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    val tabsDocked by remember(activeListState, inlineTabsTopWindow, contentTopWindow) {
+    // Switch to the pinned copy a fraction before the inline row reaches the app-bar
+    // dock line. This tiny overlap avoids a one-frame gap/flash while Compose updates the
+    // inline row's measured window position and swaps which copy is visible.
+    val tabsDockHandoffPx = with(density) { 2.dp.toPx() }
+    val tabsDocked by remember(activeListState, inlineTabsTopWindow, contentTopWindow, tabsDockHandoffPx) {
         derivedStateOf {
             activeListState.firstVisibleItemIndex > 1 ||
-                inlineTabsTopWindow <= contentTopWindow + dockPx
+                inlineTabsTopWindow <= contentTopWindow + dockPx + tabsDockHandoffPx
         }
     }
     LaunchedEffect(tabsDocked) {
