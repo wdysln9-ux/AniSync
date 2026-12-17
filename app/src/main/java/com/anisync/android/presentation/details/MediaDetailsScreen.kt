@@ -1036,7 +1036,8 @@ private fun DetailsTabsButtonGroup(
     selectedTab: DetailsTab,
     onTabSelected: (DetailsTab) -> Unit,
     modifier: Modifier = Modifier,
-    scrollState: ScrollState
+    scrollState: ScrollState,
+    revealSelection: Boolean = true
 ) {
     SegmentedTabGroup(
         options = tabs,
@@ -1045,7 +1046,8 @@ private fun DetailsTabsButtonGroup(
         label = { stringResource(it.titleRes) },
         modifier = modifier.padding(vertical = 8.dp),
         icon = ::detailsTabIcon,
-        scrollState = scrollState
+        scrollState = scrollState,
+        revealSelection = revealSelection
     )
 }
 
@@ -1484,6 +1486,7 @@ fun DetailsPageContent(
                             }
                         }
                         .graphicsLayer {
+                            alpha = if (tabsDocked) 0f else 1f
                             translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
                         }
                 ) {
@@ -1978,7 +1981,8 @@ fun DetailsPageContent(
                 tabs = availableTabs,
                 selectedTab = effectiveTab,
                 onTabSelected = selectPagerTab,
-                scrollState = tabsScrollState
+                scrollState = tabsScrollState,
+                revealSelection = false
             )
         }
     }
