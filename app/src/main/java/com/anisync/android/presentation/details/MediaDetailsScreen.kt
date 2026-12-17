@@ -10,6 +10,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -298,6 +299,7 @@ fun MediaDetailsScreen(
     val spatialSpec = AppMotion.rememberSpatialSpec()
     val containerKey = TransitionKeys.container(sourceScreen, mediaId)
     var overlappedFraction by remember { mutableFloatStateOf(0f) }
+    var areTabsSticky by remember(mediaId) { mutableStateOf(false) }
     // Hoisted to the screen (alongside listState) so the selected tab survives a character/staff
     // round-trip and anything that rebuilds the Success subtree, which would reset state kept inside
     // it to OVERVIEW.
@@ -336,7 +338,7 @@ fun MediaDetailsScreen(
     // the previous pinnedScrollBehavior bookkeeping also reacted to pull-to-refresh drag
     // deltas, so any pull surfaced the opaque app bar over the PTR indicator while the
     // list was still at rest at the top. Real positions can't lie about overlap.
-    val isScrolled by remember { derivedStateOf { overlappedFraction > 0.01f } }
+    val isScrolled by remember { derivedStateOf { overlappedFraction > 0.01f || areTabsSticky } }
 
     // While the banner is showing behind a transparent app bar (Loading/Success, unscrolled), the
     // status-bar icons must stay white over the dark scrim regardless of theme — like the Play
@@ -454,7 +456,7 @@ fun MediaDetailsScreen(
                                 title = {
                                     AnimatedVisibility(
                                         visible = isScrolled,
-                                        enter = fadeIn(),
+                                        enter = fadeIn(animationSpec = tween(durationMillis = 120)),
                                         exit = fadeOut()
                                     ) {
                                         Text(
@@ -572,6 +574,7 @@ fun MediaDetailsScreen(
                                     bannerPainter = bannerPainter,
                                     sourceScreen = sourceScreen,
                                     onScrollFractionChanged = { overlappedFraction = it },
+                                    onTabsStickyChanged = { areTabsSticky = it },
                                     selectedTab = selectedTab,
                                     onTabSelected = { selectedTab = it },
                                     relatedMedia = relatedMedia,
@@ -733,6 +736,7 @@ fun MediaDetailsScreen(
                                     bannerPainter = bannerPainter,
                                     sourceScreen = sourceScreen,
                                     onScrollFractionChanged = { overlappedFraction = it },
+                                    onTabsStickyChanged = { areTabsSticky = it },
                                     selectedTab = selectedTab,
                                     onTabSelected = { selectedTab = it },
                                     relatedMedia = relatedMedia,
@@ -1051,6 +1055,7 @@ fun DetailsPageContent(
     bannerPainter: Painter,
     sourceScreen: String,
     onScrollFractionChanged: (Float) -> Unit,
+    onTabsStickyChanged: (Boolean) -> Unit,
     selectedTab: DetailsTab,
     onTabSelected: (DetailsTab) -> Unit,
     relatedMedia: PagedMediaItems<com.anisync.android.domain.RelatedMedia>,
@@ -1262,6 +1267,9 @@ fun DetailsPageContent(
             activeListState.firstVisibleItemIndex > 1 ||
                 inlineTabsTopWindow <= contentTopWindow + dockPx
         }
+    }
+    LaunchedEffect(tabsDocked) {
+        onTabsStickyChanged(tabsDocked)
     }
     // Keep every tab at the same vertical scroll position, matching the earlier detail-page behavior.
     // The current page prefix is one LazyColumn item, so the tabs row is item 1.
