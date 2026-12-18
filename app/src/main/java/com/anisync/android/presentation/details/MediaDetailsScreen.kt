@@ -1274,8 +1274,14 @@ fun DetailsPageContent(
                 ?: if (activeListState.firstVisibleItemIndex > 1) 0 else Int.MAX_VALUE
         }
     }
-    val tabsDocked = tabsOffsetPx <= 0
-    val tabsOverlayY = dockPx + if (tabsOffsetPx == Int.MAX_VALUE) 0f else tabsOffsetPx.coerceAtLeast(0).toFloat()
+    val tabsDocked = tabsOffsetPx != Int.MAX_VALUE && tabsOffsetPx <= dockPx
+    // LazyColumn fills the screen, so item.offset is already measured from the screen's
+    // top edge. Clamp it to the app-bar bottom instead of adding dockPx a second time.
+    val tabsOverlayY = if (tabsOffsetPx == Int.MAX_VALUE) {
+        dockPx
+    } else {
+        maxOf(dockPx, tabsOffsetPx.toFloat())
+    }
     LaunchedEffect(tabsDocked) {
         onTabsStickyChanged(tabsDocked)
     }
