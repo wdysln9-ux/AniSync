@@ -224,6 +224,10 @@ class AppSettings @Inject constructor(
     private val _amoledEnabled = MutableStateFlow(prefs.getBoolean(KEY_AMOLED_ENABLED, false))
     val amoledEnabled: StateFlow<Boolean> = _amoledEnabled.asStateFlow()
 
+    // Controls whether anime detail tabs dock below the app bar. Enabled by default.
+    private val _stickyTabsEnabled = MutableStateFlow(prefs.getBoolean(KEY_STICKY_TABS_ENABLED, true))
+    val stickyTabsEnabled: StateFlow<Boolean> = _stickyTabsEnabled.asStateFlow()
+
     // Display size, multiplied into the density the whole app composes with. Device-local.
     private val _displaySize = MutableStateFlow(
         runCatching { DisplaySize.valueOf(prefs.getString(KEY_DISPLAY_SIZE, null) ?: DisplaySize.DEFAULT.name) }
@@ -1014,6 +1018,11 @@ class AppSettings @Inject constructor(
         prefs.edit().putBoolean(KEY_AMOLED_ENABLED, enabled).apply()
     }
 
+    fun setStickyTabsEnabled(enabled: Boolean) {
+        _stickyTabsEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_STICKY_TABS_ENABLED, enabled).apply()
+    }
+
     fun setDisplaySize(size: DisplaySize) {
         _displaySize.value = size
         prefs.edit().putString(KEY_DISPLAY_SIZE, "${(size.scale * 100f).toInt()}").apply()
@@ -1769,6 +1778,7 @@ companion object {
         private const val PREFS_NAME = "anisync_settings"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_AMOLED_ENABLED = "amoled_enabled"
+        private const val KEY_STICKY_TABS_ENABLED = "sticky_tabs_enabled"
         private const val KEY_AVATAR_SHAPE = "avatar_shape"
         private const val KEY_DISPLAY_SIZE = "display_size"
         private const val KEY_HAPTIC_ENABLED = "haptic_enabled"
