@@ -486,15 +486,21 @@ internal fun CloudStreamWatchContent(
             var links = (first["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
             var done = first["done"] == true
             val started = System.currentTimeMillis()
+            // Wait for the provider's resolve job to finish before choosing a source.
+            // A matching server can appear in an early partial poll while other servers
+            // (or qualities from the same server) are still being collected.
             while (!done && System.currentTimeMillis() - started < 28_000L) {
                 delay(650)
                 val next = withContext(Dispatchers.IO) { CloudStreamRuntime.pollLinks(hit.provider, data) }
                 links = (next["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
                 done = next["done"] == true
-                if (links.any { sameServer(it, preferredServerName) }) break
             }
             val playable = links.filter { !it["url"]?.toString().isNullOrBlank() }
-            playable.firstOrNull { sameServer(it, preferredServerName) } ?: playable.firstOrNull()
+            val preferredResolution = streamResolution(selectedStream ?: emptyMap())
+            playable.firstOrNull {
+                sameServer(it, preferredServerName) &&
+                    (preferredResolution == null || streamResolution(it) == preferredResolution)
+            } ?: playable.firstOrNull { sameServer(it, preferredServerName) } ?: playable.firstOrNull()
         } catch (_: Throwable) {
             null
         }
@@ -619,15 +625,9 @@ internal fun CloudStreamWatchContent(
                         links = (next["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
                         subs = (next["subtitles"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
                         done = next["done"] == true
-                        if (links.isNotEmpty() &&
-                            (preferredServerName.isNullOrBlank() || links.any { sameServer(it, preferredServerName) })
-                        ) {
-                            streams = links; subtitles = subs
-                            selectedStream = preferredStream(links, preferredServerName, restoreServer) ?: links.first(); selected = hit
-                            CloudStreamWatchCache.streams[cacheKey] = links to subs
-                            success = true
-                            break
-                        }
+                        // Keep polling until the provider marks resolution complete. Do not
+                        // publish a partial server list just because the preferred server appeared.
+                    }
                     }
                     if (success) break
                     if (links.isNotEmpty()) {
