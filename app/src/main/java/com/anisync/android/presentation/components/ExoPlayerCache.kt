@@ -13,6 +13,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
+import androidx.media3.common.C
+import androidx.media3.common.Timeline
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -22,6 +24,7 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import okhttp3.OkHttpClient
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -137,11 +140,13 @@ internal fun buildVideoExoPlayer(
     mimeType: String? = null,
     useWsolaAudio: Boolean = false,
     audioRenderer: EpisodeAudioRenderer = if (useWsolaAudio) EpisodeAudioRenderer.RUBBER_BAND else EpisodeAudioRenderer.MEDIA3_SONIC,
+    preloadBufferPercent: Int? = null,
 ): ExoPlayer {
-    val loadControl = DefaultLoadControl.Builder()
+    val maxBufferMs = if (preloadBufferPercent != null) 24 * 60 * 60 * 1_000 else 2 * 60_000
+    val defaultLoadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
             10_000,       // Keep enough forward data without delaying recovery on slow connections.
-            2 * 60_000,   // Bound the target buffer so a long episode does not overfill memory.
+            maxBufferMs,  // Preload uses the episode-duration percentage gate below.
             1_000,        // Start promptly after the first playable data arrives.
             1_000         // Resume promptly after rebuffering.
         )
@@ -151,6 +156,11 @@ internal fun buildVideoExoPlayer(
         // prematurely constrained by a small sample-queue byte threshold.
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
+    val loadControl: LoadControl = if (preloadBufferPercent != null) {
+        EpisodePercentageLoadControl(defaultLoadControl, preloadBufferPercent)
+    } else {
+        defaultLoadControl
+    }
 
     // Keep every available audio path selectable for direct A/B testing in episode playback.
     val renderersFactory = when (audioRenderer) {
@@ -192,6 +202,31 @@ internal fun buildVideoExoPlayer(
             })
             prepare()
         }
+}
+
+/** Caps a preload player at a percentage of the media period's actual duration. */
+@OptIn(UnstableApi::class)
+private class EpisodePercentageLoadControl(
+    private val delegate: DefaultLoadControl,
+    percent: Int
+) : LoadControl by delegate {
+    private val bufferPercent = percent.coerceIn(1, 100)
+
+    override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
+        val period = parameters.timeline.getPeriod(
+            parameters.mediaPeriodId.periodUid,
+            Timeline.Period()
+        )
+        val durationUs = period.durationUs
+        val maxBufferUs = if (durationUs != C.TIME_UNSET && durationUs > 0L) {
+            durationUs * bufferPercent / 100L
+        } else {
+            // Keep the old conservative target until the source exposes its duration.
+            2 * 60 * 1_000_000L
+        }
+        return parameters.bufferedDurationUs < maxBufferUs &&
+            delegate.shouldContinueLoading(parameters)
+    }
 }
 
 /**
