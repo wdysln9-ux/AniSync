@@ -403,6 +403,7 @@ fun AniSyncNavHost(
                     onNavigateToCalendar = { navController.navigate(Calendar) },
                     onNavigateToNotes = { navController.navigate(Notes) },
                     onNavigateToLocalNotes = { navController.navigate(LocalNotes) },
+                    onNavigateToHistory = { navController.navigate(SettingsHistory) },
                     // An empty list is a dead end without this: same options the bottom bar uses,
                     // so the tab switch saves and restores state rather than stacking a screen.
                     onBrowseDiscover = {
