@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Tune
@@ -44,6 +45,7 @@ fun LibraryOverflowMenu(
     onOpenCalendar: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenLocalNotes: () -> Unit,
+    onOpenHistory: () -> Unit,
     onTogglePrivate: (Boolean) -> Unit,
     onManageLists: () -> Unit,
     onCardOptions: () -> Unit,
@@ -70,6 +72,11 @@ fun LibraryOverflowMenu(
             text = "Catatan lokal",
             leadingIcon = Icons.Default.NoteAdd,
             onClick = { onDismiss(); onOpenLocalNotes() }
+        )
+        item(
+            text = "History",
+            leadingIcon = Icons.Default.History,
+            onClick = { onDismiss(); onOpenHistory() }
         )
         gap()
         item(
