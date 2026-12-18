@@ -747,6 +747,7 @@ fun MediaDetailsScreen(
                                     sourceScreen = sourceScreen,
                                     onScrollFractionChanged = { overlappedFraction = it },
                                     onTabsStickyChanged = { areTabsSticky = it },
+                                    stickyTabsEnabled = stickyTabsEnabled,
                                     selectedTab = selectedTab,
                                     onTabSelected = { selectedTab = it },
                                     relatedMedia = relatedMedia,
