@@ -129,7 +129,7 @@ fun DiscoverResultPoster(
                 }
             }
             // Episode count sits at the lower-left corner, also without a filled background.
-            entry.totalEpisodes?.takeIf { it > 1 }?.let { episodeCount ->
+            entry.totalEpisodes?.takeIf { it > 0 }?.let { episodeCount ->
                 Text(
                     text = "Ep $episodeCount",
                     color = Color.White,
