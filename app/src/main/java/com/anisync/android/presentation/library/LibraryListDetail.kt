@@ -62,6 +62,7 @@ fun LibraryListDetail(
             onNavigateToCalendar = onNavigateToCalendar,
             onNavigateToNotes = onNavigateToNotes,
             onNavigateToLocalNotes = onNavigateToLocalNotes,
+            onNavigateToHistory = onNavigateToHistory,
             onBrowseDiscover = onBrowseDiscover,
             onOpenRecap = onOpenRecap,
             pendingEditEntry = pendingEditEntry,
