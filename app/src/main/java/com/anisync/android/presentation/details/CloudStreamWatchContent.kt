@@ -883,7 +883,7 @@ internal fun CloudStreamWatchContent(
                 val wasManualBackClose = manualBackDismissRequested
                 manualBackDismissRequested = false
                 scope.launch {
-                    delay(700L)
+                    delay(250L)
                     val rotationDismissal =
                         orientationChangeInProgress ||
                         android.os.SystemClock.elapsedRealtime() < rotationGuardUntilMs ||
