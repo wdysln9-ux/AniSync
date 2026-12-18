@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1261,19 +1262,14 @@ fun DetailsPageContent(
     val tabsScrollState = rememberScrollState()
 
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
-    // Read the active page's native sticky-header position only for the app-bar state.
-    // The tab strip itself is part of the LazyColumn, so its vertical position is not
-    // animated or chased by a separately measured overlay.
-    val tabsOffsetPx by remember(activeListState) {
-        derivedStateOf {
-            activeListState.layoutInfo.visibleItemsInfo
-                .firstOrNull { it.key == "tabs" }
-                ?.offset
-                ?: if (activeListState.firstVisibleItemIndex > 1) 0 else Int.MAX_VALUE
-        }
+    // The shared tab row uses the exact same header-collapse value as the clipped header.
+    // It therefore travels with the header and clamps at the app-bar edge without chasing
+    // a separately measured LazyColumn item or depending on which pager page is active.
+    val tabsContentOffset by remember {
+        derivedStateOf { (headerContentHeightPx - headerCollapseOffsetPx).coerceAtLeast(0f) }
     }
-    val tabsDocked by remember(activeListState) {
-        derivedStateOf { tabsOffsetPx <= 0 }
+    val tabsDocked by remember {
+        derivedStateOf { headerContentHeightPx > 0f && tabsContentOffset <= 0.5f }
     }
     LaunchedEffect(tabsDocked) {
         onTabsStickyChanged(tabsDocked)
@@ -1469,25 +1465,10 @@ fun DetailsPageContent(
                 }
             }
 
-            // Only the currently active pager page draws the tab strip. This keeps
-            // one visible row while letting LazyColumn handle its natural and sticky
-            // positions directly, with no translated overlay following scroll offsets.
-            if (page == pagerState.currentPage) {
-                stickyHeader(key = "tabs") {
-                    Surface(color = MaterialTheme.colorScheme.background) {
-                        DetailsTabsButtonGroup(
-                            tabs = availableTabs,
-                            selectedTab = effectiveTab,
-                            onTabSelected = selectPagerTab,
-                            scrollState = tabsScrollState,
-                            revealSelection = true
-                        )
-                    }
-                }
-            } else {
-                item(key = "tabs") {
-                    Spacer(modifier = Modifier.fillMaxWidth().height(64.dp))
-                }
+            // Reserve the same tab-row space in every page. The actual row is shared
+            // once above the pager, so page changes cannot replace it or reset its position.
+            item(key = "tabs") {
+                Spacer(modifier = Modifier.fillMaxWidth().height(64.dp))
             }
 
             when (pageTab) {
@@ -1958,6 +1939,26 @@ fun DetailsPageContent(
 }
         }
 
+        // One persistent tab row for the whole pager. Its vertical offset is driven by the
+        // same header-collapse state as the page prefix, and clamps below the top app bar.
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .offset(
+                    y = topBarHeight + with(LocalDensity.current) { tabsContentOffset.toDp() }
+                )
+                .zIndex(2f)
+        ) {
+            DetailsTabsButtonGroup(
+                tabs = availableTabs,
+                selectedTab = effectiveTab,
+                onTabSelected = selectPagerTab,
+                scrollState = tabsScrollState,
+                revealSelection = true
+            )
+        }
     }
 
     if (showCharSortSheet) {
