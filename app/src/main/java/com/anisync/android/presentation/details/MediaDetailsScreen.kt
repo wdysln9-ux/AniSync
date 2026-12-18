@@ -1484,7 +1484,7 @@ fun DetailsPageContent(
                         selectedTab = effectiveTab,
                         onTabSelected = selectPagerTab,
                         scrollState = tabsScrollState,
-                        revealSelection = false
+                        revealSelection = true
                     )
                 }
             }
