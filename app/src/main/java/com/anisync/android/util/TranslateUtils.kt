@@ -362,7 +362,7 @@ object TranslateUtils {
                     before.lastIndexOf('.'),
                     before.lastIndexOf('!'),
                     before.lastIndexOf('?'),
-                    before.lastIndexOf('\\n')
+                    before.lastIndexOf('\n')
                 )
                 val hasEarlierWordInSentence = before.substring(lastBoundary + 1).any { it.isLetter() }
                 if (hasEarlierWordInSentence) word.lowercase() else word
