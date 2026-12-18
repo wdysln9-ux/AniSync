@@ -231,7 +231,7 @@ object TranslateUtils {
     private fun naturalizeIndonesian(value: String): String {
         var result = value
 
-        // Normalize common literal/formal translations into conversational Indonesian.
+        // Normalize common machine translations into clear, neutral Indonesian.
         val phraseRules = listOf(
             Regex("\\b(?:saya|aku) tidak tahu\\b", RegexOption.IGNORE_CASE) to "aku nggak tahu",
             Regex("\\btidak mengerti\\b", RegexOption.IGNORE_CASE) to "nggak mengerti",
@@ -295,9 +295,6 @@ object TranslateUtils {
         // Prefer neutral Indonesian: "bagus banget" -> "sangat bagus".
         result = Regex("\\b([\\p{L}-]+)\\s+banget\\b", RegexOption.IGNORE_CASE).replace(result) { match ->
             val word = match.groupValues[1]
-            val startsSentence = match.range.first == 0 ||
-                result.substring(0, match.range.first).takeLastWhile { it.isWhitespace() }.isNotEmpty() &&
-                result.substring(0, match.range.first).trimEnd().lastOrNull() in listOf('.', '!', '?')
             val prefix = if (word.firstOrNull()?.isUpperCase() == true) "Sangat" else "sangat"
             "$prefix ${word.lowercase()}"
         }
