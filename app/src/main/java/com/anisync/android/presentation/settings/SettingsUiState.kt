@@ -21,6 +21,7 @@ import com.materialkolor.PaletteStyle
 sealed interface SettingsAction {
     data class SetThemeMode(val mode: ThemeMode) : SettingsAction
     data class SetAmoledEnabled(val enabled: Boolean) : SettingsAction
+    data class SetStickyTabsEnabled(val enabled: Boolean) : SettingsAction
     data class SetDisplaySize(val size: DisplaySize) : SettingsAction
     data class SetMotionStyle(val style: MotionStyle) : SettingsAction
     data class SetTitleLanguage(val language: TitleLanguage) : SettingsAction
@@ -145,6 +146,7 @@ data class SettingsUiState(
     // Look & Feel
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoledEnabled: Boolean = false,
+    val stickyTabsEnabled: Boolean = true,
     val displaySize: DisplaySize = DisplaySize.DEFAULT,
     val motionStyle: MotionStyle = MotionStyle.EXPRESSIVE,
     val titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
