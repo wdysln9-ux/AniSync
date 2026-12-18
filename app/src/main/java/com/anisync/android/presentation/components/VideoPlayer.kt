@@ -622,7 +622,8 @@ fun VideoPlayer(
             autoPlay = false,
             headers = preloadHeaders,
             useWsolaAudio = useWsolaAudio,
-            audioRenderer = selectedAudioRenderer
+            audioRenderer = selectedAudioRenderer,
+            preloadBufferPercent = 80
         )
         try {
             // prepare() starts reading the opening segment into the shared disk cache.
