@@ -397,8 +397,7 @@ internal fun CloudStreamWatchContent(
                     loadHit(savedHit, allowFallback = false)
                 }
             } else {
-                // The previously selected provider is no longer available (or no saved match):
-                // only then fall back to the normal automatic title resolution.
+                // The previously selected provider is no longer available (or no saved match):                // only then fall back to the normal automatic title resolution.
                 resolveTitle()
             }
         }
@@ -711,7 +710,9 @@ internal fun CloudStreamWatchContent(
         }
         if (anime != null && episodes.isNotEmpty()) {
             var newestFirst by rememberSaveable(mediaId) { mutableStateOf(false) }
-            var selectedEpisodeRange by rememberSaveable(mediaId) { mutableIntStateOf(-1) }
+            // Resolve the default only after the provider episode list is available.
+            // The sentinel also lets a user-selected range persist without being reset.
+            var selectedEpisodeRange by rememberSaveable(mediaId) { mutableIntStateOf(Int.MIN_VALUE) }
             val maxEpisodeNumber = remember(episodes) {
                 maxOf(
                     episodes.mapNotNull { episodeNumber(it)?.toInt() }.maxOrNull() ?: 0,
@@ -732,7 +733,12 @@ internal fun CloudStreamWatchContent(
                     }
                 }
             }
-            val activeEpisodeRange = episodeRanges.firstOrNull { it.first == selectedEpisodeRange }
+            val effectiveEpisodeRange = if (selectedEpisodeRange == Int.MIN_VALUE) {
+                if (maxEpisodeNumber >= 100) episodeRanges.firstOrNull()?.first ?: -1 else -1
+            } else {
+                selectedEpisodeRange
+            }
+            val activeEpisodeRange = episodeRanges.firstOrNull { it.first == effectiveEpisodeRange }
             val displayedEpisodes = remember(episodes, newestFirst, activeEpisodeRange) {
                 val numberedEpisodes = episodes.mapIndexed { index, item ->
                     item to (episodeNumber(item)?.toInt() ?: index + 1)
@@ -797,8 +803,7 @@ internal fun CloudStreamWatchContent(
                             }
                             if (watchProgress > 0f) Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))) { Box(Modifier.fillMaxWidth(watchProgress).height(2.dp).background(MaterialTheme.colorScheme.primary)) }
                         }
-                    }
-        }
+                    }        }
     }
 
     if (correction) AlertDialog(
