@@ -22,7 +22,7 @@ object TranslateUtils {
 
     private const val ENDPOINT = "https://translate.googleapis.com/translate_a/single"
     private const val CACHE_NAME = "inline_translation_cache"
-    private const val CACHE_PREFIX = "id_v4_"
+    private const val CACHE_PREFIX = "id_v5_"
     private const val MAX_CHUNK_LENGTH = 3500
 
     private val client = OkHttpClient.Builder()
@@ -43,7 +43,7 @@ object TranslateUtils {
         if (markup.isEmpty()) return null
 
         val cache = context.applicationContext.getSharedPreferences(CACHE_NAME, Context.MODE_PRIVATE)
-        val cacheKey = "id_markup_v2_" + sha256(markup)
+        val cacheKey = "id_markup_v3_" + sha256(markup)
         cache.getString(cacheKey, null)?.takeIf(String::isNotBlank)?.let { return it }
 
         val document = Jsoup.parseBodyFragment(markup)
@@ -240,12 +240,12 @@ object TranslateUtils {
             Regex("\\bapa yang sedang kamu lakukan\\b", RegexOption.IGNORE_CASE) to "kamu sedang apa",
             Regex("\\bapa yang kau lakukan\\b", RegexOption.IGNORE_CASE) to "apa yang kamu lakukan",
             Regex("\\bapakah kamu baik[- ]?baik saja\\b", RegexOption.IGNORE_CASE) to "kamu nggak apa-apa",
-            Regex("\\baku sangat senang bertemu denganmu\\b", RegexOption.IGNORE_CASE) to "aku senang banget bisa bertemu denganmu",
-            Regex("\\bsaya sangat senang bertemu dengan Anda\\b", RegexOption.IGNORE_CASE) to "aku senang banget bisa bertemu kamu",
+            Regex("\\baku sangat senang bertemu denganmu\\b", RegexOption.IGNORE_CASE) to "aku sangat senang bisa bertemu denganmu",
+            Regex("\\bsaya sangat senang bertemu dengan Anda\\b", RegexOption.IGNORE_CASE) to "aku sangat senang bisa bertemu kamu",
             Regex("\\bjangan meremehkan aku\\b", RegexOption.IGNORE_CASE) to "jangan anggap remeh aku",
             Regex("\\bitu tidak mungkin\\b", RegexOption.IGNORE_CASE) to "itu nggak mungkin",
             Regex("\\baku tidak akan memaafkanmu\\b", RegexOption.IGNORE_CASE) to "aku nggak akan memaafkanmu",
-            Regex("\\baku akan melindungimu\\b", RegexOption.IGNORE_CASE) to "aku bakal melindungimu",
+            Regex("\\baku akan melindungimu\\b", RegexOption.IGNORE_CASE) to "aku akan melindungimu",
             Regex("\\baku tidak bisa\\b", RegexOption.IGNORE_CASE) to "aku nggak bisa",
             Regex("\\baku tidak mau\\b", RegexOption.IGNORE_CASE) to "aku nggak mau",
             Regex("\\baku tidak ingin\\b", RegexOption.IGNORE_CASE) to "aku nggak ingin",
@@ -266,7 +266,7 @@ object TranslateUtils {
             Regex("\\bmeskipun demikian\\b", RegexOption.IGNORE_CASE) to "meski begitu",
             Regex("\\boleh sebab itu\\b", RegexOption.IGNORE_CASE) to "makanya",
             Regex("\\bdapat\\b", RegexOption.IGNORE_CASE) to "bisa",
-            Regex("\\btidak\\b", RegexOption.IGNORE_CASE) to "nggak",
+            Regex("\\btidak\\b", RegexOption.IGNORE_CASE) to "tidak",
             Regex("\\bengkau\\b", RegexOption.IGNORE_CASE) to "kamu",
             Regex("\\bkepadamu\\b", RegexOption.IGNORE_CASE) to "sama kamu",
             Regex("\\bdenganmu\\b", RegexOption.IGNORE_CASE) to "sama kamu",
@@ -286,16 +286,35 @@ object TranslateUtils {
             Regex("\\bengkau\\b", RegexOption.IGNORE_CASE) to "kamu",
             Regex("\\bapakah\\b", RegexOption.IGNORE_CASE) to "apa",
             Regex("\\bmeskipun\\b", RegexOption.IGNORE_CASE) to "meski",
-            Regex("\\btidak\\b", RegexOption.IGNORE_CASE) to "nggak"
+            Regex("\\btidak\\b", RegexOption.IGNORE_CASE) to "tidak"
         )
         simpleRules.forEach { (pattern, replacement) ->
             result = pattern.replace(result) { preserveInitialCase(it.value, replacement) }
         }
 
-        // In conversational Indonesian, "sangat bagus" is usually "bagus banget".
-        result = Regex("\\bsangat\\s+([\\p{L}-]+)", RegexOption.IGNORE_CASE).replace(result) { match ->
-            "${match.groupValues[1]} banget"
+        // Prefer neutral Indonesian: "bagus banget" -> "sangat bagus".
+        result = Regex("\\b([\\p{L}-]+)\\s+banget\\b", RegexOption.IGNORE_CASE).replace(result) { match ->
+            val word = match.groupValues[1]
+            val startsSentence = match.range.first == 0 ||
+                result.substring(0, match.range.first).takeLastWhile { it.isWhitespace() }.isNotEmpty() &&
+                result.substring(0, match.range.first).trimEnd().lastOrNull() in listOf('.', '!', '?')
+            val prefix = if (word.firstOrNull()?.isUpperCase() == true) "Sangat" else "sangat"
+            "$prefix ${word.lowercase()}"
         }
+
+        // Replace remaining informal forms, including standalone occurrences.
+        result = Regex("\\b(?:enggak|nggak)\\b", RegexOption.IGNORE_CASE).replace(result) {
+            preserveInitialCase(it.value, "tidak")
+        }
+        result = Regex("\\bbanget\\b", RegexOption.IGNORE_CASE).replace(result) {
+            preserveInitialCase(it.value, "sangat")
+        }
+        result = Regex("\\bbakal\\b", RegexOption.IGNORE_CASE).replace(result) {
+            preserveInitialCase(it.value, "akan")
+        }
+
+        // Correct common words that were incorrectly capitalized mid-sentence.
+        result = normalizeMidSentenceCapitalization(result)
 
         // Convert separated possessives into the requested -ku form:
         // "rumah aku/saya" -> "rumahku", "ayah saya" -> "ayahku".
@@ -322,6 +341,36 @@ object TranslateUtils {
         result = Regex("([,.!?])(?=\\S)").replace(result) { it.value + " " }
 
         return result
+    }
+
+
+    private fun normalizeMidSentenceCapitalization(value: String): String {
+        val commonWords = setOf(
+            "aku", "kamu", "saya", "anda", "dia", "mereka", "kita", "kami", "kalian",
+            "tidak", "enggak", "nggak", "sangat", "banget", "bakal", "akan",
+            "dan", "atau", "tapi", "namun", "karena", "jika", "kalau", "meski", "walau",
+            "apa", "apakah", "siapa", "yang", "ini", "itu", "dengan", "untuk", "dari",
+            "pada", "dalam", "adalah", "bisa", "mau", "ingin", "punya", "sudah", "belum",
+            "sedang", "lalu", "jadi", "makanya", "sama", "ke", "di", "saat", "ketika",
+            "sebelum", "sesudah", "hingga", "sampai", "oleh", "sebagai", "juga"
+        )
+        val wordPattern = Regex("\\b[\\p{L}]+\\b")
+        return wordPattern.replace(value) { match ->
+            val word = match.value
+            if (word.lowercase() !in commonWords || word.firstOrNull()?.isUpperCase() != true) {
+                word
+            } else {
+                val before = value.substring(0, match.range.first)
+                val lastBoundary = maxOf(
+                    before.lastIndexOf('.'),
+                    before.lastIndexOf('!'),
+                    before.lastIndexOf('?'),
+                    before.lastIndexOf('\\n')
+                )
+                val hasEarlierWordInSentence = before.substring(lastBoundary + 1).any { it.isLetter() }
+                if (hasEarlierWordInSentence) word.lowercase() else word
+            }
+        }
     }
 
     private fun preserveInitialCase(original: String, replacement: String): String {
