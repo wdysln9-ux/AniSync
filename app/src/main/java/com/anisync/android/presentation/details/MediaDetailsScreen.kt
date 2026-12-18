@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.stickyHeader
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -1261,21 +1262,13 @@ fun DetailsPageContent(
     val tabsScrollState = rememberScrollState()
 
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
-    // Restore the measured sticky-tab behavior used by the earlier working detail page.
-    val density = LocalDensity.current
-    val dockPx = with(density) { topBarHeight.roundToPx() }.toFloat()
-    var contentTopWindow by remember { mutableFloatStateOf(0f) }
-    var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    // The LazyColumn keeps only the tab row's measured space; the actual tab controls
-    // are rendered once in the pinned overlay to avoid a two-row visibility handoff.
-    var tabsRowHeightPx by remember(density) { mutableIntStateOf(with(density) { 64.dp.roundToPx() }) }
-    val tabsRowHeight = with(density) { tabsRowHeightPx.toDp() }
-    // Both tab rows stay composed; only their visibility and stacking order change.
-    // This keeps Compose from disposing/recreating the pinned row during the handoff.
-    val tabsDocked by remember(activeListState, inlineTabsTopWindow, contentTopWindow) {
+    // Use LazyColumn's native sticky-header positioning so the tab row follows the
+    // list's scroll directly instead of being repositioned from window measurements.
+    val tabsDocked by remember(activeListState) {
         derivedStateOf {
-            activeListState.firstVisibleItemIndex > 1 ||
-                inlineTabsTopWindow <= contentTopWindow + dockPx
+            activeListState.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.key == "tabs" }
+                ?.offset?.let { it <= 0 } ?: (activeListState.firstVisibleItemIndex > 1)
         }
     }
     LaunchedEffect(tabsDocked) {
@@ -1283,7 +1276,7 @@ fun DetailsPageContent(
     }
     // Keep every tab at the same vertical scroll position, matching the earlier detail-page behavior.
     // The current page prefix is one LazyColumn item, so the tabs row is item 1.
-    LaunchedEffect(activeListState, pageListStates, tabsDocked, dockPx) {
+    LaunchedEffect(activeListState, pageListStates, tabsDocked) {
         snapshotFlow {
             Triple(
                 tabsDocked,
@@ -1295,7 +1288,7 @@ fun DetailsPageContent(
                 .filter { it !== activeListState }
                 .forEach { state ->
                     if (collapsed) {
-                        state.scrollToItem(1, -dockPx.toInt())
+                        state.scrollToItem(1, 0)
                     } else {
                         state.scrollToItem(index, offset)
                     }
@@ -1369,9 +1362,7 @@ fun DetailsPageContent(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .onGloballyPositioned { contentTopWindow = it.boundsInWindow().top }
+        modifier = Modifier.fillMaxSize()
     ) {
     HorizontalPager(
             state = pagerState,
@@ -1481,18 +1472,21 @@ fun DetailsPageContent(
                 }
             }
 
-            // Preserve the original scroll geometry without composing a second visible tab row.
-            item(key = "tabs") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(tabsRowHeight)
-                        .onGloballyPositioned {
-                            if (page == pagerState.currentPage) {
-                                inlineTabsTopWindow = it.boundsInWindow().top
-                            }
-                        }
-                )
+            // The tab controls are a normal list item until they reach the viewport top,
+            // then LazyColumn pins this same composable as its native sticky header.
+            stickyHeader(key = "tabs") {
+                Surface(
+                    color = MaterialTheme.colorScheme.background,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    DetailsTabsButtonGroup(
+                        tabs = availableTabs,
+                        selectedTab = effectiveTab,
+                        onTabSelected = selectPagerTab,
+                        scrollState = tabsScrollState,
+                        revealSelection = false
+                    )
+                }
             }
 
             when (pageTab) {
@@ -1963,35 +1957,7 @@ fun DetailsPageContent(
 }
         }
 
-    // Render the single tab row at its inline position from the start, then keep
-    // moving that same row into the pinned position as the list scrolls. The LazyColumn
-    // placeholder preserves scroll geometry; it is never a second visible tab row.
-    val overlayY = if (tabsDocked) dockPx
-    else (inlineTabsTopWindow - contentTopWindow).coerceAtLeast(0f)
-    Surface(
-        color = MaterialTheme.colorScheme.background,
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .fillMaxWidth()
-            .onSizeChanged { measuredSize ->
-                if (measuredSize.height > 0 && tabsRowHeightPx != measuredSize.height) {
-                    tabsRowHeightPx = measuredSize.height
-                }
-            }
-            .zIndex(1f)
-            .graphicsLayer {
-                alpha = 1f
-                translationY = overlayY
-            }
-    ) {
-        DetailsTabsButtonGroup(
-            tabs = availableTabs,
-            selectedTab = effectiveTab,
-            onTabSelected = selectPagerTab,
-            scrollState = tabsScrollState,
-            revealSelection = false
-        )
-    }
+
     }
 
     if (showCharSortSheet) {
