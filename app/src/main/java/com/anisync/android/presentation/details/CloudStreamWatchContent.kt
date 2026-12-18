@@ -8,6 +8,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,6 +67,55 @@ private fun formatEpisodeReleaseDate(value: String?): String {
     }
 }
 
+@Composable
+private fun EpisodeSkeletonCard() {
+    val transition = rememberInfiniteTransition(label = "episode_skeleton")
+    val shimmerOffset by transition.animateFloat(
+        initialValue = -300f,
+        targetValue = 900f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "episode_skeleton_shimmer"
+    )
+    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+    val shimmer = Brush.linearGradient(
+        colors = listOf(
+            base,
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+            base
+        ),
+        start = Offset(shimmerOffset - 180f, 0f),
+        end = Offset(shimmerOffset, 100f)
+    )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                Modifier.size(112.dp, 66.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(shimmer)
+            )
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(Modifier.fillMaxWidth(0.34f).height(11.dp).clip(RoundedCornerShape(6.dp)).background(shimmer))
+                Box(Modifier.fillMaxWidth(0.78f).height(13.dp).clip(RoundedCornerShape(6.dp)).background(shimmer))
+                Box(Modifier.fillMaxWidth(0.92f).height(9.dp).clip(RoundedCornerShape(6.dp)).background(shimmer))
+                Box(Modifier.fillMaxWidth(0.42f).height(8.dp).clip(RoundedCornerShape(6.dp)).background(shimmer))
+            }
+        }
+    }
+}
+
 private data class ResolveHit(val provider: String, val item: Map<String, Any?>, val score: Int)
 private data class AniZipEpisode(val title: String?, val summary: String?, val image: String?, val releaseDate: String? = null)
 private object CloudStreamWatchCache { val anime = mutableMapOf<Int, Triple<ResolveHit, Map<String, Any?>, List<Map<String, Any?>>>>(); val streams = mutableMapOf<String, Pair<List<Map<String, Any?>>, List<Map<String, Any?>>>>() }
@@ -73,6 +129,7 @@ internal fun CloudStreamWatchContent(
     englishTitle: String?,
     synonyms: List<String>,
     malId: Int?,
+    episodeCount: Int? = null,
     trackedProgress: Int? = null,
     onEpisodeCountChange: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -647,6 +704,11 @@ internal fun CloudStreamWatchContent(
         // Do not insert artificial height between Auto Resolve and the episode list.
         // Short or empty results should keep this section compact instead of scrolling
         // the Auto Resolve header underneath the pinned tab strip.
+        if (resolving && episodes.isEmpty() && (episodeCount ?: 0) > 0) {
+            repeat((episodeCount ?: 0).coerceAtMost(100)) {
+                EpisodeSkeletonCard()
+            }
+        }
         if (anime != null && episodes.isNotEmpty()) {
             var newestFirst by rememberSaveable(mediaId) { mutableStateOf(false) }
             var selectedEpisodeRange by rememberSaveable(mediaId) { mutableIntStateOf(-1) }
