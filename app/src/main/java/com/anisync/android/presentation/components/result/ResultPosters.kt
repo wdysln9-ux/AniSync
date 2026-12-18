@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -128,19 +129,46 @@ fun DiscoverResultPoster(
                     )
                 }
             }
-            // Episode count sits at the lower-left corner, also without a filled background.
-            entry.totalEpisodes?.takeIf { it > 0 }?.let { episodeCount ->
-                Text(
-                    text = "Ep $episodeCount",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
+            // Episode count and AniList popularity share the lower-left metadata row.
+            if (entry.type == MediaType.ANIME &&
+                (entry.totalEpisodes?.let { it > 0 } == true || entry.popularity?.let { it > 0 } == true)
+            ) {
+                Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(8.dp)
                         .clip(RoundedCornerShape(6.dp))
                         .background(Color.Black.copy(alpha = 0.6f))
-                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                )
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    entry.totalEpisodes?.takeIf { it > 0 }?.let { episodeCount ->
+                        Text(
+                            text = "Ep $episodeCount",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    entry.popularity?.takeIf { it > 0 }?.let { popularity ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Visibility,
+                                contentDescription = "Popularitas",
+                                tint = Color.White,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = formatPopularity(popularity),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
             }
             // Keep the next-episode countdown in the upper-left corner, opposite the score.
             PosterStateChip(
@@ -299,6 +327,24 @@ private fun FavouritesValue(count: Int) {
         iconSize = 14.dp
     )
 }
+
+/** Compact AniList popularity, matching AnimeW's poster notation. */
+private fun formatPopularity(value: Int): String = when {
+    value >= 1_000_000 -> {
+        val amount = value / 1_000_000.0
+        "${amount.toStringOneDecimal()}jt"
+    }
+    value >= 1_000 -> {
+        val amount = value / 1_000.0
+        "${amount.toStringOneDecimal()}rb"
+    }
+    else -> value.toString()
+}
+
+private fun Double.toStringOneDecimal(): String =
+    String.format(java.util.Locale.US, "%.1f", this)
+        .removeSuffix(".0")
+        .replace('.', ',')
 
 /** A glyph before a bold value: the score with its star, favourites with their heart. */
 @Composable
