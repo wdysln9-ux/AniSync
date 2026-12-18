@@ -1477,21 +1477,10 @@ fun DetailsPageContent(
                 }
             }
 
-            // In sticky mode the shared row is drawn above the pager. Otherwise each page
-            // keeps its own row in normal list flow, so it scrolls away with the content.
+            // Reserve one shared tab-row slot in every page. The actual tab row is
+            // rendered once above the pager, so switching pages never creates a separate row.
             item(key = "tabs") {
-                if (stickyTabsEnabled) {
-                    Spacer(modifier = Modifier.fillMaxWidth().height(64.dp))
-                } else {
-                    DetailsTabsButtonGroup(
-                        tabs = availableTabs,
-                        selectedTab = effectiveTab,
-                        onTabSelected = selectPagerTab,
-                        scrollState = tabsScrollState,
-                        revealSelection = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                Spacer(modifier = Modifier.fillMaxWidth().height(64.dp))
             }
 
             when (pageTab) {
@@ -1962,21 +1951,23 @@ fun DetailsPageContent(
 }
         }
 
-        // One persistent tab row is overlaid only in sticky mode. In normal mode the row
-        // lives inside each page's LazyColumn and scrolls away like ordinary content.
-        if (stickyTabsEnabled) Surface(
+        // A single tab row is shared by all pager pages. With Sticky tab enabled it
+        // clamps to the app-bar edge; with it disabled it follows the header upward and
+        // scrolls completely out of view like normal content.
+        Surface(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .offset(
-                    // The page header starts at the top of this Box (behind the transparent
-                    // app bar), so don't add the app-bar height to its natural bottom position.
-                    // Clamp only the final position to the app-bar bottom once the header scrolls away.
-                    y = maxOf(
-                        topBarHeight,
+                    y = if (stickyTabsEnabled) {
+                        maxOf(
+                            topBarHeight,
+                            with(LocalDensity.current) { tabsContentOffset.toDp() }
+                        )
+                    } else {
                         with(LocalDensity.current) { tabsContentOffset.toDp() }
-                    )
+                    }
                 )
                 .zIndex(2f)
         ) {
