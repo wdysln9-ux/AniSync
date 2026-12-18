@@ -2542,8 +2542,8 @@ internal fun VideoControlsOverlay(
                         controlsVisible = false
                     },
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    color = Color.Black.copy(alpha = 0.78f),
+                    contentColor = Color.White
                 ) {
                     Text(
                         text = if (segment.label == "Opening") "Lewati Opening" else "Lewati Ending",
