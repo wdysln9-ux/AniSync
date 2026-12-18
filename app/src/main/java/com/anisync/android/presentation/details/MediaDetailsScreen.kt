@@ -143,6 +143,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.presentation.components.toAniListCoverColor
+import com.anisync.android.presentation.settings.SettingsViewModel
 import com.anisync.android.presentation.components.rememberAutoTranslatedText
 import com.anisync.android.presentation.forum.components.ForumThreadCard
 import com.anisync.android.presentation.components.ScoreStar
@@ -253,6 +254,9 @@ fun MediaDetailsScreen(
     animatedVisibilityScope: AnimatedVisibilityScope
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appearanceSettingsViewModel: SettingsViewModel = hiltViewModel()
+    val appearanceSettings by appearanceSettingsViewModel.uiState.collectAsStateWithLifecycle()
+    val stickyTabsEnabled = appearanceSettings.stickyTabsEnabled
     val malAnimeStats by viewModel.malAnimeStats.collectAsStateWithLifecycle()
     // Start MAL lookup as soon as the actual media identity is available, just like Themes.
     // Keying by ID/type avoids restarting or clearing the request for unrelated uiState updates
@@ -340,7 +344,9 @@ fun MediaDetailsScreen(
     // the previous pinnedScrollBehavior bookkeeping also reacted to pull-to-refresh drag
     // deltas, so any pull surfaced the opaque app bar over the PTR indicator while the
     // list was still at rest at the top. Real positions can't lie about overlap.
-    val isScrolled by remember { derivedStateOf { overlappedFraction > 0.01f || areTabsSticky } }
+    val isScrolled by remember {
+        derivedStateOf { stickyTabsEnabled && (overlappedFraction > 0.01f || areTabsSticky) }
+    }
 
     // While the banner is showing behind a transparent app bar (Loading/Success, unscrolled), the
     // status-bar icons must stay white over the dark scrim regardless of theme — like the Play
@@ -578,6 +584,7 @@ fun MediaDetailsScreen(
                                     sourceScreen = sourceScreen,
                                     onScrollFractionChanged = { overlappedFraction = it },
                                     onTabsStickyChanged = { areTabsSticky = it },
+                                     stickyTabsEnabled = stickyTabsEnabled,
                                     selectedTab = selectedTab,
                                     onTabSelected = { selectedTab = it },
                                     relatedMedia = relatedMedia,
@@ -1120,7 +1127,8 @@ fun DetailsPageContent(
     animatedVisibilityScope: AnimatedVisibilityScope,
     titleLanguage: TitleLanguage,
     /** Height of the page's top app bar, which is where the sticky tab strip docks. */
-    topBarHeight: Dp
+    topBarHeight: Dp,
+    stickyTabsEnabled: Boolean
 ) {
     var showTitlesSheet by remember(details.id) { mutableStateOf(false) }
 
@@ -1274,8 +1282,8 @@ fun DetailsPageContent(
             headerContentHeightPx > 0f && tabsContentOffset <= topBarHeightPx + 0.5f
         }
     }
-    LaunchedEffect(tabsDocked) {
-        onTabsStickyChanged(tabsDocked)
+    LaunchedEffect(tabsDocked, stickyTabsEnabled) {
+        onTabsStickyChanged(stickyTabsEnabled && tabsDocked)
     }
     // Keep page scroll positions aligned, but only after the active list becomes idle.
     // Calling scrollToItem on every pixel of an active drag competes with the user's
@@ -1468,10 +1476,21 @@ fun DetailsPageContent(
                 }
             }
 
-            // Reserve the same tab-row space in every page. The actual row is shared
-            // once above the pager, so page changes cannot replace it or reset its position.
+            // In sticky mode the shared row is drawn above the pager. Otherwise each page
+            // keeps its own row in normal list flow, so it scrolls away with the content.
             item(key = "tabs") {
-                Spacer(modifier = Modifier.fillMaxWidth().height(64.dp))
+                if (stickyTabsEnabled) {
+                    Spacer(modifier = Modifier.fillMaxWidth().height(64.dp))
+                } else {
+                    DetailsTabsButtonGroup(
+                        tabs = availableTabs,
+                        selectedTab = effectiveTab,
+                        onTabSelected = selectPagerTab,
+                        scrollState = tabsScrollState,
+                        revealSelection = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             when (pageTab) {
@@ -1942,9 +1961,9 @@ fun DetailsPageContent(
 }
         }
 
-        // One persistent tab row for the whole pager. Its vertical offset is driven by the
-        // same header-collapse state as the page prefix, and clamps below the top app bar.
-        Surface(
+        // One persistent tab row is overlaid only in sticky mode. In normal mode the row
+        // lives inside each page's LazyColumn and scrolls away like ordinary content.
+        if (stickyTabsEnabled) Surface(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier
                 .align(Alignment.TopCenter)
