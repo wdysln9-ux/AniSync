@@ -344,7 +344,7 @@ fun MediaDetailsScreen(
     // the previous pinnedScrollBehavior bookkeeping also reacted to pull-to-refresh drag
     // deltas, so any pull surfaced the opaque app bar over the PTR indicator while the
     // list was still at rest at the top. Real positions can't lie about overlap.
-    val isScrolled by remember {
+    val isScrolled by remember(stickyTabsEnabled) {
         derivedStateOf { stickyTabsEnabled && (overlappedFraction > 0.01f || areTabsSticky) }
     }
 
