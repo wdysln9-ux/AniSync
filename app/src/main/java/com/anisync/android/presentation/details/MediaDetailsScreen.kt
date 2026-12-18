@@ -1261,11 +1261,9 @@ fun DetailsPageContent(
     val tabsScrollState = rememberScrollState()
 
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
-    val density = LocalDensity.current
-    val dockPx = with(density) { topBarHeight.roundToPx() }.toFloat()
-    // Each pager page keeps only an invisible-height placeholder at the tab position.
-    // The actual controls are composed once above the pager, so swiping pages never
-    // swaps or duplicates the horizontal tab row.
+    // Read the active page's native sticky-header position only for the app-bar state.
+    // The tab strip itself is part of the LazyColumn, so its vertical position is not
+    // animated or chased by a separately measured overlay.
     val tabsOffsetPx by remember(activeListState) {
         derivedStateOf {
             activeListState.layoutInfo.visibleItemsInfo
@@ -1471,10 +1469,25 @@ fun DetailsPageContent(
                 }
             }
 
-            // Preserve the same tab position in every page; the single shared tab row
-            // is rendered above HorizontalPager, not separately in each page.
-            item(key = "tabs") {
-                Spacer(modifier = Modifier.fillMaxWidth().height(64.dp))
+            // Only the currently active pager page draws the tab strip. This keeps
+            // one visible row while letting LazyColumn handle its natural and sticky
+            // positions directly, with no translated overlay following scroll offsets.
+            if (page == pagerState.currentPage) {
+                stickyHeader(key = "tabs") {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        DetailsTabsButtonGroup(
+                            tabs = availableTabs,
+                            selectedTab = effectiveTab,
+                            onTabSelected = selectPagerTab,
+                            scrollState = tabsScrollState,
+                            revealSelection = true
+                        )
+                    }
+                }
+            } else {
+                item(key = "tabs") {
+                    Spacer(modifier = Modifier.fillMaxWidth().height(64.dp))
+                }
             }
 
             when (pageTab) {
@@ -1945,32 +1958,6 @@ fun DetailsPageContent(
 }
         }
 
-        // One shared tab strip follows the active page's list position and docks
-        // below the top app bar. Its Y comes directly from LazyList item layout info.
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .zIndex(1f)
-                .graphicsLayer {
-                    // Update the layer translation directly from scroll state, without
-                    // recomposing or re-laying out the shared tab row on every scroll tick.
-                    translationY = dockPx + if (tabsOffsetPx == Int.MAX_VALUE) {
-                        0f
-                    } else {
-                        tabsOffsetPx.coerceAtLeast(0).toFloat()
-                    }
-                }
-        ) {
-            DetailsTabsButtonGroup(
-                tabs = availableTabs,
-                selectedTab = effectiveTab,
-                onTabSelected = selectPagerTab,
-                scrollState = tabsScrollState,
-                revealSelection = true
-            )
-        }
     }
 
     if (showCharSortSheet) {
