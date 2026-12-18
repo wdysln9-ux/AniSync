@@ -1962,10 +1962,9 @@ fun DetailsPageContent(
 }
         }
 
-    // Keep the pinned row composed even while hidden. Recreating it at the sticky
-    // boundary can leave a frame where neither copy is drawn. A lower z-order while
-    // hidden also lets the pager receive touches; once active it moves above the pager.
-    val showPinnedTabs = tabsDocked || isSwipeTransitioning
+    // Render the single tab row at its inline position from the start, then keep
+    // moving that same row into the pinned position as the list scrolls. The LazyColumn
+    // placeholder preserves scroll geometry; it is never a second visible tab row.
     val overlayY = if (tabsDocked) dockPx
     else (inlineTabsTopWindow - contentTopWindow).coerceAtLeast(0f)
     Surface(
@@ -1978,9 +1977,9 @@ fun DetailsPageContent(
                     tabsRowHeightPx = measuredSize.height
                 }
             }
-            .zIndex(if (showPinnedTabs) 1f else -1f)
+            .zIndex(1f)
             .graphicsLayer {
-                alpha = if (showPinnedTabs) 1f else 0f
+                alpha = 1f
                 translationY = overlayY
             }
     ) {
