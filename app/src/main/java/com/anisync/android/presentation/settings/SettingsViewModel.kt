@@ -274,6 +274,7 @@ class SettingsViewModel @Inject constructor(
             appSettings.scoreOnComplete,
             appSettings.displaySize,
             appSettings.motionStyle,
+            appSettings.stickyTabsEnabled,
             ::DisplayChoices
         ),
     ) { core, fontPlayground, amoled, appLock, choices ->
@@ -284,7 +285,8 @@ class SettingsViewModel @Inject constructor(
             mediaArtworkTheming = choices.mediaArtworkTheming,
             scoreOnComplete = choices.scoreOnComplete,
             displaySize = choices.displaySize,
-            motionStyle = choices.motionStyle
+            motionStyle = choices.motionStyle,
+            stickyTabsEnabled = choices.stickyTabsEnabled
         )
     }.stateIn(
         scope = viewModelScope,
@@ -296,6 +298,7 @@ class SettingsViewModel @Inject constructor(
             amoledEnabled = appSettings.amoledEnabled.value,
             displaySize = appSettings.displaySize.value,
             motionStyle = appSettings.motionStyle.value,
+            stickyTabsEnabled = appSettings.stickyTabsEnabled.value,
             navBarStyle = appSettings.navBarStyle.value,
             navBarShowLabels = appSettings.navBarShowLabels.value,
             navBarCornerRadius = appSettings.navBarCornerRadius.value,
@@ -313,6 +316,7 @@ class SettingsViewModel @Inject constructor(
         when (action) {
             is SettingsAction.SetThemeMode -> appSettings.setThemeMode(action.mode)
             is SettingsAction.SetAmoledEnabled -> appSettings.setAmoledEnabled(action.enabled)
+            is SettingsAction.SetStickyTabsEnabled -> appSettings.setStickyTabsEnabled(action.enabled)
             is SettingsAction.SetDisplaySize -> appSettings.setDisplaySize(action.size)
             is SettingsAction.SetMotionStyle -> appSettings.setMotionStyle(action.style)
             is SettingsAction.SetTitleLanguage -> appSettings.setTitleLanguage(action.language)
@@ -644,4 +648,5 @@ private data class DisplayChoices(
     val scoreOnComplete: Boolean,
     val displaySize: DisplaySize,
     val motionStyle: MotionStyle,
+    val stickyTabsEnabled: Boolean,
 )
