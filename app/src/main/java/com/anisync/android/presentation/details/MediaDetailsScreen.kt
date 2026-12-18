@@ -1268,8 +1268,11 @@ fun DetailsPageContent(
     val tabsContentOffset by remember {
         derivedStateOf { (headerContentHeightPx - headerCollapseOffsetPx).coerceAtLeast(0f) }
     }
-    val tabsDocked by remember {
-        derivedStateOf { headerContentHeightPx > 0f && tabsContentOffset <= 0.5f }
+    val topBarHeightPx = with(LocalDensity.current) { topBarHeight.toPx() }
+    val tabsDocked by remember(topBarHeightPx) {
+        derivedStateOf {
+            headerContentHeightPx > 0f && tabsContentOffset <= topBarHeightPx + 0.5f
+        }
     }
     LaunchedEffect(tabsDocked) {
         onTabsStickyChanged(tabsDocked)
