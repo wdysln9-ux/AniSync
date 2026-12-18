@@ -217,9 +217,9 @@ internal fun CloudStreamWatchContent(
         if (lastSheetOrientation != configuration.orientation) {
             lastSheetOrientation = configuration.orientation
             orientationChangeInProgress = true
-            rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 2_500L
+            rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 250L
             if (sheet) episodeSheetState.expand()
-            delay(2_500L)
+            delay(250L)
             orientationChangeInProgress = false
         }
     }
@@ -545,7 +545,7 @@ internal fun CloudStreamWatchContent(
         // System Back remains an explicit, immediate close action.
         manualSheetDismissRequested = false
         manualBackDismissRequested = false
-        rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 300L
+        rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 250L
         sheet = true
         error = null
 
