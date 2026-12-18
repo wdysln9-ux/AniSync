@@ -142,7 +142,9 @@ internal fun buildVideoExoPlayer(
     audioRenderer: EpisodeAudioRenderer = if (useWsolaAudio) EpisodeAudioRenderer.RUBBER_BAND else EpisodeAudioRenderer.MEDIA3_SONIC,
     preloadBufferPercent: Int? = null,
 ): ExoPlayer {
-    val maxBufferMs = if (preloadBufferPercent != null) 24 * 60 * 60 * 1_000 else 2 * 60_000
+    // Media3 accepts an Int millisecond limit. Use its largest value for preload players;
+    // the percentage load-control below supplies the actual cap whenever duration is known.
+    val maxBufferMs = if (preloadBufferPercent != null) Int.MAX_VALUE else 2 * 60_000
     val defaultLoadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
             10_000,       // Keep enough forward data without delaying recovery on slow connections.
@@ -221,8 +223,8 @@ private class EpisodePercentageLoadControl(
         val maxBufferUs = if (durationUs != C.TIME_UNSET && durationUs > 0L) {
             durationUs * bufferPercent / 100L
         } else {
-            // Keep the old conservative target until the source exposes its duration.
-            2 * 60 * 1_000_000L
+            // If duration is unavailable, do not impose a time-based percentage cap.
+            Long.MAX_VALUE
         }
         return parameters.bufferedDurationUs < maxBufferUs &&
             delegate.shouldContinueLoading(parameters)
