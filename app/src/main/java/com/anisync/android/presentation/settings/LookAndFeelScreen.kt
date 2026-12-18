@@ -225,6 +225,15 @@ fun LookAndFeelScreen(
     }
 
     val choices: @Composable ColumnScope.() -> Unit = {
+        SettingsGroup {
+            SwitchSettingsItem(
+                title = "Sticky tab",
+                subtitle = "Buat tab halaman anime tetap menempel saat digulir.",
+                checked = uiState.stickyTabsEnabled,
+                onCheckedChange = { viewModel.onAction(SettingsAction.SetStickyTabsEnabled(it)) }
+            )
+        }
+
         SettingsSectionLabel(stringResource(R.string.settings_section_display_size))
         SettingsGroup {
             SettingsBlock(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp)) {
