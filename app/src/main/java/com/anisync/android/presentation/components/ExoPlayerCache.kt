@@ -215,11 +215,14 @@ private class EpisodePercentageLoadControl(
     private val bufferPercent = percent.coerceIn(1, 100)
 
     override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
-        val period = parameters.timeline.getPeriod(
-            parameters.mediaPeriodId.periodUid,
-            Timeline.Period()
+        val periodIndex = parameters.timeline.getIndexOfPeriod(
+            parameters.mediaPeriodId.periodUid
         )
-        val durationUs = period.durationUs
+        val durationUs = if (periodIndex != C.INDEX_UNSET) {
+            parameters.timeline.getPeriod(periodIndex, Timeline.Period()).durationUs
+        } else {
+            C.TIME_UNSET
+        }
         val maxBufferUs = if (durationUs != C.TIME_UNSET && durationUs > 0L) {
             durationUs * bufferPercent / 100L
         } else {
