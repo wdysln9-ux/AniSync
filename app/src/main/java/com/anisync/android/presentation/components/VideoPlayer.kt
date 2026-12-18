@@ -28,6 +28,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -2534,13 +2535,18 @@ internal fun VideoControlsOverlay(
             val segment = activeSkipSegment
             if (segment != null) {
                 Surface(
-                    onClick = {
-                        onSeek((segment.endMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f))
-                        onSeekFinished()
-                        skipNoticeText = "${segment.label} dilewati"
-            skipNotice = skipNoticeText
-                        controlsVisible = false
-                    },
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            onSeek((segment.endMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f))
+                            onSeekFinished()
+                            skipNoticeText = "${segment.label} dilewati"
+                            skipNotice = skipNoticeText
+                            controlsVisible = false
+                        },
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.78f),
                     contentColor = Color.White
