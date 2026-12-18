@@ -1274,36 +1274,24 @@ fun DetailsPageContent(
                 ?: if (activeListState.firstVisibleItemIndex > 1) 0 else Int.MAX_VALUE
         }
     }
-    val tabsDocked = tabsOffsetPx != Int.MAX_VALUE && tabsOffsetPx <= dockPx
-    // LazyColumn fills the screen, so item.offset is already measured from the screen's
-    // top edge. Clamp it to the app-bar bottom instead of adding dockPx a second time.
-    val tabsOverlayY = if (tabsOffsetPx == Int.MAX_VALUE) {
-        dockPx
-    } else {
-        maxOf(dockPx, tabsOffsetPx.toFloat())
+    val tabsDocked by remember(activeListState) {
+        derivedStateOf { tabsOffsetPx <= 0 }
     }
     LaunchedEffect(tabsDocked) {
         onTabsStickyChanged(tabsDocked)
     }
-    // Keep every tab at the same vertical scroll position, matching the earlier detail-page behavior.
-    // The current page prefix is one LazyColumn item, so the tabs row is item 1.
-    LaunchedEffect(activeListState, pageListStates, tabsDocked) {
-        snapshotFlow {
-            Triple(
-                tabsDocked,
-                activeListState.firstVisibleItemIndex,
-                activeListState.firstVisibleItemScrollOffset
-            )
-        }.collect { (collapsed, index, offset) ->
-            pageListStates.values
-                .filter { it !== activeListState }
-                .forEach { state ->
-                    if (collapsed) {
-                        state.scrollToItem(1, 0)
-                    } else {
-                        state.scrollToItem(index, offset)
-                    }
-                }
+    // Keep page scroll positions aligned, but only after the active list becomes idle.
+    // Calling scrollToItem on every pixel of an active drag competes with the user's
+    // gesture and makes the shared tab strip appear to lag behind the content.
+    LaunchedEffect(activeListState, pageListStates) {
+        snapshotFlow { activeListState.isScrollInProgress }.collect { scrolling ->
+            if (!scrolling) {
+                val index = activeListState.firstVisibleItemIndex
+                val offset = activeListState.firstVisibleItemScrollOffset
+                pageListStates.values
+                    .filter { it !== activeListState }
+                    .forEach { state -> state.scrollToItem(index, offset) }
+            }
         }
     }
     val pagerScope = rememberCoroutineScope()
@@ -1966,7 +1954,13 @@ fun DetailsPageContent(
                 .fillMaxWidth()
                 .zIndex(1f)
                 .graphicsLayer {
-                    translationY = tabsOverlayY
+                    // Update the layer translation directly from scroll state, without
+                    // recomposing or re-laying out the shared tab row on every scroll tick.
+                    translationY = dockPx + if (tabsOffsetPx == Int.MAX_VALUE) {
+                        0f
+                    } else {
+                        tabsOffsetPx.coerceAtLeast(0).toFloat()
+                    }
                 }
         ) {
             DetailsTabsButtonGroup(
