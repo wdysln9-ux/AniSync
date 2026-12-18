@@ -628,7 +628,6 @@ internal fun CloudStreamWatchContent(
                         // Keep polling until the provider marks resolution complete. Do not
                         // publish a partial server list just because the preferred server appeared.
                     }
-                    }
                     if (success) break
                     if (links.isNotEmpty()) {
                         streams = links; subtitles = subs
