@@ -1947,7 +1947,13 @@ fun DetailsPageContent(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .offset(
-                    y = topBarHeight + with(LocalDensity.current) { tabsContentOffset.toDp() }
+                    // The page header starts at the top of this Box (behind the transparent
+                    // app bar), so don't add the app-bar height to its natural bottom position.
+                    // Clamp only the final position to the app-bar bottom once the header scrolls away.
+                    y = maxOf(
+                        topBarHeight,
+                        with(LocalDensity.current) { tabsContentOffset.toDp() }
+                    )
                 )
                 .zIndex(2f)
         ) {
