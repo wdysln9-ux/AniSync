@@ -1947,6 +1947,7 @@ fun DetailsPageContent(
                             englishTitle = details.titleEnglish,
                             synonyms = details.synonyms,
                             malId = details.idMal,
+                            episodeCount = details.episodes,
                             trackedProgress = details.listProgress.takeIf { details.listEntryId != null },
                             onEpisodeCountChange = { watchEpisodeCount.intValue = it },
                             modifier = Modifier
