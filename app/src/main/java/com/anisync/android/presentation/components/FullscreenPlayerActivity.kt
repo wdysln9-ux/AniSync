@@ -212,6 +212,7 @@ internal object FullscreenVideoBridge {
     val subtitleTracks = mutableStateOf<List<Map<String, Any?>>>(emptyList())
     val selectedSubtitleLanguage = mutableStateOf<String?>(null)
     val translatedSubtitleAvailable = mutableStateOf(false)
+    val naturalizedSubtitleAvailable = mutableStateOf(false)
     val subtitleTranslationProgress = mutableFloatStateOf(-1f)
     var translateSubtitle: ((String) -> Unit)? = null
     val subtitleSize = mutableFloatStateOf(5.5f)
