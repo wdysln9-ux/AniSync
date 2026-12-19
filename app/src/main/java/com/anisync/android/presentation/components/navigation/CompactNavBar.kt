@@ -186,17 +186,19 @@ fun RowScope.CompactNavBarItem(
     ) {
         // Pill indicator (animates from transparent to filled). Wraps the icon so
         // it grows with the icon's natural size.
-        // M3 spec: active indicator pill is 32dp tall, 56dp wide (24dp icon +
-        // 16dp horizontal padding each side).
+        // Keep a 32dp-wide icon slot inside the indicator. BadgedBox draws its
+        // numeric badge beyond the 24dp icon bounds; giving it the full slot
+        // prevents the badge text from being measured against a too-small box
+        // and keeps the count clear of the indicator's edge.
         Box(
             modifier = Modifier
                 .background(indicatorColor, IndicatorShape)
                 .height(32.dp)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             CompositionLocalProvider(LocalContentColor provides iconTint) {
-                Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
                     if (badge != null) badge() else icon()
                 }
             }
