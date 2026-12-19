@@ -1883,7 +1883,6 @@ fun DetailsPageContent(
                                 modifier = Modifier
                                     .padding(horizontal = dimensionResource(R.dimen.spacing_large))
                                     .padding(bottom = dimensionResource(R.dimen.spacing_normal))
-                                    .animateItem()
                             )
                         }
                     }
@@ -1921,7 +1920,6 @@ fun DetailsPageContent(
                                 modifier = Modifier
                                     .padding(horizontal = dimensionResource(R.dimen.spacing_large))
                                     .padding(bottom = dimensionResource(R.dimen.spacing_normal))
-                                    .animateItem()
                             )
                         }
                     }
