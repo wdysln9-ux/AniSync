@@ -144,7 +144,11 @@ fun DiscoverResultPoster(
                         Text(
                             text = "Ep $episodeCount",
                             color = Color.White,
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.Black.copy(alpha = 0.6f))
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
                         )
                     }
                     entry.popularity?.takeIf { it > 0 }?.let { popularity ->
