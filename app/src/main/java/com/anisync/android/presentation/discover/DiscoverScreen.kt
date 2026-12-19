@@ -817,7 +817,7 @@ private fun LazyListScope.discoverSection(
         DiscoverSection.RELEASING_NOW -> item(key = "releasing_rail", contentType = "media_rail") {
             MediaMarkerRail(
                 items = feeds.releasing.items,
-                cardWidth = 132.dp,
+                cardWidth = 112.dp,
                 transitionPrefix = TransitionKeys.DISCOVER_RELEASING,
                 titleLanguage = titleLanguage,
                 onItemClick = { onMediaClick(it, TransitionKeys.DISCOVER_RELEASING) },
@@ -852,7 +852,7 @@ private fun LazyListScope.discoverSection(
             val seasonLabels = seasonLabels()
             MediaMarkerRail(
                 items = feeds.notYetReleased.items,
-                cardWidth = 148.dp,
+                cardWidth = 112.dp,
                 transitionPrefix = TransitionKeys.DISCOVER_UPCOMING,
                 titleLanguage = titleLanguage,
                 onItemClick = { onMediaClick(it, TransitionKeys.DISCOVER_UPCOMING) },
@@ -868,7 +868,7 @@ private fun LazyListScope.discoverSection(
         DiscoverSection.NEWLY_ADDED -> item(key = "newly_added_rail", contentType = "media_rail") {
             MediaMarkerRail(
                 items = feeds.newlyAdded.items,
-                cardWidth = 148.dp,
+                cardWidth = 112.dp,
                 transitionPrefix = TransitionKeys.DISCOVER_NEWLY_ADDED,
                 titleLanguage = titleLanguage,
                 onItemClick = { onMediaClick(it, TransitionKeys.DISCOVER_NEWLY_ADDED) },
