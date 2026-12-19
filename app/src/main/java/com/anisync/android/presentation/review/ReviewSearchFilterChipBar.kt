@@ -26,7 +26,7 @@ import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.util.getTitle
 
 /** Identifies which review filter sheet the user opened from the chip bar. */
-enum class ReviewFilterId { SORT, MEDIA, AUTHOR }
+enum class ReviewFilterId { SORT, GENRE, MEDIA, AUTHOR }
 
 /**
  * Horizontal chip bar for filtering the expanded recent-reviews list. Mirrors the
@@ -40,6 +40,7 @@ fun ReviewSearchFilterChipBar(
     sort: ReviewSortOption,
     media: LibraryEntry?,
     author: SearchResult.UserResult?,
+    genres: Set<String>,
     onTypeSelect: (ReviewMediaFilter) -> Unit,
     onChipTap: (ReviewFilterId) -> Unit,
     modifier: Modifier = Modifier
@@ -60,6 +61,11 @@ fun ReviewSearchFilterChipBar(
             label = "Sort · ${sort.shortLabel()}",
             active = sort != ReviewSortOption.Default,
             onClick = { onChipTap(ReviewFilterId.SORT) }
+        )
+        SheetChip(
+            label = if (genres.isEmpty()) "Genre" else "Genre · ${genres.size}",
+            active = genres.isNotEmpty(),
+            onClick = { onChipTap(ReviewFilterId.GENRE) }
         )
         SheetChip(
             label = media?.getTitle(LocalTitleLanguage.current)?.let { "Media · $it" } ?: "Media",
@@ -122,4 +128,5 @@ internal fun ReviewSortOption.shortLabel(): String = when (this) {
     ReviewSortOption.LOWEST_SCORE -> "Lowest score"
     ReviewSortOption.MOST_LIKED -> "Most liked"
     ReviewSortOption.RECENTLY_UPDATED -> "Recently updated"
+    ReviewSortOption.RANDOM -> "Random"
 }
