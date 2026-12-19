@@ -157,6 +157,7 @@ fun MediaMarkerRail(
                 transitionPrefix = transitionPrefix,
                 titleLanguage = titleLanguage,
                 marker = marker(item),
+                squareBottomCorners = true,
                 onClick = remember(item.mediaId) { { onItemClick(item.mediaId) } },
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
@@ -222,6 +223,7 @@ fun TrendingRankRail(
                 titleLanguage = titleLanguage,
                 marker = null,
                 rank = startRank + index,
+                squareBottomCorners = true,
                 onClick = remember(item.mediaId) { { onItemClick(item.mediaId) } },
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
@@ -246,11 +248,12 @@ private fun MarkerCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     rank: Int? = null,
+    squareBottomCorners: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val shape = ExpressiveShapes.mediaCover
-    val cardShape = if (rank != null) {
+    val cardShape = if (rank != null || squareBottomCorners) {
         shape.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
     } else {
         shape
@@ -294,7 +297,7 @@ private fun MarkerCard(
             modifier = coverModifier
                 .fillMaxWidth()
                 .aspectRatio(PosterAspect)
-                .clip(shape)
+                .clip(cardShape)
                 .background(item.coverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
             AsyncImage(
