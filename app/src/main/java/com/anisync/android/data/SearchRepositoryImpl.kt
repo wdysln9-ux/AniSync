@@ -70,7 +70,6 @@ class SearchRepositoryImpl @Inject constructor(
 
     /** A re-triggered identical search joins the request in flight instead of issuing a second. */
     private val inflight = InflightTracker()
-    private val randomPageSelections = ConcurrentHashMap<String, MutableSet<Int>>()
     private data class RandomMediaCache(
         val anime: List<LibraryEntry>,
         val manga: List<LibraryEntry>,
@@ -79,17 +78,6 @@ class SearchRepositoryImpl @Inject constructor(
     )
     private val randomMediaResults = ConcurrentHashMap<String, RandomMediaCache>()
     private val randomQuickSearchResults = ConcurrentHashMap<String, Pair<List<LibraryEntry>, Int>>()
-
-    /** Pick a page from the full filtered AniList result set, without shuffling only the loaded page. */
-    private fun randomPage(key: String, totalPages: Int, logicalPage: Int): Int =
-        synchronized(randomPageSelections) {
-            val used = randomPageSelections.getOrPut(key) { mutableSetOf() }
-            if (logicalPage == 1) used.clear()
-            if (used.size >= totalPages) used.clear()
-            val selected = (1..totalPages).filterNot { it in used }.random()
-            used.add(selected)
-            selected
-        }
 
     private suspend fun <T> dedupe(key: String, block: suspend () -> T): T =
         inflight.deduplicate(key, block = block)
@@ -142,6 +130,7 @@ class SearchRepositoryImpl @Inject constructor(
             val totalItems = firstData?.pageInfo?.total ?: 0
             val totalPages = ((totalItems + perPage - 1) / perPage).coerceAtLeast(1)
             val randomKey = "media:$query:${type.name}:${filters.hashCode()}:$perPage"
+            if (randomSort && page == 1) randomQuickSearchResults.clear()
             val randomEntries = if (randomSort) {
                 if (page == 1 || randomQuickSearchResults[randomKey] == null) {
                     val allEntries = mutableListOf<LibraryEntry>()
@@ -325,6 +314,7 @@ class SearchRepositoryImpl @Inject constructor(
                 val mangaPages = if (wantManga) ((mangaTotal + perPage - 1) / perPage).coerceAtLeast(1) else 1
                 val totalPages = maxOf(animePages, mangaPages)
                 val randomKey = "all:$query:${filters.hashCode()}:$perPage:$wantAnime:$wantManga:$wantEntities:$wantStudios"
+                if (randomSort && page == 1) randomMediaResults.clear()
                 val randomCache = if (randomSort) {
                     if (page == 1 || randomMediaResults[randomKey] == null) {
                         val allAnime = mutableListOf<LibraryEntry>()
