@@ -472,7 +472,8 @@ private fun FactsText(text: String) {
 
 /** Compact AniList popularity, matching the poster badge. */
 private fun formatPopularity(value: Int): String = when {
-    value >= 1_000_000 -> compactPopularity(value / 1_000_000.0, "jt")
+    value >= 1_000_000 -> "${value / 1_000_000}jt"
+    value >= 10_000 -> "${value / 1_000}rb"
     value >= 1_000 -> compactPopularity(value / 1_000.0, "rb")
     else -> value.toString()
 }
