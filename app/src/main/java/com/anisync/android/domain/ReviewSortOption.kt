@@ -15,8 +15,7 @@ enum class ReviewSortOption(val apiValue: ReviewSort) {
     HIGHEST_SCORE(ReviewSort.SCORE_DESC),
     LOWEST_SCORE(ReviewSort.SCORE),
     MOST_LIKED(ReviewSort.RATING_DESC),
-    RECENTLY_UPDATED(ReviewSort.UPDATED_AT_DESC),
-    RANDOM(ReviewSort.ID_DESC);
+    RECENTLY_UPDATED(ReviewSort.UPDATED_AT_DESC);
 
     companion object {
         val Default = NEWEST
