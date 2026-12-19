@@ -1552,6 +1552,19 @@ class AppSettings @Inject constructor(
         prefs.edit().putFloat(KEY_PANE_EDITOR_FRACTION, coerced).apply()
     }
 
+    /** The calendar's last selected scope; null means this version has not saved a choice yet. */
+    fun getCalendarFollowingOnlyPreference(): Boolean? =
+        if (prefs.contains(KEY_CALENDAR_FOLLOWING_ONLY)) {
+            prefs.getBoolean(KEY_CALENDAR_FOLLOWING_ONLY, false)
+        } else {
+            null
+        }
+
+    /** Share the calendar scope choice between the Calendar screen and Discover's airing rail. */
+    fun setCalendarFollowingOnlyPreference(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CALENDAR_FOLLOWING_ONLY, enabled).apply()
+    }
+
     /** Persist the two-pane calendar split as the month-grid pane's width fraction (coerced to 0..1). */
     fun setPaneCalendarFraction(fraction: Float) {
         val coerced = fraction.coerceIn(0f, 1f)
@@ -1879,6 +1892,7 @@ companion object {
         private const val KEY_PANE_EDITOR_FRACTION = "pane_editor_fraction"
         const val DEFAULT_PANE_EDITOR_FRACTION = 0.667f
         private const val KEY_PANE_CALENDAR_FRACTION = "pane_calendar_fraction"
+        private const val KEY_CALENDAR_FOLLOWING_ONLY = "calendar_following_only"
         const val DEFAULT_PANE_CALENDAR_FRACTION = 0.42f
         private const val KEY_PANE_PROFILE_FRACTION = "pane_profile_fraction"
         const val DEFAULT_PANE_PROFILE_FRACTION = 0.32f
