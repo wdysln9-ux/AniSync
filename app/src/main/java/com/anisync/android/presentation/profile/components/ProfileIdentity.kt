@@ -963,7 +963,14 @@ private fun NotificationsIcon(unreadNotificationCount: Int) {
     if (unreadNotificationCount > 0) {
         BadgedBox(
             badge = {
-                Badge { Text(formatBadgeCount(unreadNotificationCount)) }
+                Badge {
+                    Text(
+                        text = formatBadgeCount(unreadNotificationCount),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    )
+                }
             }
         ) {
             Icon(
