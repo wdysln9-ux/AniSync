@@ -14,6 +14,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -76,6 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -885,8 +887,19 @@ private fun ProfileNavBarIconWithBadge(
                 Badge(modifier = badgeModifier)
             } else {
                 // Large badge — numeric label, capped at 999+ per M3.
-                Badge(modifier = badgeModifier) {
-                    Text(text = if (unreadCount > 999) "999+" else unreadCount.toString())
+                Badge(
+                    modifier = badgeModifier,
+                    contentPadding = PaddingValues(horizontal = 5.dp)
+                ) {
+                    Text(
+                        text = if (unreadCount > 999) "999+" else unreadCount.toString(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
