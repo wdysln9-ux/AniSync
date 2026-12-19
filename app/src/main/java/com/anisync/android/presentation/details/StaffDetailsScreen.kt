@@ -580,6 +580,8 @@ private fun StaffDetailsContent(
                             meta = creditMeta(credit),
                             coverUrl = credit.coverUrl,
                             cover = credit.cover,
+                            episodes = credit.episodes.takeIf { credit.type?.name == "ANIME" },
+                            popularity = credit.popularity.takeIf { credit.type?.name == "ANIME" },
                             onClick = { onMediaClick(credit.mediaId) },
                             modifier = Modifier.weight(1f)
                         )
