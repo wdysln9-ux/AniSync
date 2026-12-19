@@ -164,8 +164,11 @@ internal fun CloudStreamWatchContent(
     fun savedPlaybackQuality(item: Map<String, Any?>): Int? = playbackStatePrefs.getInt("${playbackKey(item)}_quality", 0).takeIf { it > 0 }
     val providerPriorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
     val aliases = remember(mediaTitle, romajiTitle, englishTitle, synonyms) {
-        (listOfNotNull(romajiTitle, englishTitle, mediaTitle) + synonyms)
-            .map(String::trim).filter(String::isNotBlank).distinctBy(::normalizeTitle).take(8)
+        val primaryTitles = listOfNotNull(romajiTitle, englishTitle, mediaTitle)
+            .map(String::trim).filter(String::isNotBlank)
+        val alternateTitles = primaryTitles.flatMap(::seasonTitleQueries)
+        (alternateTitles + synonyms.map(String::trim).filter(String::isNotBlank))
+            .distinctBy(::normalizeTitle).take(12)
     }
     var providers by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var hits by remember { mutableStateOf<List<ResolveHit>>(emptyList()) }
@@ -1124,6 +1127,34 @@ internal fun CloudStreamWatchContent(
     }
 }
 
+}
+
+private fun seasonTitleQueries(value: String): List<String> {
+    val title = value.trim()
+    if (title.isBlank()) return emptyList()
+
+    val queries = mutableListOf(title)
+    val ordinalSeason = Regex("""\\b(\\d+)(?:st|nd|rd|th)\\s+season\\b""", RegexOption.IGNORE_CASE)
+    val normalizedOrdinal = ordinalSeason.replace(title) { match ->
+        "Season ${match.groupValues[1]}"
+    }
+    if (!normalizedOrdinal.equals(title, ignoreCase = true)) {
+        queries += normalizedOrdinal
+    }
+
+    val romanSeasons = mapOf(
+        "II" to 2, "III" to 3, "IV" to 4, "V" to 5,
+        "VI" to 6, "VII" to 7, "VIII" to 8, "IX" to 9, "X" to 10
+    )
+    val trailingRoman = Regex("""\\s+(II|III|IV|V|VI|VII|VIII|IX|X)$""", RegexOption.IGNORE_CASE)
+    val romanMatch = trailingRoman.find(title)
+    if (romanMatch != null) {
+        val number = romanSeasons[romanMatch.groupValues[1].uppercase(Locale.ROOT)]
+        if (number != null) {
+            queries += title.substring(0, romanMatch.range.first).trimEnd() + " Season " + number
+        }
+    }
+    return queries.distinctBy(::normalizeTitle)
 }
 
 private fun normalizeTitle(value: String): String =
