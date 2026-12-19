@@ -215,6 +215,13 @@ private class EpisodePercentageLoadControl(
 ) : LoadControl by delegate {
     private val bufferPercent = percent.coerceIn(1, 100)
 
+    // Kotlin interface delegation does not forward Media3 Java default lifecycle methods.
+    // Forward the player-id overloads explicitly so stopping/releasing a preload player
+    // reaches DefaultLoadControl instead of its throwing interface stub.
+    override fun onStopped(playerId: PlayerId) = delegate.onStopped(playerId)
+
+    override fun onReleased(playerId: PlayerId) = delegate.onReleased(playerId)
+
     // Kotlin interface delegation does not reliably forward Media3's Java default
     // methods. ExoPlayer calls these while constructing every player, including
     // the next-episode preload player, so explicitly forward them to the real
