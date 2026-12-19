@@ -19,6 +19,23 @@ object SubtitleTranslationUtils {
         headers: Map<String, String>,
         httpClient: OkHttpClient?,
         onProgress: (Int) -> Unit
+    ): File? = processSubtitle(context, url, headers, httpClient, onProgress, naturalizeOnly = false)
+
+    fun naturalizeIndonesianSubtitle(
+        context: Context,
+        url: String,
+        headers: Map<String, String>,
+        httpClient: OkHttpClient?,
+        onProgress: (Int) -> Unit
+    ): File? = processSubtitle(context, url, headers, httpClient, onProgress, naturalizeOnly = true)
+
+    private fun processSubtitle(
+        context: Context,
+        url: String,
+        headers: Map<String, String>,
+        httpClient: OkHttpClient?,
+        onProgress: (Int) -> Unit,
+        naturalizeOnly: Boolean
     ): File? {
         val client = httpClient ?: OkHttpClient()
         val request = Request.Builder().url(url).apply {
@@ -34,8 +51,9 @@ object SubtitleTranslationUtils {
         val extension = if (url.substringBefore('?').lowercase().endsWith(".vtt") ||
             source.trimStart().startsWith("WEBVTT", ignoreCase = true)
         ) "vtt" else "srt"
-        val outputDir = File(context.cacheDir, "translated_subtitles_v2").apply { mkdirs() }
-        val output = File(outputDir, "${sha256(url)}.$extension")
+        val outputDir = File(context.cacheDir, "processed_subtitles_v3").apply { mkdirs() }
+        val cacheKey = url + if (naturalizeOnly) "#indonesian-naturalized" else "#english-translated"
+        val output = File(outputDir, "${sha256(cacheKey)}.$extension")
         if (output.isFile && output.length() > 0L) {
             onProgress(100)
             return output
@@ -77,7 +95,8 @@ object SubtitleTranslationUtils {
                         val timeIndex = lines.indexOfFirst { it.contains("-->") }
                         lines.drop(timeIndex + 1).joinToString("\n").trim()
                     }
-                    TranslateUtils.translateSubtitleCues(context, texts)
+                    if (naturalizeOnly) TranslateUtils.naturalizeSubtitleCues(context, texts)
+                    else TranslateUtils.translateSubtitleCues(context, texts)
                 }
             }
             var completed = 0
