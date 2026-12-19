@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -295,6 +296,13 @@ fun VideoPlayer(
         FullscreenVideoBridge.subtitleOpacity.floatValue = PlayerPreferences.subtitleOpacity(context)
         FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = PlayerPreferences.subtitleOutlineOpacity(context)
         FullscreenVideoBridge.subtitleBold.value = PlayerPreferences.subtitleBold(context)
+        FullscreenVideoBridge.subtitleFont.value = PlayerPreferences.subtitleFont(context)
+        FullscreenVideoBridge.subtitleTextColor.intValue = PlayerPreferences.subtitleTextColor(context)
+        FullscreenVideoBridge.subtitleEdgeColor.intValue = PlayerPreferences.subtitleEdgeColor(context)
+        FullscreenVideoBridge.subtitleEdgeMode.intValue = PlayerPreferences.subtitleEdgeMode(context)
+        FullscreenVideoBridge.subtitleBackgroundColor.intValue = PlayerPreferences.subtitleBackgroundColor(context)
+        FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = PlayerPreferences.subtitleBackgroundOpacity(context)
+        FullscreenVideoBridge.subtitleItalic.value = PlayerPreferences.subtitleItalic(context)
     }
 
     var isMuted by remember { mutableStateOf(startMuted) }
@@ -1430,13 +1438,23 @@ internal fun PlayerSurface(
                 view.setApplyEmbeddedFontSizes(false)
             } },
             update = { view ->
-                val opacity = FullscreenVideoBridge.subtitleOpacity.floatValue.coerceIn(0.1f, 1f)
-                val outlineOpacity = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue.coerceIn(0f, 1f)
-                val foreground = android.graphics.Color.argb((opacity * 255).toInt(), 255, 255, 255)
-                val edge = android.graphics.Color.argb((outlineOpacity * 255).toInt(), 0, 0, 0)
-                val edgeType = if (FullscreenVideoBridge.subtitleOutline.floatValue > 0f) CaptionStyleCompat.EDGE_TYPE_OUTLINE else CaptionStyleCompat.EDGE_TYPE_NONE
-                val typeface = Typeface.create("sans-serif", if (FullscreenVideoBridge.subtitleBold.value) Typeface.BOLD else Typeface.NORMAL)
-                view.setStyle(CaptionStyleCompat(foreground, android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
+                val opacity = FullscreenVideoBridge.subtitleOpacity.floatValue.coerceIn(0f, 1f)
+                val edgeOpacity = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue.coerceIn(0f, 1f)
+                val textBase = FullscreenVideoBridge.subtitleTextColor.intValue
+                val edgeBase = FullscreenVideoBridge.subtitleEdgeColor.intValue
+                val bgBase = FullscreenVideoBridge.subtitleBackgroundColor.intValue
+                val foreground = android.graphics.Color.argb((opacity * android.graphics.Color.alpha(textBase)).toInt(), android.graphics.Color.red(textBase), android.graphics.Color.green(textBase), android.graphics.Color.blue(textBase))
+                val edge = android.graphics.Color.argb((edgeOpacity * android.graphics.Color.alpha(edgeBase)).toInt(), android.graphics.Color.red(edgeBase), android.graphics.Color.green(edgeBase), android.graphics.Color.blue(edgeBase))
+                val background = android.graphics.Color.argb((FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue.coerceIn(0f, 1f) * 255).toInt(), android.graphics.Color.red(bgBase), android.graphics.Color.green(bgBase), android.graphics.Color.blue(bgBase))
+                val edgeType = when (FullscreenVideoBridge.subtitleEdgeMode.intValue) {
+                    1 -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
+                    2 -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
+                    else -> CaptionStyleCompat.EDGE_TYPE_NONE
+                }
+                val styleBits = (if (FullscreenVideoBridge.subtitleBold.value) Typeface.BOLD else Typeface.NORMAL) or
+                    (if (FullscreenVideoBridge.subtitleItalic.value) Typeface.ITALIC else Typeface.NORMAL)
+                val typeface = Typeface.create(FullscreenVideoBridge.subtitleFont.value, styleBits)
+                view.setStyle(CaptionStyleCompat(foreground, background, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
                 view.setFractionalTextSize((FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(0.025f, 0.09f))
                 view.setBottomPaddingFraction(FullscreenVideoBridge.subtitlePosition.floatValue.coerceIn(0.02f, 0.35f))
             },
@@ -1446,24 +1464,18 @@ internal fun PlayerSurface(
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = maxHeight * (FullscreenVideoBridge.subtitlePosition.floatValue + 0.06f))
-                    .fillMaxWidth(0.92f)
-                    .height(76.dp)
+                    .padding(bottom = maxHeight * (FullscreenVideoBridge.subtitlePosition.floatValue + 0.045f))
+                    .fillMaxWidth(0.94f)
+                    .height(112.dp)
                     .pointerInput(subtitleAnimeId) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            val heightPx = size.height.toFloat().coerceAtLeast(1f)
+                        detectDragGestures { change, dragAmount ->
+                            change.consume()
                             val rawPosition = (
                                 FullscreenVideoBridge.subtitlePosition.floatValue -
-                                    pan.y / heightPx * 0.28f
+                                    dragAmount.y / size.height.coerceAtLeast(1).toFloat() * 0.22f
                                 ).coerceIn(0.02f, 0.35f)
-                            val nextPosition = if (kotlin.math.abs(rawPosition - 0.08f) <= 0.012f) 0.08f else rawPosition
-                            val nextSize = (
-                                FullscreenVideoBridge.subtitleSize.floatValue * zoom
-                                ).coerceIn(2.5f, 9f)
-                            FullscreenVideoBridge.subtitlePosition.floatValue = nextPosition
-                            FullscreenVideoBridge.subtitleSize.floatValue = nextSize
-                            PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, nextPosition)
-                            PlayerPreferences.setSubtitleSizeForAnime(context, subtitleAnimeId, nextSize)
+                            FullscreenVideoBridge.subtitlePosition.floatValue = rawPosition
+                            PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, rawPosition)
                         }
                     },
                 contentAlignment = Alignment.Center
@@ -2160,15 +2172,49 @@ internal fun VideoControlsOverlay(
                     Slider(value = FullscreenVideoBridge.subtitleSize.floatValue, onValueChange = { FullscreenVideoBridge.subtitleSize.floatValue = it; PlayerPreferences.setSubtitleSizeForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, it) }, valueRange = 3f..9f)
                     Text("Posisi vertikal · ${FullscreenVideoBridge.subtitlePosition.floatValue.toInt()}%")
                     Slider(value = FullscreenVideoBridge.subtitlePosition.floatValue * 100f, onValueChange = { val value = it / 100f; FullscreenVideoBridge.subtitlePosition.floatValue = value; PlayerPreferences.setSubtitlePositionForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, value) }, valueRange = 2f..35f)
-                    Text("Ketebalan outline")
-                    Slider(value = FullscreenVideoBridge.subtitleOutline.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutline.floatValue = it; PlayerPreferences.setSubtitleOutline(context, it) }, valueRange = 0f..4f)
-                    Text("Transparansi teks")
-                    Slider(value = FullscreenVideoBridge.subtitleOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOpacity.floatValue = it; PlayerPreferences.setSubtitleOpacity(context, it) }, valueRange = 0.1f..1f)
-                    Text("Transparansi outline")
+                    Text("Jenis font")
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("sans-serif" to "Default", "sans-serif-condensed" to "Condensed", "serif" to "Serif", "monospace" to "Mono", "casual" to "Casual").forEach { (font, label) ->
+                            TextButton(onClick = { FullscreenVideoBridge.subtitleFont.value = font; PlayerPreferences.setSubtitleFont(context, font) }) { Text(if (FullscreenVideoBridge.subtitleFont.value == font) "✓ $label" else label) }
+                        }
+                    }
+                    Text("Warna teks")
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Putih" to android.graphics.Color.WHITE, "Kuning" to android.graphics.Color.YELLOW, "Cyan" to android.graphics.Color.CYAN, "Hijau" to android.graphics.Color.GREEN, "Magenta" to android.graphics.Color.MAGENTA).forEach { (label, color) ->
+                            TextButton(onClick = { FullscreenVideoBridge.subtitleTextColor.intValue = color; PlayerPreferences.setSubtitleTextColor(context, color) }) { Text(if (FullscreenVideoBridge.subtitleTextColor.intValue == color) "✓ $label" else label) }
+                        }
+                    }
+                    Text("Efek tepi")
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(0 to "Mati", 1 to "Outline", 2 to "Bayangan").forEach { (mode, label) ->
+                            TextButton(onClick = { FullscreenVideoBridge.subtitleEdgeMode.intValue = mode; PlayerPreferences.setSubtitleEdgeMode(context, mode) }) { Text(if (FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) "✓ $label" else label) }
+                        }
+                    }
+                    Text("Warna outline / bayangan")
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Hitam" to android.graphics.Color.BLACK, "Putih" to android.graphics.Color.WHITE, "Biru" to android.graphics.Color.BLUE, "Merah" to android.graphics.Color.RED).forEach { (label, color) ->
+                            TextButton(onClick = { FullscreenVideoBridge.subtitleEdgeColor.intValue = color; PlayerPreferences.setSubtitleEdgeColor(context, color) }) { Text(if (FullscreenVideoBridge.subtitleEdgeColor.intValue == color) "✓ $label" else label) }
+                        }
+                    }
+                    Text("Opasitas outline / bayangan · ${(FullscreenVideoBridge.subtitleOutlineOpacity.floatValue * 100).toInt()}%")
                     Slider(value = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = it; PlayerPreferences.setSubtitleOutlineOpacity(context, it) }, valueRange = 0f..1f)
+                    Text("Warna latar subtitle")
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Hitam" to android.graphics.Color.BLACK, "Biru" to android.graphics.Color.BLUE, "Putih" to android.graphics.Color.WHITE).forEach { (label, color) ->
+                            TextButton(onClick = { FullscreenVideoBridge.subtitleBackgroundColor.intValue = color; PlayerPreferences.setSubtitleBackgroundColor(context, color) }) { Text(if (FullscreenVideoBridge.subtitleBackgroundColor.intValue == color) "✓ $label" else label) }
+                        }
+                    }
+                    Text("Transparansi latar · ${(FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue * 100).toInt()}%")
+                    Slider(value = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = it; PlayerPreferences.setSubtitleBackgroundOpacity(context, it) }, valueRange = 0f..1f)
+                    Text("Transparansi teks · ${(FullscreenVideoBridge.subtitleOpacity.floatValue * 100).toInt()}%")
+                    Slider(value = FullscreenVideoBridge.subtitleOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOpacity.floatValue = it; PlayerPreferences.setSubtitleOpacity(context, it) }, valueRange = 0f..1f)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Teks tebal")
                         androidx.compose.material3.Switch(checked = FullscreenVideoBridge.subtitleBold.value, onCheckedChange = { FullscreenVideoBridge.subtitleBold.value = it; PlayerPreferences.setSubtitleBold(context, it) })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("Teks miring")
+                        androidx.compose.material3.Switch(checked = FullscreenVideoBridge.subtitleItalic.value, onCheckedChange = { FullscreenVideoBridge.subtitleItalic.value = it; PlayerPreferences.setSubtitleItalic(context, it) })
                     }
                 }
 
