@@ -327,15 +327,21 @@ class SearchRepositoryImpl @Inject constructor(
                 val mangaStart = if (randomSort && wantManga) randomStart(mangaKey, mangaTotal, perPage) else 1
                 val animePageNumber = if (randomSort && wantAnime) randomPage(animeStart, page, animeTotal, perPage) else page
                 val mangaPageNumber = if (randomSort && wantManga) randomPage(mangaStart, page, mangaTotal, perPage) else page
-                val needsRefetch = randomSort &&
-                    ((wantAnime && animePageNumber != (if (needsInitialPage) 1 else page)) ||
-                     (wantManga && mangaPageNumber != (if (needsInitialPage) 1 else page)))
-                val selectedData = if (needsRefetch) fetchPage(
-                    listOf(animePageNumber.takeIf { wantAnime }, mangaPageNumber.takeIf { wantManga })
-                        .filterNotNull().first()
-                ).dataOrThrow() else entityData
-                val animePage = selectedData?.anime ?: initialAnimePage
-                val mangaPage = selectedData?.manga ?: initialMangaPage
+                val fetchedPage = if (needsInitialPage) 1 else page
+                // The combined GraphQL operation shares one page variable. If
+                // anime and manga choose different random starts, fetch each
+                // selected page separately rather than silently using one for both.
+                val animeData = if (randomSort && wantAnime && animePageNumber != fetchedPage) {
+                    fetchPage(animePageNumber).dataOrThrow()
+                } else entityData
+                val mangaData = if (randomSort && wantManga && mangaPageNumber != fetchedPage &&
+                    mangaPageNumber != animePageNumber) {
+                    fetchPage(mangaPageNumber).dataOrThrow()
+                } else if (randomSort && wantManga && mangaPageNumber == animePageNumber) {
+                    animeData
+                } else entityData
+                val animePage = animeData?.anime ?: initialAnimePage
+                val mangaPage = mangaData?.manga ?: initialMangaPage
                 val animeResults = animePage?.media?.filterNotNull()
                     ?.map { it.mediaCardFields.toSearchEntry() }
                     ?.let { if (randomSort) it.shuffled() else it }.orEmpty()
