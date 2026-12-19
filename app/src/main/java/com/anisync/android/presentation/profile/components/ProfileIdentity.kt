@@ -862,7 +862,22 @@ fun ProfileActionButtons(
 @Composable
 private fun NotificationsIcon(unreadNotificationCount: Int) {
     if (unreadNotificationCount > 0) {
-        BadgedBox(badge = { Badge { Text(formatBadgeCount(unreadNotificationCount)) } }) {
+        BadgedBox(
+            badge = {
+                Badge(contentPadding = PaddingValues(horizontal = 5.dp)) {
+                    Text(
+                        text = formatBadgeCount(unreadNotificationCount),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        ) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
                 contentDescription = stringResource(R.string.notifications_open) + ", " +
