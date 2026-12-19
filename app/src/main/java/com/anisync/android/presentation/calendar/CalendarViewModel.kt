@@ -24,7 +24,7 @@ import javax.inject.Inject
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     private val calendarRepository: CalendarRepository,
-    appSettings: AppSettings
+    private val appSettings: AppSettings
 ) : ViewModel() {
 
     val titleLanguage = appSettings.titleLanguage
@@ -38,8 +38,11 @@ class CalendarViewModel @Inject constructor(
         viewModelScope.launch(requestSource("calendar.week")) {
             // Opens on the viewer's own list when it has anime, which costs a page or two where the
             // whole schedule costs several. Everything is one tap away, and the only view without a list.
-            val mine = calendarRepository.hasListedAnime()
-            _uiState.update { it.copy(followingOnly = mine) }
+            val savedPreference = appSettings.getCalendarFollowingOnlyPreference()
+            val followingOnly = savedPreference ?: calendarRepository.hasListedAnime().also {
+                appSettings.setCalendarFollowingOnlyPreference(it)
+            }
+            _uiState.update { it.copy(followingOnly = followingOnly) }
             loadWeek(_uiState.value.weekStart)
         }
     }
@@ -56,7 +59,9 @@ class CalendarViewModel @Inject constructor(
             CalendarAction.ToggleFollowingOnly -> {
                 // The two views are different queries, so a toggle loads the other one. Either is
                 // answered from memory when it was shown lately.
-                _uiState.update { it.copy(followingOnly = !it.followingOnly, days = emptyList()) }
+                val followingOnly = !_uiState.value.followingOnly
+                appSettings.setCalendarFollowingOnlyPreference(followingOnly)
+                _uiState.update { it.copy(followingOnly = followingOnly, days = emptyList()) }
                 loadWeek(_uiState.value.weekStart)
                 _uiState.value.month?.let { loadMonth(it.monthAnchor, it.selectedDate) }
             }
