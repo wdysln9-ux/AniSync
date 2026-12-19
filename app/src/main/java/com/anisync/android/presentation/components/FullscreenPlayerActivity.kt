@@ -103,6 +103,7 @@ internal object PlayerPreferences {
     private const val SUBTITLE_OUTLINE_WIDTH = "subtitle_outline_width"
     private const val SUBTITLE_SHADOW_RADIUS = "subtitle_shadow_radius"
     private const val SUBTITLE_SHADOW_DISTANCE = "subtitle_shadow_distance"
+    private const val SUBTITLE_FONT_WEIGHT = "subtitle_font_weight"
 
     private fun prefs(context: android.content.Context) =
         context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
@@ -201,6 +202,8 @@ internal object PlayerPreferences {
     fun setSubtitleShadowRadius(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_RADIUS, value.coerceIn(0f, 12f)).apply() }
     fun subtitleShadowDistance(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_DISTANCE, 2f).coerceIn(0f, 12f)
     fun setSubtitleShadowDistance(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_DISTANCE, value.coerceIn(0f, 12f)).apply() }
+    fun subtitleFontWeight(context: android.content.Context) = prefs(context).getInt(SUBTITLE_FONT_WEIGHT, 400).coerceIn(100, 900)
+    fun setSubtitleFontWeight(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_FONT_WEIGHT, value.coerceIn(100, 900)).apply() }
     // Stretch is the only player preference scoped to an anime.
     // If no anime ID is available, use the default and do not persist globally.
     private fun stretchScaleKey(animeId: Int) = "${STRETCH_SCALE}_anime_${animeId}"
@@ -277,6 +280,7 @@ internal object FullscreenVideoBridge {
     val subtitleOutlineWidth = mutableFloatStateOf(2f)
     val subtitleShadowRadius = mutableFloatStateOf(2f)
     val subtitleShadowDistance = mutableFloatStateOf(2f)
+    val subtitleFontWeight = mutableIntStateOf(400)
 }
 
 /**
