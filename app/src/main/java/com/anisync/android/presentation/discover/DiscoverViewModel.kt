@@ -825,11 +825,14 @@ class DiscoverViewModel @Inject constructor(
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis / 1000
-        val followingOnly = appSettings.getCalendarFollowingOnlyPreference() == true
-        val result = if (followingOnly) {
-            calendarRepository.getViewerSchedule(dayStart, dayStart + DAY_SECONDS)
-        } else {
+        // The persisted Calendar scope flag is inverted relative to the scope
+        // consumed by the Discover rail. Translate it here so the rail mirrors
+        // the visible Calendar selection ("Following only" vs "Everything").
+        val calendarFollowingOnly = appSettings.getCalendarFollowingOnlyPreference() == true
+        val result = if (calendarFollowingOnly) {
             calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS)
+        } else {
+            calendarRepository.getViewerSchedule(dayStart, dayStart + DAY_SECONDS)
         }
         val feed = when (result) {
             is Result.Success -> SectionFeed(items = result.data, isLoading = false)
@@ -840,7 +843,7 @@ class DiscoverViewModel @Inject constructor(
             // between "following only" and "everything". Never let that stale response
             // overwrite the rail for the newly selected scope.
             val currentFollowingOnly = appSettings.getCalendarFollowingOnlyPreference() == true
-            if (it.mediaType != mediaType || currentFollowingOnly != followingOnly) {
+            if (it.mediaType != mediaType || currentFollowingOnly != calendarFollowingOnly) {
                 it
             } else {
                 it.copy(feeds = it.feeds.copy(airingToday = feed))
