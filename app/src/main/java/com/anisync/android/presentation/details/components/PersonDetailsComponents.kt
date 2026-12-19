@@ -959,6 +959,8 @@ fun AppearanceRow(
 /** Keeps the existing card metadata line while adding the compact popularity cue used in search. */
 @Composable
 private fun MediaMetaLine(meta: String, episodes: Int?, popularity: Int?) {
+    val hasEpisodes = episodes != null && episodes > 0
+    val hasPopularity = popularity != null && popularity > 0
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -972,15 +974,31 @@ private fun MediaMetaLine(meta: String, episodes: Int?, popularity: Int?) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        episodes?.takeIf { it > 0 }?.let { count ->
+        if (meta.isNotBlank() && (hasEpisodes || hasPopularity)) {
             Text(
-                text = "$count eps",
+                text = "•",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
         }
-        popularity?.takeIf { it > 0 }?.let { count ->
+        if (hasEpisodes) {
+            Text(
+                text = "${episodes} eps",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        if (hasEpisodes && hasPopularity) {
+            Text(
+                text = "•",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        if (hasPopularity) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -992,7 +1010,7 @@ private fun MediaMetaLine(meta: String, episodes: Int?, popularity: Int?) {
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    text = compactMediaPopularity(count),
+                    text = compactMediaPopularity(popularity!!),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
