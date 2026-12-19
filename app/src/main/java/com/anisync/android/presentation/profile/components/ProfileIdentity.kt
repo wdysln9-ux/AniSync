@@ -127,7 +127,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.random.Random
 import com.anisync.android.presentation.util.rememberIntegerFormat
-import com.anisync.android.presentation.profile.util.isProfileOnline
 
 private fun formatLastSeenWhatsApp(timestampMillis: Long): String {
     val now = Calendar.getInstance()
@@ -510,7 +509,6 @@ fun ProfileIdentityDetails(
 
         if (!isOwnProfile) {
             Spacer(modifier = Modifier.height(8.dp))
-            val isOnline = isProfileOnline(profile.activeAt)
             val activeTime = remember(profile.activeAt) {
                 profile.activeAt?.takeIf { it > 0L }?.let(::formatLastSeenWhatsApp).orEmpty()
             }
@@ -520,22 +518,14 @@ fun ProfileIdentityDetails(
             ) {
                 joinedDate?.let {
                     Text(
-                        text = stringResource(R.string.profile_joined, it) + if (isOnline || activeTime.isNotEmpty()) "  ·" else "",
+                        text = stringResource(R.string.profile_joined, it) + if (activeTime.isNotEmpty()) "  ·" else "",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false
                     )
                 }
-                if (isOnline) {
-                    Text(
-                        text = "Online",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF22C55E),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                } else if (activeTime.isNotEmpty()) {
+                if (activeTime.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.profile_active, activeTime),
                         style = MaterialTheme.typography.bodyMedium,
