@@ -72,6 +72,9 @@ fragment StaffProductionMediaFields on MediaEdge {
         startDate {
             year
         }
+        season
+        seasonYear
+        episodes
         type
         popularity
         averageScore: weightedScore
