@@ -177,8 +177,8 @@ internal object PlayerPreferences {
     }
     fun subtitleOutline(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE, 2f).coerceIn(0f, 4f)
     fun setSubtitleOutline(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE, value.coerceIn(0f, 4f)).apply() }
-    fun subtitleOpacity(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OPACITY, 1f).coerceIn(0.1f, 1f)
-    fun setSubtitleOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OPACITY, value.coerceIn(0.1f, 1f)).apply() }
+    fun subtitleOpacity(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OPACITY, 1f).coerceIn(0f, 1f)
+    fun setSubtitleOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OPACITY, value.coerceIn(0f, 1f)).apply() }
     fun subtitleOutlineOpacity(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE_OPACITY, 1f).coerceIn(0f, 1f)
     fun setSubtitleOutlineOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_OPACITY, value.coerceIn(0f, 1f)).apply() }
     fun subtitleBold(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_BOLD, false)
