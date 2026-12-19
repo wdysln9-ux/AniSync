@@ -402,26 +402,6 @@ fun VideoPlayer(
                     exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() == url
                 ) {
                     val baseConfigurations = exoPlayer.currentMediaItem?.localConfiguration?.subtitleConfigurations.orEmpty()
-                        val subtitleUrl = (subtitle["url"] ?: subtitle["file"] ?: subtitle["src"])?.toString()
-                            ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-                            ?: return@mapNotNull null
-                        val rawLanguage = (subtitle["lang"] ?: subtitle["language"] ?: subtitle["label"])
-                            ?.toString()?.takeIf(String::isNotBlank) ?: "und"
-                        val lowerUrl = subtitleUrl.substringBefore('?').lowercase()
-                        val subtitleMime = when {
-                            lowerUrl.endsWith(".vtt") -> "text/vtt"
-                            lowerUrl.endsWith(".srt") -> "application/x-subrip"
-                            lowerUrl.endsWith(".ass") || lowerUrl.endsWith(".ssa") -> "text/x-ssa"
-                            lowerUrl.endsWith(".ttml") || lowerUrl.endsWith(".xml") -> "application/ttml+xml"
-                            else -> (subtitle["mimeType"] ?: subtitle["mime_type"])?.toString() ?: "text/vtt"
-                        }
-                        MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(subtitleUrl))
-                            .setMimeType(subtitleMime)
-                            .setLanguage(normalizeSubtitleLanguage(rawLanguage))
-                            .setLabel(rawLanguage)
-                            .setSelectionFlags(0)
-                            .build()
-                    }
                     val translatedConfiguration = MediaItem.SubtitleConfiguration.Builder(
                         android.net.Uri.fromFile(translatedFile)
                     )
