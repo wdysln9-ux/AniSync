@@ -2093,7 +2093,7 @@ internal fun VideoControlsOverlay(
                         .size(buttonSize)
                 ) {
                     IconButton(onClick = { poke(); quickSettingsExpanded = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Pengaturan pemutar", modifier = Modifier.size(buttonIconSize))
+                        Icon(Icons.Default.Settings, contentDescription = "Pengaturan cepat", modifier = Modifier.size(buttonIconSize))
                     }
                 }
                 if (subtitleSettingsExpanded && subtitleTracks.isNotEmpty()) {
@@ -2261,7 +2261,6 @@ internal fun VideoControlsOverlay(
                             }
                         )
                     } else {
-                        listOf(0.5f, 1f, 2f, 3f, 4f).forEach { speed ->
                     if (subtitleTracks.isNotEmpty()) {
                         DropdownMenuItem(
                             text = { Text("Subtitle") },
@@ -2272,6 +2271,7 @@ internal fun VideoControlsOverlay(
                             }
                         )
                     }
+                        listOf(0.5f, 1f, 2f, 3f, 4f).forEach { speed ->
                             DropdownMenuItem(
                                 text = { Text("${if (selectedSpeed == speed) "✓ " else ""}${speed}x") },
                                 onClick = {
