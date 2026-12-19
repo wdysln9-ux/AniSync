@@ -1552,6 +1552,9 @@ class AppSettings @Inject constructor(
         prefs.edit().putFloat(KEY_PANE_EDITOR_FRACTION, coerced).apply()
     }
 
+    private val _calendarFollowingOnlyPreference = MutableStateFlow(getCalendarFollowingOnlyPreference())
+    val calendarFollowingOnlyPreference: StateFlow<Boolean?> = _calendarFollowingOnlyPreference.asStateFlow()
+
     /** The calendar's last selected scope; null means this version has not saved a choice yet. */
     fun getCalendarFollowingOnlyPreference(): Boolean? =
         if (prefs.contains(KEY_CALENDAR_FOLLOWING_ONLY)) {
@@ -1562,6 +1565,7 @@ class AppSettings @Inject constructor(
 
     /** Share the calendar scope choice between the Calendar screen and Discover's airing rail. */
     fun setCalendarFollowingOnlyPreference(enabled: Boolean) {
+        _calendarFollowingOnlyPreference.value = enabled
         prefs.edit().putBoolean(KEY_CALENDAR_FOLLOWING_ONLY, enabled).apply()
     }
 
