@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -246,6 +247,11 @@ private fun MarkerCard(
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val shape = ExpressiveShapes.mediaCover
+    val cardShape = if (rank != null) {
+        shape.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
+    } else {
+        shape
+    }
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
     val onEditEntry = LocalLibraryEntryEditor.current
     val coverData = item.cover.url() ?: item.coverUrl
@@ -277,7 +283,7 @@ private fun MarkerCard(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 onLongClickLabel = stringResource(R.string.a11y_action_edit_entry),
-                clipShape = shape
+                clipShape = cardShape
             ),
         verticalArrangement = Arrangement.spacedBy(CoverToTitleGap)
     ) {
