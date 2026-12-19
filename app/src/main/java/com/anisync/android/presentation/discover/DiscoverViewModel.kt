@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -104,6 +105,7 @@ class DiscoverViewModel @Inject constructor(
         observeAdultContent()
         observeTabReselect()
         observeRecentSearches()
+        observeCalendarFollowingOnly()
     }
 
     private fun observeRecentSearches() {
@@ -112,7 +114,17 @@ class DiscoverViewModel @Inject constructor(
                 _uiState.update { it.copy(recentSearches = recent) }
             }
         }
+    }    
+    /** Keep the Discover airing rail in sync with the Calendar screen's remembered scope. */
+    private fun observeCalendarFollowingOnly() {
+        viewModelScope.launch {
+            appSettings.calendarFollowingOnlyPreference.drop(1).collect {
+                val mediaType = _uiState.value.mediaType
+                if (mediaType == MediaType.ANIME) loadAiringToday(mediaType)
+            }
+        }
     }
+
 
     /** The bottom bar's reselect gestures: scroll back to the top, or open the search overlay. */
     private fun observeTabReselect() {
@@ -813,7 +825,12 @@ class DiscoverViewModel @Inject constructor(
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis / 1000
-        val result = calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS)
+        val followingOnly = appSettings.getCalendarFollowingOnlyPreference() == true
+        val result = if (followingOnly) {
+            calendarRepository.getViewerSchedule(dayStart, dayStart + DAY_SECONDS)
+        } else {
+            calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS)
+        }
         val feed = when (result) {
             is Result.Success -> SectionFeed(items = result.data, isLoading = false)
             is Result.Error -> SectionFeed<AiringEpisode>(isLoading = false, error = result.message)
