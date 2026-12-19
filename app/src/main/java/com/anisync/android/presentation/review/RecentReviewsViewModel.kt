@@ -61,6 +61,20 @@ class RecentReviewsViewModel @Inject constructor(
                 reload()
             }
 
+            is RecentReviewsAction.ToggleGenre -> {
+                val next = _uiState.value.genres.toMutableSet().apply {
+                    if (!add(action.genre)) remove(action.genre)
+                }
+                _uiState.update { it.copy(genres = next) }
+                reload()
+            }
+
+            RecentReviewsAction.ClearGenres -> {
+                if (_uiState.value.genres.isEmpty()) return
+                _uiState.update { it.copy(genres = emptySet()) }
+                reload()
+            }
+
             is RecentReviewsAction.SetSort -> {
                 if (_uiState.value.sort == action.sort) return
                 _uiState.update { it.copy(sort = action.sort) }
@@ -119,14 +133,14 @@ class RecentReviewsViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             knownIds = emptySet()
 
-            when (val result = fetch(page = 1)) {
+            when (val result = fetchInitialResults()) {
                 is Result.Success -> {
                     knownIds = result.data.reviews.map { it.id }.toSet()
                     _uiState.update {
                         it.copy(
                             reviews = result.data.reviews,
                             hasNextPage = result.data.hasNextPage,
-                            currentPage = 1,
+                            currentPage = result.data.currentPage,
                             isLoading = false
                         )
                     }
@@ -141,6 +155,57 @@ class RecentReviewsViewModel @Inject constructor(
         }
     }
 
+    private suspend fun fetchInitialResults(): Result<ReviewLoadResult> {
+        val state = _uiState.value
+        if (state.sort == com.anisync.android.domain.ReviewSortOption.RANDOM) {
+            val all = mutableListOf<com.anisync.android.domain.MediaReview>()
+            var page = 1
+            var more: Boolean
+            do {
+                when (val result = fetch(page)) {
+                    is Result.Success -> {
+                        all += result.data.reviews
+                        more = result.data.hasNextPage
+                        page++
+                    }
+                    is Result.Error -> return result
+                }
+            } while (more && page <= 500)
+            return Result.Success(ReviewLoadResult(filterGenres(all).shuffled(), false, page - 1))
+        }
+
+        var page = 1
+        val matches = mutableListOf<com.anisync.android.domain.MediaReview>()
+        var more: Boolean
+        do {
+            when (val result = fetch(page)) {
+                is Result.Success -> {
+                    matches += filterGenres(result.data.reviews)
+                    more = result.data.hasNextPage
+                    if (matches.size >= 20 || !more) {
+                        return Result.Success(ReviewLoadResult(matches, more, page))
+                    }
+                    page++
+                }
+                is Result.Error -> return result
+            }
+        } while (more && page <= 500)
+        return Result.Success(ReviewLoadResult(matches, false, page - 1))
+    }
+
+    private fun filterGenres(reviews: List<com.anisync.android.domain.MediaReview>): List<com.anisync.android.domain.MediaReview> {
+        val selected = _uiState.value.genres
+        return if (selected.isEmpty()) reviews else reviews.filter { review ->
+            review.mediaGenres.any { it in selected }
+        }
+    }
+
+    private data class ReviewLoadResult(
+        val reviews: List<com.anisync.android.domain.MediaReview>,
+        val hasNextPage: Boolean,
+        val currentPage: Int
+    )
+
     private fun loadNextPage() {
         val current = _uiState.value
         if (current.isLoadingMore || !current.hasNextPage || current.isLoading) return
@@ -150,7 +215,7 @@ class RecentReviewsViewModel @Inject constructor(
 
             when (val result = fetch(page = current.currentPage + 1)) {
                 is Result.Success -> {
-                    val newReviews = result.data.reviews.filter { it.id !in knownIds }
+                    val newReviews = filterGenres(result.data.reviews).filter { it.id !in knownIds }
                     knownIds = knownIds + newReviews.map { it.id }
                     _uiState.update {
                         it.copy(
