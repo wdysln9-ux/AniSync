@@ -458,10 +458,10 @@ private fun profileOreTier(episodes: Int): ProfileOreTier = when {
         Color(0xFF4A3918), Color(0xFFFFDA78), Color(0xFFD6A52F), Color(0xFFFFE9A8), ProfileOreIcon.GOLD_INGOT
     )
     episodes >= 500 -> ProfileOreTier(
-        Color(0xFF49352B), Color(0xFFE7B99A), Color(0xFF9B6549), Color(0xFFD6A184), ProfileOreIcon.IRON_INGOT
+        Color(0xFF747B80), Color(0xFFFFFFFF), Color(0xFFB0B7BB), Color(0xFFE0E3E4), ProfileOreIcon.IRON_INGOT
     )
     else -> ProfileOreTier(
-        Color(0xFF30343B), Color(0xFFD0D5DE), Color(0xFF69717D), Color(0xFFB5BBC5), ProfileOreIcon.COAL
+        Color(0xFF343638), Color(0xFFF0F0F0), Color(0xFF484B4D), Color(0xFF606365), ProfileOreIcon.COAL
     )
 }
 
@@ -474,8 +474,8 @@ private fun OrePixelIcon(
     modifier: Modifier = Modifier
 ) {
     val dark = when (icon) {
-        ProfileOreIcon.COAL -> Color(0xFF202329)
-        ProfileOreIcon.IRON_INGOT -> Color(0xFF626970)
+        ProfileOreIcon.COAL -> Color(0xFF282A2C)
+        ProfileOreIcon.IRON_INGOT -> Color(0xFF747B80)
         ProfileOreIcon.GOLD_INGOT -> Color(0xFF96651F)
         ProfileOreIcon.EMERALD -> Color(0xFF086238)
         ProfileOreIcon.DIAMOND -> Color(0xFF176E86)
@@ -483,8 +483,8 @@ private fun OrePixelIcon(
         ProfileOreIcon.NETHER_STAR -> Color(0xFF60438C)
     }
     val deepest = when (icon) {
-        ProfileOreIcon.COAL -> Color(0xFF111318)
-        ProfileOreIcon.IRON_INGOT -> Color(0xFF41464D)
+        ProfileOreIcon.COAL -> Color(0xFF1D1F21)
+        ProfileOreIcon.IRON_INGOT -> Color(0xFF50565A)
         ProfileOreIcon.GOLD_INGOT -> Color(0xFF684619)
         ProfileOreIcon.EMERALD -> Color(0xFF043D25)
         ProfileOreIcon.DIAMOND -> Color(0xFF104F66)
@@ -614,10 +614,10 @@ private fun ProfileIdentityDetails(
             val gradientColors = remember(oreTier.icon) {
                 when (oreTier.icon) {
                     ProfileOreIcon.COAL -> listOf(
-                        Color(0xFF34465F), Color(0xFF526D85), Color(0xFF687A91)
+                        Color(0xFF343638), Color(0xFF484B4D), Color(0xFF606365)
                     )
                     ProfileOreIcon.IRON_INGOT -> listOf(
-                        Color(0xFF86513F), Color(0xFFB87965), Color(0xFFA17F88)
+                        Color(0xFF747B80), Color(0xFFB0B7BB), Color(0xFFE0E3E4)
                     )
                     ProfileOreIcon.GOLD_INGOT -> listOf(
                         Color(0xFFA85E24), Color(0xFFE0A638), Color(0xFFEBD17B)
