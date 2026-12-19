@@ -1966,7 +1966,16 @@ fun DetailsPageContent(
                             with(LocalDensity.current) { tabsContentOffset.toDp() }
                         )
                     } else {
-                        with(LocalDensity.current) { tabsContentOffset.toDp() }
+                        // Non-sticky mode must follow the actual LazyColumn tab slot, not
+                        // stop at y=0 when the header finishes collapsing. Once the header
+                        // (item 0) is gone, track the tab spacer (item 1) as it scrolls away.
+                        val scrollPastTabsPx = when (activeListState.firstVisibleItemIndex) {
+                            0 -> tabsContentOffset
+                            1 -> -activeListState.firstVisibleItemScrollOffset.toFloat()
+                            else -> with(LocalDensity.current) { -64.dp.toPx() } -
+                                activeListState.firstVisibleItemScrollOffset.toFloat()
+                        }
+                        with(LocalDensity.current) { scrollPastTabsPx.toDp() }
                     }
                 )
                 .zIndex(2f)
