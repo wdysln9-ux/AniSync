@@ -422,7 +422,7 @@ private fun ProfileDisplayName(name: String, modifier: Modifier = Modifier, acco
 private const val NAME_SWITCH_ARROW = "account_switch_arrow"
 
 private enum class ProfileOreIcon {
-    COAL, IRON_INGOT, GOLD_INGOT, AMETHYST_SHARD, EMERALD, DIAMOND, NETHERITE_INGOT, NETHER_STAR
+    COAL, IRON_INGOT, GOLD_INGOT, EMERALD, DIAMOND, NETHERITE_INGOT, NETHER_STAR
 }
 
 private data class ProfileOreTier(
@@ -438,18 +438,15 @@ private fun profileOreTier(episodes: Int): ProfileOreTier = when {
         Color(0xFF3B3158), Color(0xFFF2E8FF), Color(0xFFE9D8FF), Color(0xFFFFFFFF), ProfileOreIcon.NETHER_STAR
     )
     episodes >= 10_000 -> ProfileOreTier(
-        Color(0xFF49352B), Color(0xFFFFC18A), Color(0xFFB87548), Color(0xFFE5AD79), ProfileOreIcon.NETHERITE_SCRAP
+        Color(0xFF49352B), Color(0xFFFFC18A), Color(0xFFB87548), Color(0xFFE5AD79), ProfileOreIcon.NETHERITE_INGOT
     )
-    episodes >= 7_000 -> ProfileOreTier(
+    episodes >= 7_500 -> ProfileOreTier(
         Color(0xFF153D50), Color(0xFF8BEAFF), Color(0xFF39B9D5), Color(0xFFB8F5FF), ProfileOreIcon.DIAMOND
     )
     episodes >= 5_000 -> ProfileOreTier(
         Color(0xFF173F2D), Color(0xFF8AF0AE), Color(0xFF35B96C), Color(0xFFB5FFD0), ProfileOreIcon.EMERALD
     )
-    episodes >= 3_000 -> ProfileOreTier(
-        Color(0xFF39264E), Color(0xFFE0B6FF), Color(0xFFAA70D5), Color(0xFFF0D8FF), ProfileOreIcon.AMETHYST_SHARD
-    )
-    episodes >= 1_500 -> ProfileOreTier(
+    episodes >= 2_500 -> ProfileOreTier(
         Color(0xFF4A3918), Color(0xFFFFDA78), Color(0xFFD6A52F), Color(0xFFFFE9A8), ProfileOreIcon.GOLD_INGOT
     )
     episodes >= 500 -> ProfileOreTier(
@@ -472,7 +469,6 @@ private fun OrePixelIcon(
         ProfileOreIcon.COAL -> Color(0xFF202329)
         ProfileOreIcon.IRON_INGOT -> Color(0xFF626970)
         ProfileOreIcon.GOLD_INGOT -> Color(0xFF96651F)
-        ProfileOreIcon.AMETHYST_SHARD -> Color(0xFF63368F)
         ProfileOreIcon.EMERALD -> Color(0xFF086238)
         ProfileOreIcon.DIAMOND -> Color(0xFF176E86)
         ProfileOreIcon.NETHERITE_INGOT -> Color(0xFF45363A)
@@ -482,7 +478,6 @@ private fun OrePixelIcon(
         ProfileOreIcon.COAL -> Color(0xFF111318)
         ProfileOreIcon.IRON_INGOT -> Color(0xFF41464D)
         ProfileOreIcon.GOLD_INGOT -> Color(0xFF684619)
-        ProfileOreIcon.AMETHYST_SHARD -> Color(0xFF3D205F)
         ProfileOreIcon.EMERALD -> Color(0xFF043D25)
         ProfileOreIcon.DIAMOND -> Color(0xFF104F66)
         ProfileOreIcon.NETHERITE_INGOT -> Color(0xFF292125)
@@ -509,13 +504,6 @@ private fun OrePixelIcon(
             "..kddmmmmmmmlk..", ".kddmmmmmmlllk...", "kddmmmmmmllk.....",
             ".kddmmmmllk......", "..kkddllk........", "....kkk..........",
             "................", "................", "................", "................"
-        )
-        ProfileOreIcon.AMETHYST_SHARD -> listOf(
-            ".......kk.......", "......kddk......", "......kmmk......",
-            ".....kdmmlk.....", ".....kdmmlk.....", "....kdmmlhk.....",
-            "....kdmmlhk.....", "...kdmmlhk......", "...kdmmlhk......",
-            "..kdmmlhk.......", "..kdmmlhk.......", ".kdmmlhk........",
-            ".kdmmlhk........", "..kkddk.........", "...kk...........", "................"
         )
         ProfileOreIcon.EMERALD -> listOf(
             "................", "......kkkk......", "....kkdmmkk.....",
