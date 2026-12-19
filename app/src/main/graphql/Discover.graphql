@@ -23,6 +23,7 @@ query GetMediaBySort($page: Int, $sort: [MediaSort], $type: MediaType, $perPage:
       type
       format
       averageScore: weightedScore
+      popularity
       seasonYear
     }
   }
