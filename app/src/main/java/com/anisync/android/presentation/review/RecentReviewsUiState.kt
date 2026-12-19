@@ -25,7 +25,6 @@ data class RecentReviewsUiState(
     val sort: ReviewSortOption = ReviewSortOption.Default,
     val media: LibraryEntry? = null,
     val author: SearchResult.UserResult? = null,
-    val genres: Set<String> = emptySet(),
 
     // --- Media picker substate (the Media filter sheet) ---
     val mediaPickerType: MediaType = MediaType.ANIME,
@@ -48,9 +47,6 @@ sealed interface RecentReviewsAction {
 
     data class SetFilter(val filter: ReviewMediaFilter) : RecentReviewsAction
     data class SetSort(val sort: ReviewSortOption) : RecentReviewsAction
-    data class ToggleGenre(val genre: String) : RecentReviewsAction
-    data object ClearGenres : RecentReviewsAction
-
     // Media filter
     data class OnMediaPickerQueryChange(val query: String) : RecentReviewsAction
     data class OnMediaPickerTypeChange(val type: MediaType) : RecentReviewsAction
