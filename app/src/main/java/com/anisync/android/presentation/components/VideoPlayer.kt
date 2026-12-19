@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.components
 
+@file:kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 import androidx.compose.runtime.withFrameNanos
 import android.app.Activity
 import android.content.Context
@@ -185,7 +187,7 @@ private class AdjustableSubtitleView(context: android.content.Context) : Subtitl
     }
 }
 
-@file:kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 
 /** Maps provider language names/codes to ISO-639-1 tags understood by Media3. */
 internal fun normalizeSubtitleLanguage(value: String?): String {
@@ -344,6 +346,7 @@ fun VideoPlayer(
         FullscreenVideoBridge.subtitleOutlineWidth.floatValue = PlayerPreferences.subtitleOutlineWidth(context)
         FullscreenVideoBridge.subtitleShadowRadius.floatValue = PlayerPreferences.subtitleShadowRadius(context)
         FullscreenVideoBridge.subtitleShadowDistance.floatValue = PlayerPreferences.subtitleShadowDistance(context)
+        FullscreenVideoBridge.subtitleFontWeight.intValue = PlayerPreferences.subtitleFontWeight(context)
     }
 
     var isMuted by remember { mutableStateOf(startMuted) }
@@ -1492,9 +1495,12 @@ internal fun PlayerSurface(
                     2 -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
                     else -> CaptionStyleCompat.EDGE_TYPE_NONE
                 }
-                val styleBits = (if (FullscreenVideoBridge.subtitleBold.value) Typeface.BOLD else Typeface.NORMAL) or
-                    (if (FullscreenVideoBridge.subtitleItalic.value) Typeface.ITALIC else Typeface.NORMAL)
-                val typeface = Typeface.create(FullscreenVideoBridge.subtitleFont.value, styleBits)
+                val fontWeight = if (FullscreenVideoBridge.subtitleBold.value) 700 else FullscreenVideoBridge.subtitleFontWeight.intValue
+                val typeface = Typeface.create(
+                    FullscreenVideoBridge.subtitleFont.value,
+                    fontWeight.coerceIn(100, 900),
+                    FullscreenVideoBridge.subtitleItalic.value
+                )
                 (view as? AdjustableSubtitleView)?.apply {
                     outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue
                     shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue
@@ -2224,6 +2230,14 @@ internal fun VideoControlsOverlay(
                             TextButton(onClick = { FullscreenVideoBridge.subtitleFont.value = font; PlayerPreferences.setSubtitleFont(context, font) }) { Text(if (FullscreenVideoBridge.subtitleFont.value == font) "✓ $label" else label) }
                         }
                     }
+                    Text("Ketebalan font · ${FullscreenVideoBridge.subtitleFontWeight.intValue}")
+                    Slider(value = FullscreenVideoBridge.subtitleFontWeight.intValue.toFloat(), onValueChange = {
+                        val weight = (it / 100f).toInt() * 100
+                        FullscreenVideoBridge.subtitleFontWeight.intValue = weight
+                        PlayerPreferences.setSubtitleFontWeight(context, weight)
+                        FullscreenVideoBridge.subtitleBold.value = weight >= 600
+                        PlayerPreferences.setSubtitleBold(context, weight >= 600)
+                    }, valueRange = 100f..900f, steps = 7)
                     Text("Warna teks")
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf("Putih" to android.graphics.Color.WHITE, "Kuning" to android.graphics.Color.YELLOW, "Cyan" to android.graphics.Color.CYAN, "Hijau" to android.graphics.Color.GREEN, "Magenta" to android.graphics.Color.MAGENTA).forEach { (label, color) ->
