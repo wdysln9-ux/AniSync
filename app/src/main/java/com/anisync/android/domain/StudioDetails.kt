@@ -33,7 +33,8 @@ data class StudioMediaEntry(
     val type: MediaType?,
     val status: String?,
     val year: Int?,
-    val averageScore: Int?,
+    val episodes: Int? = null,
+    val averageScore: Int?
     val popularity: Int?,
     val favourites: Int?,
     val isMainStudio: Boolean,
