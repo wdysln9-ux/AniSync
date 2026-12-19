@@ -103,6 +103,7 @@ query GetPaginatedMedia(
       type
       format
       averageScore: weightedScore
+      popularity
       startDate { year month day }
       season
       seasonYear
