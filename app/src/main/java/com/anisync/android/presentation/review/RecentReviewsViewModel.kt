@@ -158,20 +158,18 @@ class RecentReviewsViewModel @Inject constructor(
     private suspend fun fetchInitialResults(): Result<ReviewLoadResult> {
         val state = _uiState.value
         if (state.sort == com.anisync.android.domain.ReviewSortOption.RANDOM) {
-            val all = mutableListOf<com.anisync.android.domain.MediaReview>()
-            var page = 1
-            var more: Boolean
-            do {
-                when (val result = fetch(page)) {
-                    is Result.Success -> {
-                        all += result.data.reviews
-                        more = result.data.hasNextPage
-                        page++
-                    }
-                    is Result.Error -> return result
-                }
-            } while (more && page <= 500)
-            return Result.Success(ReviewLoadResult(filterGenres(all).shuffled(), false, page - 1))
+            // Random is a local presentation order, not a reason to crawl AniList.
+            // One normal page (20 reviews) is enough to provide a shuffled first batch.
+            return when (val result = fetch(1)) {
+                is Result.Success -> Result.Success(
+                    ReviewLoadResult(
+                        reviews = filterGenres(result.data.reviews).shuffled(),
+                        hasNextPage = result.data.hasNextPage,
+                        currentPage = 1
+                    )
+                )
+                is Result.Error -> result
+            }
         }
 
         var page = 1
@@ -216,6 +214,7 @@ class RecentReviewsViewModel @Inject constructor(
             var page = current.currentPage + 1
             val collected = mutableListOf<com.anisync.android.domain.MediaReview>()
             var hasMore: Boolean
+            var pagesFetched = 0
             do {
                 when (val result = fetch(page)) {
                     is Result.Success -> {
@@ -223,18 +222,31 @@ class RecentReviewsViewModel @Inject constructor(
                             .filter { it.id !in knownIds && collected.none { item -> item.id == it.id } }
                         hasMore = result.data.hasNextPage
                         page++
+                        pagesFetched++
                     }
                     is Result.Error -> {
                         _uiState.update { it.copy(isLoadingMore = false) }
                         return@launch
                     }
                 }
-            } while (collected.size < 20 && hasMore && page <= 500)
+            } while (
+                collected.size < 20 &&
+                hasMore &&
+                page <= 500 &&
+                // Random mode must never fan out into dozens of requests when genre filters
+                // are restrictive; keep each scroll batch bounded.
+                (current.sort != com.anisync.android.domain.ReviewSortOption.RANDOM || pagesFetched < 3)
+            )
 
-            knownIds = knownIds + collected.map { it.id }
+            val pageResults = if (current.sort == com.anisync.android.domain.ReviewSortOption.RANDOM) {
+                collected.shuffled()
+            } else {
+                collected
+            }
+            knownIds = knownIds + pageResults.map { it.id }
             _uiState.update {
                 it.copy(
-                    reviews = it.reviews + collected,
+                    reviews = it.reviews + pageResults,
                     hasNextPage = hasMore,
                     currentPage = page - 1,
                     isLoadingMore = false
