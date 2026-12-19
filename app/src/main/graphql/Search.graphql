@@ -80,6 +80,7 @@ query SearchMedia(
       status
       averageScore: weightedScore
       episodes
+      popularity
       chapters
       volumes
       type
