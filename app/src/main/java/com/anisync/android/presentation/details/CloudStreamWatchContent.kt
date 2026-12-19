@@ -164,7 +164,7 @@ internal fun CloudStreamWatchContent(
     fun savedPlaybackQuality(item: Map<String, Any?>): Int? = playbackStatePrefs.getInt("${playbackKey(item)}_quality", 0).takeIf { it > 0 }
     val providerPriorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
     val aliases = remember(mediaTitle, romajiTitle, englishTitle, synonyms) {
-        val primaryTitles = listOfNotNull(romajiTitle, englishTitle, mediaTitle)
+        val primaryTitles = listOfNotNull(mediaTitle, romajiTitle, englishTitle)
             .map(String::trim).filter(String::isNotBlank)
         val alternateTitles = primaryTitles.flatMap(::seasonTitleQueries)
         (alternateTitles + synonyms.map(String::trim).filter(String::isNotBlank))
