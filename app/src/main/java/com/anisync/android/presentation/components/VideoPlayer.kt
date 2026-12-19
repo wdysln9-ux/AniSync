@@ -1298,14 +1298,7 @@ internal fun PlayerSurface(
     val vignette = FullscreenVideoBridge.cinematicVignette.floatValue
     val zoom = FullscreenVideoBridge.cinematicZoom.floatValue
     val resolutionPercent = FullscreenVideoBridge.cinematicResolutionPercent.floatValue
-    var subtitleEditMode by remember(exoPlayer) { mutableStateOf(false) }
     val subtitleAnimeId = FullscreenVideoBridge.stretchAnimeId.value
-    LaunchedEffect(subtitleEditMode) {
-        if (subtitleEditMode) {
-            delay(15_000L)
-            subtitleEditMode = false
-        }
-    }
     var cinematicBackdrop by remember(exoPlayer) { mutableStateOf<CinematicBackdropView?>(null) }
     LaunchedEffect(exoPlayer, active, textureView) {
         val view = textureView ?: return@LaunchedEffect
@@ -1456,53 +1449,25 @@ internal fun PlayerSurface(
                     .padding(bottom = maxHeight * (FullscreenVideoBridge.subtitlePosition.floatValue + 0.06f))
                     .fillMaxWidth(0.92f)
                     .height(76.dp)
-                    .pointerInput(subtitleEditMode, subtitleAnimeId) {
-                        if (!subtitleEditMode) {
-                            detectTapGestures(onLongPress = { subtitleEditMode = true })
-                        } else {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                val heightPx = size.height.toFloat().coerceAtLeast(1f)
-                                val rawPosition = (
-                                    FullscreenVideoBridge.subtitlePosition.floatValue -
-                                        pan.y / heightPx * 0.28f
-                                    ).coerceIn(0.02f, 0.35f)
-                                val nextPosition = if (kotlin.math.abs(rawPosition - 0.08f) <= 0.012f) 0.08f else rawPosition
-                                val nextSize = (
-                                    FullscreenVideoBridge.subtitleSize.floatValue * zoom
-                                    ).coerceIn(2.5f, 9f)
-                                FullscreenVideoBridge.subtitlePosition.floatValue = nextPosition
-                                FullscreenVideoBridge.subtitleSize.floatValue = nextSize
-                                PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, nextPosition)
-                                PlayerPreferences.setSubtitleSizeForAnime(context, subtitleAnimeId, nextSize)
-                            }
+                    .pointerInput(subtitleAnimeId) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            val heightPx = size.height.toFloat().coerceAtLeast(1f)
+                            val rawPosition = (
+                                FullscreenVideoBridge.subtitlePosition.floatValue -
+                                    pan.y / heightPx * 0.28f
+                                ).coerceIn(0.02f, 0.35f)
+                            val nextPosition = if (kotlin.math.abs(rawPosition - 0.08f) <= 0.012f) 0.08f else rawPosition
+                            val nextSize = (
+                                FullscreenVideoBridge.subtitleSize.floatValue * zoom
+                                ).coerceIn(2.5f, 9f)
+                            FullscreenVideoBridge.subtitlePosition.floatValue = nextPosition
+                            FullscreenVideoBridge.subtitleSize.floatValue = nextSize
+                            PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, nextPosition)
+                            PlayerPreferences.setSubtitleSizeForAnime(context, subtitleAnimeId, nextSize)
                         }
-                    }
-                    .then(
-                        if (subtitleEditMode) Modifier
-                            .background(Color.Black.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
-                            .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-                        else Modifier
-                    ),
+                    },
                 contentAlignment = Alignment.Center
-            ) {
-                if (subtitleEditMode) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(0.72f)
-                                .height(1.dp)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f))
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Geser untuk posisi · Cubit untuk ukuran",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
+            ) {}
         }
 
     }
