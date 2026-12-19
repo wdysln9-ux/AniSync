@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.profile.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -420,6 +421,83 @@ private fun ProfileDisplayName(name: String, modifier: Modifier = Modifier, acco
 
 private const val NAME_SWITCH_ARROW = "account_switch_arrow"
 
+private data class ProfileOreTier(
+    val background: Color,
+    val foreground: Color,
+    val primary: Color,
+    val highlight: Color,
+    val isNetherStar: Boolean = false
+)
+
+private fun profileOreTier(episodes: Int): ProfileOreTier = when {
+    episodes >= 15_000 -> ProfileOreTier(
+        Color(0xFF3B3158), Color(0xFFF2E8FF), Color(0xFFE9D8FF), Color(0xFFFFFFFF), true
+    )
+    episodes >= 10_000 -> ProfileOreTier(
+        Color(0xFF49352B), Color(0xFFFFC18A), Color(0xFFB87548), Color(0xFFE5AD79)
+    )
+    episodes >= 7_000 -> ProfileOreTier(
+        Color(0xFF153D50), Color(0xFF8BEAFF), Color(0xFF39B9D5), Color(0xFFB8F5FF)
+    )
+    episodes >= 5_000 -> ProfileOreTier(
+        Color(0xFF173F2D), Color(0xFF8AF0AE), Color(0xFF35B96C), Color(0xFFB5FFD0)
+    )
+    episodes >= 3_000 -> ProfileOreTier(
+        Color(0xFF39264E), Color(0xFFE0B6FF), Color(0xFFAA70D5), Color(0xFFF0D8FF)
+    )
+    episodes >= 1_500 -> ProfileOreTier(
+        Color(0xFF4A3918), Color(0xFFFFDA78), Color(0xFFD6A52F), Color(0xFFFFE9A8)
+    )
+    episodes >= 500 -> ProfileOreTier(
+        Color(0xFF49352B), Color(0xFFE7B99A), Color(0xFF9B6549), Color(0xFFD6A184)
+    )
+    else -> ProfileOreTier(
+        Color(0xFF30343B), Color(0xFFD0D5DE), Color(0xFF69717D), Color(0xFFB5BBC5)
+    )
+}
+
+/** Small original pixel-art ore mark, drawn locally so the badge never depends on remote assets. */
+@Composable
+private fun OrePixelIcon(
+    primary: Color,
+    highlight: Color,
+    isNetherStar: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val cell = size.width / 8f
+        val rock = Color(0xFF25282D)
+        drawRect(rock)
+        val pixels = if (isNetherStar) {
+            listOf(
+                3 to 0, 4 to 0, 2 to 1, 3 to 1, 4 to 1, 5 to 1,
+                0 to 3, 1 to 3, 2 to 3, 3 to 2, 4 to 2, 5 to 3, 6 to 3, 7 to 3,
+                2 to 4, 3 to 4, 4 to 4, 5 to 4, 3 to 5, 4 to 5, 2 to 6, 5 to 6
+            )
+        } else {
+            listOf(
+                1 to 1, 2 to 1, 5 to 1, 6 to 1, 2 to 2, 3 to 2, 6 to 2,
+                1 to 3, 4 to 3, 5 to 3, 2 to 4, 3 to 4, 6 to 4,
+                1 to 5, 4 to 5, 5 to 5, 2 to 6, 3 to 6, 6 to 6
+            )
+        }
+        pixels.forEachIndexed { index, (x, y) ->
+            drawRect(
+                color = if (index % 3 == 0) highlight else primary,
+                topLeft = androidx.compose.ui.geometry.Offset(x * cell, y * cell),
+                size = androidx.compose.ui.geometry.Size(cell, cell)
+            )
+        }
+        if (!isNetherStar) {
+            drawRect(
+                color = highlight,
+                topLeft = androidx.compose.ui.geometry.Offset(cell, cell),
+                size = androidx.compose.ui.geometry.Size(cell, cell)
+            )
+        }
+    }
+}
+
 /**
  * Everything under the display name: level + donator badges, the mutual-follow chip, moderator role
  * chips, the active/joined meta, the counts and the way to People.
@@ -452,16 +530,28 @@ private fun ProfileIdentityDetails(
                 profile.episodesWatched.coerceAtLeast(0)
             }
             val formattedLevel = rememberIntegerFormat().format(level)
+            val oreTier = remember(level) { profileOreTier(level) }
             Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = oreTier.background,
                 shape = CircleShape
             ) {
-                Text(
-                    text = stringResource(R.string.profile_level, formattedLevel),
-                    style = MaterialTheme.typography.labelLarge.emphasis(),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    OrePixelIcon(
+                        primary = oreTier.primary,
+                        highlight = oreTier.highlight,
+                        isNetherStar = oreTier.isNetherStar,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.profile_level, formattedLevel),
+                        style = MaterialTheme.typography.labelLarge.emphasis(),
+                        color = oreTier.foreground
+                    )
+                }
             }
 
             DonatorBadge(
