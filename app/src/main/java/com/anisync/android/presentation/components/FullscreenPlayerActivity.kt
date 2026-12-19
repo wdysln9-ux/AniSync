@@ -93,6 +93,13 @@ internal object PlayerPreferences {
     private const val SUBTITLE_OPACITY = "subtitle_opacity"
     private const val SUBTITLE_OUTLINE_OPACITY = "subtitle_outline_opacity"
     private const val SUBTITLE_BOLD = "subtitle_bold"
+    private const val SUBTITLE_FONT = "subtitle_font"
+    private const val SUBTITLE_TEXT_COLOR = "subtitle_text_color"
+    private const val SUBTITLE_EDGE_COLOR = "subtitle_edge_color"
+    private const val SUBTITLE_EDGE_MODE = "subtitle_edge_mode"
+    private const val SUBTITLE_BACKGROUND_COLOR = "subtitle_background_color"
+    private const val SUBTITLE_BACKGROUND_OPACITY = "subtitle_background_opacity"
+    private const val SUBTITLE_ITALIC = "subtitle_italic"
 
     private fun prefs(context: android.content.Context) =
         context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
@@ -171,6 +178,20 @@ internal object PlayerPreferences {
     fun setSubtitleOutlineOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_OPACITY, value.coerceIn(0f, 1f)).apply() }
     fun subtitleBold(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_BOLD, false)
     fun setSubtitleBold(context: android.content.Context, value: Boolean) { prefs(context).edit().putBoolean(SUBTITLE_BOLD, value).apply() }
+    fun subtitleFont(context: android.content.Context) = prefs(context).getString(SUBTITLE_FONT, "sans-serif") ?: "sans-serif"
+    fun setSubtitleFont(context: android.content.Context, value: String) { prefs(context).edit().putString(SUBTITLE_FONT, value).apply() }
+    fun subtitleTextColor(context: android.content.Context) = prefs(context).getInt(SUBTITLE_TEXT_COLOR, android.graphics.Color.WHITE)
+    fun setSubtitleTextColor(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_TEXT_COLOR, value).apply() }
+    fun subtitleEdgeColor(context: android.content.Context) = prefs(context).getInt(SUBTITLE_EDGE_COLOR, android.graphics.Color.BLACK)
+    fun setSubtitleEdgeColor(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_EDGE_COLOR, value).apply() }
+    fun subtitleEdgeMode(context: android.content.Context) = prefs(context).getInt(SUBTITLE_EDGE_MODE, 1).coerceIn(0, 2)
+    fun setSubtitleEdgeMode(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_EDGE_MODE, value.coerceIn(0, 2)).apply() }
+    fun subtitleBackgroundColor(context: android.content.Context) = prefs(context).getInt(SUBTITLE_BACKGROUND_COLOR, android.graphics.Color.BLACK)
+    fun setSubtitleBackgroundColor(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_BACKGROUND_COLOR, value).apply() }
+    fun subtitleBackgroundOpacity(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_BACKGROUND_OPACITY, 0f).coerceIn(0f, 1f)
+    fun setSubtitleBackgroundOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_BACKGROUND_OPACITY, value.coerceIn(0f, 1f)).apply() }
+    fun subtitleItalic(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_ITALIC, false)
+    fun setSubtitleItalic(context: android.content.Context, value: Boolean) { prefs(context).edit().putBoolean(SUBTITLE_ITALIC, value).apply() }
     // Stretch is the only player preference scoped to an anime.
     // If no anime ID is available, use the default and do not persist globally.
     private fun stretchScaleKey(animeId: Int) = "${STRETCH_SCALE}_anime_${animeId}"
@@ -237,6 +258,13 @@ internal object FullscreenVideoBridge {
     val subtitleOpacity = mutableFloatStateOf(1f)
     val subtitleOutlineOpacity = mutableFloatStateOf(1f)
     val subtitleBold = mutableStateOf(false)
+    val subtitleFont = mutableStateOf("sans-serif")
+    val subtitleTextColor = mutableIntStateOf(android.graphics.Color.WHITE)
+    val subtitleEdgeColor = mutableIntStateOf(android.graphics.Color.BLACK)
+    val subtitleEdgeMode = mutableIntStateOf(1)
+    val subtitleBackgroundColor = mutableIntStateOf(android.graphics.Color.BLACK)
+    val subtitleBackgroundOpacity = mutableFloatStateOf(0f)
+    val subtitleItalic = mutableStateOf(false)
 }
 
 /**
