@@ -322,6 +322,7 @@ class DiscoverRepositoryImpl @Inject constructor(
                         else -> null
                     },
                     averageScore = media.averageScore,
+                    popularity = media.popularity,
                     seasonYear = media.seasonYear,
                     season = media.season
                 )
