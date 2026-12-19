@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.geometry.Offset
@@ -75,6 +77,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import android.graphics.BitmapFactory
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -429,8 +432,14 @@ private fun ProfileDisplayName(name: String, modifier: Modifier = Modifier, acco
 
 private const val NAME_SWITCH_ARROW = "account_switch_arrow"
 
-private enum class ProfileOreIcon {
-    COAL, IRON_INGOT, GOLD_INGOT, EMERALD, DIAMOND, NETHERITE_INGOT, NETHER_STAR
+private enum class ProfileOreIcon(val assetName: String) {
+    COAL("coal"),
+    IRON_INGOT("iron_ingot"),
+    GOLD_INGOT("gold_ingot"),
+    EMERALD("emerald"),
+    DIAMOND("diamond"),
+    NETHERITE_INGOT("netherite_ingot"),
+    NETHER_STAR("nether_star")
 }
 
 private data class ProfileOreTier(
@@ -465,9 +474,54 @@ private fun profileOreTier(episodes: Int): ProfileOreTier = when {
     )
 }
 
-/** Detailed 16x16 pixel-art inventory sprites, rendered with crisp square pixels. */
+/**
+ * Loads a replaceable PNG from res/drawable-nodpi.
+ * File names: profile_ore_coal.png, profile_ore_iron_ingot.png, etc.
+ * Keeps the current pixel sprite as a fallback until the PNG is added.
+ */
 @Composable
 private fun OrePixelIcon(
+    primary: Color,
+    highlight: Color,
+    icon: ProfileOreIcon,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val bitmap = remember(icon) {
+        val resourceId = context.resources.getIdentifier(
+            "profile_ore_${icon.assetName}",
+            "drawable",
+            context.packageName
+        )
+        if (resourceId != 0) {
+            runCatching {
+                BitmapFactory.decodeResource(context.resources, resourceId)?.asImageBitmap()
+            }.getOrNull()
+        } else {
+            null
+        }
+    }
+
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            modifier = modifier,
+            contentScale = ContentScale.Fit
+        )
+    } else {
+        OrePixelFallback(
+            primary = primary,
+            highlight = highlight,
+            icon = icon,
+            modifier = modifier
+        )
+    }
+}
+
+/** Existing pixel-art fallback, used until a matching PNG is added. */
+@Composable
+private fun OrePixelFallback(
     primary: Color,
     highlight: Color,
     icon: ProfileOreIcon,
