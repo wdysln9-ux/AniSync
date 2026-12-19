@@ -2392,6 +2392,14 @@ internal fun VideoControlsOverlay(
                                 poke()
                             }
                         )
+                        DropdownMenuItem(
+                            text = { Text("Pengaturan pemutar") },
+                            onClick = {
+                                quickSettingsExpanded = false
+                                playerSettingsExpanded = true
+                                poke()
+                            }
+                        )
                     } else {
                         listOf(0.5f, 1f, 2f, 3f, 4f).forEach { speed ->
                             DropdownMenuItem(
@@ -2433,6 +2441,14 @@ internal fun VideoControlsOverlay(
                             onClick = {
                                 quickSettingsExpanded = false
                                 cinematicSettingsExpanded = true
+                                poke()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Pengaturan pemutar") },
+                            onClick = {
+                                quickSettingsExpanded = false
+                                playerSettingsExpanded = true
                                 poke()
                             }
                         )
