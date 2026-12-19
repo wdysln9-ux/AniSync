@@ -65,7 +65,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.offset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
@@ -433,6 +433,7 @@ private fun ProfileDisplayName(name: String, modifier: Modifier = Modifier, acco
 
 private const val NAME_SWITCH_ARROW = "account_switch_arrow"
 
+@Composable
 fun ProfileIdentityDetails(
     profile: UserProfile,
     isOwnProfile: Boolean,
