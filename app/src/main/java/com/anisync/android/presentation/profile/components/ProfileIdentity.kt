@@ -509,8 +509,11 @@ fun ProfileIdentityDetails(
 
         if (!isOwnProfile) {
             Spacer(modifier = Modifier.height(8.dp))
+            val now = System.currentTimeMillis()
+            val activeAt = profile.activeAt?.takeIf { it > 0L }
+            val isOnline = activeAt != null && now >= activeAt && now - activeAt <= 15L * 60L * 1000L
             val activeTime = remember(profile.activeAt) {
-                profile.activeAt?.takeIf { it > 0L }?.let(::formatLastSeenWhatsApp).orEmpty()
+                activeAt?.let(::formatLastSeenWhatsApp).orEmpty()
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -518,14 +521,22 @@ fun ProfileIdentityDetails(
             ) {
                 joinedDate?.let {
                     Text(
-                        text = stringResource(R.string.profile_joined, it) + if (activeTime.isNotEmpty()) "  ·" else "",
+                        text = stringResource(R.string.profile_joined, it) + if (isOnline || activeTime.isNotEmpty()) "  ·" else "",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false
                     )
                 }
-                if (activeTime.isNotEmpty()) {
+                if (isOnline) {
+                    Text(
+                        text = "Online",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                } else if (activeTime.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.profile_active, activeTime),
                         style = MaterialTheme.typography.bodyMedium,
