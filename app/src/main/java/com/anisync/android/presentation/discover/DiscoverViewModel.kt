@@ -836,7 +836,15 @@ class DiscoverViewModel @Inject constructor(
             is Result.Error -> SectionFeed<AiringEpisode>(isLoading = false, error = result.message)
         }
         _uiState.update {
-            if (it.mediaType != mediaType) it else it.copy(feeds = it.feeds.copy(airingToday = feed))
+            // A previous scope request can finish after the user toggles the Calendar
+            // between "following only" and "everything". Never let that stale response
+            // overwrite the rail for the newly selected scope.
+            val currentFollowingOnly = appSettings.getCalendarFollowingOnlyPreference() == true
+            if (it.mediaType != mediaType || currentFollowingOnly != followingOnly) {
+                it
+            } else {
+                it.copy(feeds = it.feeds.copy(airingToday = feed))
+            }
         }
     }
 
