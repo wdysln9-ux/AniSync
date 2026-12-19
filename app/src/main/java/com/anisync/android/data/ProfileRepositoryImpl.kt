@@ -287,7 +287,16 @@ class ProfileRepositoryImpl @Inject constructor(
                 bannerUrl = user.bannerImage,
                 about = user.about,
                 aboutMarkdown = user.aboutRaw,
-                activeAt = user.updatedAt?.toLong()?.times(1000),
+                activeAt = user.id?.let { profileUserId ->
+                    activities.asSequence()
+                        .filter {
+                            it.userId == profileUserId &&
+                                it.type != com.anisync.android.domain.ActivityType.MESSAGE
+                        }
+                        .map { it.timestamp }
+                        .filter { it > 0L }
+                        .maxOrNull()
+                },
                 animeCount = stats?.count ?: 0,
                 episodesWatched = stats?.episodesWatched ?: 0,
                 daysWatched = daysWatched,
@@ -352,7 +361,9 @@ class ProfileRepositoryImpl @Inject constructor(
                 val loaded = result.data
                 // Activities that did not load would otherwise replace the saved ones with nothing.
                 val kept = if (loaded.activitiesFailed) {
-                    userProfileDao.get(loaded.profile.id)?.let { loaded.profile.copy(activities = it.activities) } ?: loaded.profile
+                    userProfileDao.get(loaded.profile.id)?.let {
+                        loaded.profile.copy(activities = it.activities, activeAt = it.activeAt)
+                    } ?: loaded.profile
                 } else {
                     loaded.profile
                 }
