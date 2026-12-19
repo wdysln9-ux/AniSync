@@ -1300,6 +1300,12 @@ internal fun PlayerSurface(
     val resolutionPercent = FullscreenVideoBridge.cinematicResolutionPercent.floatValue
     var subtitleEditMode by remember(exoPlayer) { mutableStateOf(false) }
     val subtitleAnimeId = FullscreenVideoBridge.stretchAnimeId.value
+    LaunchedEffect(subtitleEditMode) {
+        if (subtitleEditMode) {
+            delay(15_000L)
+            subtitleEditMode = false
+        }
+    }
     var cinematicBackdrop by remember(exoPlayer) { mutableStateOf<CinematicBackdropView?>(null) }
     LaunchedEffect(exoPlayer, active, textureView) {
         val view = textureView ?: return@LaunchedEffect
@@ -1480,7 +1486,7 @@ internal fun PlayerSurface(
             ) {
                 if (subtitleEditMode) {
                     Text(
-                        "Geser untuk posisi · Cubit untuk ukuran · Tahan untuk selesai",
+                        "Geser untuk posisi · Cubit untuk ukuran · Mode edit berakhir otomatis",
                         color = Color.White,
                         style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center
