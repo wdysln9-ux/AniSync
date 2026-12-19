@@ -255,97 +255,130 @@ fun CharacterSkeletonContent() {
 
 @Composable
 fun DetailsSkeletonBanner(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxWidth().height(220.dp).shimmerEffect())
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(topInset + 220.dp)
+            .shimmerEffect()
+    )
 }
 
 @Composable
 fun DetailsSkeletonContent(onBackClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val horizontalPadding = dimensionResource(R.dimen.spacing_large)
     val cardShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_extra_large))
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 40.dp)
+        contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
     ) {
-        // Hero area: banner is drawn by DetailsSkeletonBanner behind this content.
+        // Match PageHeaderSection/headerHeight: status bar + 330dp, with the same
+        // 120x180 cover and title/metadata column anchored to the bottom.
         item(key = "skeleton_hero") {
-            Column {
-                Box(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(topInset + 330.dp)
+            ) {
+                Column(
                     modifier = Modifier
+                        .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .height(164.dp)
+                        .padding(horizontal = horizontalPadding)
+                        .padding(bottom = 8.dp)
                 ) {
-                    PlaceholderBlock(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = horizontalPadding)
-                            .width(116.dp)
-                            .height(164.dp),
-                        shape = cardShape
-                    )
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(start = 140.dp, end = horizontalPadding, bottom = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom
                     ) {
-                        PlaceholderBlock(Modifier.fillMaxWidth().height(23.dp))
-                        PlaceholderBlock(Modifier.fillMaxWidth(0.72f).height(18.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PlaceholderBlock(Modifier.width(38.dp).height(13.dp))
-                            PlaceholderBlock(Modifier.width(44.dp).height(13.dp))
-                            PlaceholderBlock(Modifier.width(34.dp).height(13.dp))
-                        }
-                        PlaceholderBlock(Modifier.fillMaxWidth(0.82f).height(16.dp))
-                    }
-                }
-                Spacer(Modifier.height(18.dp))
-                // Favorite/share and list-tracking actions.
-                Row(
-                    modifier = Modifier.padding(horizontal = horizontalPadding),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    PlaceholderBlock(Modifier.weight(1f).height(46.dp), shape = CircleShape)
-                    PlaceholderBlock(Modifier.width(48.dp).height(46.dp), shape = CircleShape)
-                }
-                Spacer(Modifier.height(12.dp))
-                PlaceholderBlock(
-                    Modifier.padding(horizontal = horizontalPadding).fillMaxWidth().height(112.dp),
-                    shape = cardShape
-                )
-                Spacer(Modifier.height(16.dp))
-                Column(Modifier.padding(horizontal = horizontalPadding)) {
-                    PlaceholderBlock(Modifier.width(76.dp).height(14.dp))
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(92.dp, 76.dp, 104.dp).forEach { chipWidth ->
-                            PlaceholderBlock(Modifier.width(chipWidth).height(32.dp), shape = CircleShape)
+                        PlaceholderBlock(
+                            Modifier
+                                .width(120.dp)
+                                .height(180.dp),
+                            shape = cardShape
+                        )
+                        Spacer(Modifier.width(dimensionResource(R.dimen.spacing_medium)))
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(bottom = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            PlaceholderBlock(Modifier.fillMaxWidth().height(23.dp))
+                            PlaceholderBlock(Modifier.fillMaxWidth(0.76f).height(18.dp))
+                            Spacer(Modifier.height(1.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                PlaceholderBlock(Modifier.width(42.dp).height(14.dp))
+                                PlaceholderBlock(Modifier.width(54.dp).height(14.dp))
+                            }
+                            Spacer(Modifier.height(1.dp))
+                            PlaceholderBlock(Modifier.width(74.dp).height(15.dp))
                         }
                     }
                 }
-                Spacer(Modifier.height(20.dp))
             }
         }
 
-        // Tab strip, matching the real shared tabs.
+        // The real page places its tracker immediately after the header. There is no
+        // separate favourite/share row here; those actions live in the app bar.
+        item(key = "skeleton_tracking") {
+            Column {
+                Spacer(Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                PlaceholderBlock(
+                    Modifier
+                        .padding(horizontal = horizontalPadding)
+                        .fillMaxWidth()
+                        .height(TrackedCardHeight),
+                    shape = cardShape
+                )
+            }
+        }
+
+        // Streaming providers sit after tracking/optional notes and before the shared tabs.
+        item(key = "skeleton_watch_on") {
+            Column {
+                Spacer(Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                Column(Modifier.padding(horizontal = horizontalPadding)) {
+                    PlaceholderBlock(Modifier.width(76.dp).height(14.dp))
+                    Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
+                    Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))) {
+                        listOf(108.dp, 76.dp, 88.dp).forEach { chipWidth ->
+                            PlaceholderBlock(
+                                Modifier.width(chipWidth).height(32.dp),
+                                shape = CircleShape
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+            }
+        }
+
+        // Same 64dp slot used by the real shared tab strip on every pager page.
         item(key = "skeleton_tabs") {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPadding)
+                    .height(64.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf(76.dp, 58.dp, 58.dp, 62.dp, 62.dp).forEachIndexed { index, width ->
+                listOf(76.dp, 58.dp, 58.dp, 62.dp, 62.dp).forEach { width ->
                     PlaceholderBlock(
                         Modifier.width(width).height(40.dp),
                         shape = RoundedCornerShape(14.dp)
                     )
                 }
             }
-            Spacer(Modifier.height(20.dp))
         }
 
-        // Overview tab: synopsis, information, genres/tags and external services.
+        // Overview content follows the same order and outer spacing as the real page.
         item(key = "skeleton_synopsis") {
             Column(Modifier.padding(horizontal = horizontalPadding)) {
+                Spacer(Modifier.height(dimensionResource(R.dimen.spacing_large)))
                 PlaceholderBlock(Modifier.width(112.dp).height(20.dp))
                 Spacer(Modifier.height(12.dp))
                 PlaceholderBlock(Modifier.fillMaxWidth().height(14.dp))
@@ -371,14 +404,14 @@ fun DetailsSkeletonContent(onBackClick: (() -> Unit)? = null, modifier: Modifier
                 PlaceholderBlock(Modifier.width(104.dp).height(20.dp))
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(78.dp, 96.dp, 70.dp).forEach { w ->
-                        PlaceholderBlock(Modifier.width(w).height(32.dp), shape = CircleShape)
+                    listOf(78.dp, 96.dp, 70.dp).forEach { width ->
+                        PlaceholderBlock(Modifier.width(width).height(32.dp), shape = CircleShape)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(88.dp, 68.dp, 102.dp, 72.dp).forEach { w ->
-                        PlaceholderBlock(Modifier.width(w).height(32.dp), shape = CircleShape)
+                    listOf(88.dp, 68.dp, 102.dp, 72.dp).forEach { width ->
+                        PlaceholderBlock(Modifier.width(width).height(32.dp), shape = CircleShape)
                     }
                 }
                 Spacer(Modifier.height(22.dp))
@@ -402,11 +435,13 @@ fun DetailsSkeletonContent(onBackClick: (() -> Unit)? = null, modifier: Modifier
             }
         }
 
-        // Lower-page rails are represented too, so the skeleton feels like a full page.
         items(2) { rail ->
             Column {
                 PlaceholderBlock(
-                    Modifier.padding(horizontal = horizontalPadding).width(if (rail == 0) 142.dp else 124.dp).height(20.dp)
+                    Modifier
+                        .padding(horizontal = horizontalPadding)
+                        .width(if (rail == 0) 142.dp else 124.dp)
+                        .height(20.dp)
                 )
                 Spacer(Modifier.height(14.dp))
                 Row(
