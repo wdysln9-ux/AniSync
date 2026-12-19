@@ -72,13 +72,29 @@ class SearchRepositoryImpl @Inject constructor(
     private val inflight = InflightTracker()
     private val randomPageSelections = ConcurrentHashMap<String, MutableSet<Int>>()
 
-    /** Pick a page from the full filtered AniList result set, without shuffling only the loaded page. */
+    /**
+     * Split the popularity-descending result set into three rank-based groups:
+     * high, medium, and low popularity. Logical pages rotate between those groups,
+     * while pages are selected randomly within each group and aren't repeated until
+     * every available page has been used.
+     */
     private fun randomPage(key: String, totalPages: Int, logicalPage: Int): Int =
         synchronized(randomPageSelections) {
             val used = randomPageSelections.getOrPut(key) { mutableSetOf() }
-            if (logicalPage == 1) used.clear()
-            if (used.size >= totalPages) used.clear()
-            val selected = (1..totalPages).filterNot { it in used }.random()
+            if (logicalPage == 1 || used.size >= totalPages) used.clear()
+
+            val groups = (1..totalPages).groupBy { page ->
+                (((page - 1) * 3) / totalPages).coerceAtMost(2)
+            }
+            val preferredGroup = (logicalPage - 1) % 3
+            val selected = (0 until 3)
+                .map { offset -> (preferredGroup + offset) % 3 }
+                .asSequence()
+                .mapNotNull { group -> groups[group]?.filterNot { it in used } }
+                .firstOrNull { it.isNotEmpty() }
+                ?.random()
+                ?: (1..totalPages).filterNot { it in used }.random()
+
             used.add(selected)
             selected
         }
