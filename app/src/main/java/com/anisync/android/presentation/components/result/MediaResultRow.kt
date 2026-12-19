@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -175,7 +176,8 @@ fun DiscoverResultRow(
             scoreStar = true,
             scoreTint = entry.averageScore?.toDouble()?.let(::communityScoreTint) ?: MaterialTheme.colorScheme.onSurfaceVariant,
             scoreProgress = entry.averageScore?.toDouble(),
-            entry = entry
+            entry = entry,
+            popularity = entry.popularity?.takeIf { entry.type == MediaType.ANIME && it > 0 }
         )
     }
 }
@@ -377,7 +379,8 @@ private fun FactsBand(
     scoreStar: Boolean,
     scoreTint: Color,
     scoreProgress: Double?,
-    entry: LibraryEntry
+    entry: LibraryEntry,
+    popularity: Int? = null
 ) {
     val countdown = entry.dynamicTimeUntilAiring
     val nextEpisode = entry.nextAiringEpisode
@@ -387,7 +390,37 @@ private fun FactsBand(
         entry.releaseStatusLabel()
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        facts?.let { FactsText(it) }
+        if (facts != null || popularity != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (facts != null) {
+                    Box(modifier = Modifier.weight(1f, fill = false)) {
+                        FactsText(facts)
+                    }
+                }
+                popularity?.let { count ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Visibility,
+                            contentDescription = "Popularitas",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = formatPopularity(count),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
         if (score != null || state != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -436,6 +469,18 @@ private fun FactsText(text: String) {
         overflow = TextOverflow.Ellipsis
     )
 }
+
+/** Compact AniList popularity, matching the poster badge. */
+private fun formatPopularity(value: Int): String = when {
+    value >= 1_000_000 -> compactPopularity(value / 1_000_000.0, "jt")
+    value >= 1_000 -> compactPopularity(value / 1_000.0, "rb")
+    else -> value.toString()
+}
+
+private fun compactPopularity(value: Double, suffix: String): String =
+    String.format(java.util.Locale.US, "%.1f", value)
+        .removeSuffix(".0")
+        .replace('.', ',') + suffix
 
 /** A 14dp glyph and a bold value: the score with its star, favourites with their heart. */
 @Composable
