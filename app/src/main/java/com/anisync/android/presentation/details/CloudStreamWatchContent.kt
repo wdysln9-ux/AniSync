@@ -1134,7 +1134,7 @@ private fun seasonTitleQueries(value: String): List<String> {
     if (title.isBlank()) return emptyList()
 
     val queries = mutableListOf(title)
-    val ordinalSeason = Regex("""\\b(\\d+)(?:st|nd|rd|th)\\s+season\\b""", RegexOption.IGNORE_CASE)
+    val ordinalSeason = Regex("""\b(\d+)(?:st|nd|rd|th)\s+season\b""", RegexOption.IGNORE_CASE)
     val normalizedOrdinal = ordinalSeason.replace(title) { match ->
         "Season ${match.groupValues[1]}"
     }
@@ -1146,7 +1146,7 @@ private fun seasonTitleQueries(value: String): List<String> {
         "II" to 2, "III" to 3, "IV" to 4, "V" to 5,
         "VI" to 6, "VII" to 7, "VIII" to 8, "IX" to 9, "X" to 10
     )
-    val trailingRoman = Regex("""\\s+(II|III|IV|V|VI|VII|VIII|IX|X)$""", RegexOption.IGNORE_CASE)
+    val trailingRoman = Regex("""\s+(II|III|IV|V|VI|VII|VIII|IX|X)$""", RegexOption.IGNORE_CASE)
     val romanMatch = trailingRoman.find(title)
     if (romanMatch != null) {
         val number = romanSeasons[romanMatch.groupValues[1].uppercase(Locale.ROOT)]
