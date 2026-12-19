@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Notes
@@ -857,6 +858,8 @@ fun AppearanceRow(
     meta: String,
     role: String?,
     roleHighlighted: Boolean = role.equals("MAIN", ignoreCase = true),
+    episodes: Int? = null,
+    popularity: Int? = null,
     score: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -913,13 +916,7 @@ fun AppearanceRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(2.dp))
-                Text(
-                    text = meta,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                MediaMetaLine(meta = meta, episodes = episodes, popularity = popularity)
                 Spacer(Modifier.height(6.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -957,6 +954,64 @@ fun AppearanceRow(
         }
     }
 }
+
+
+/** Keeps the existing card metadata line while adding the compact popularity cue used in search. */
+@Composable
+private fun MediaMetaLine(meta: String, episodes: Int?, popularity: Int?) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = meta,
+            modifier = Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        episodes?.takeIf { it > 0 }?.let { count ->
+            Text(
+                text = "$count eps",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        popularity?.takeIf { it > 0 }?.let { count ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Visibility,
+                    contentDescription = "Popularitas",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(13.dp)
+                )
+                Text(
+                    text = compactMediaPopularity(count),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+private fun compactMediaPopularity(value: Int): String = when {
+    value >= 1_000_000 -> compactMediaCount(value / 1_000_000.0, "jt")
+    value >= 1_000 -> compactMediaCount(value / 1_000.0, "rb")
+    else -> value.toString()
+}
+
+private fun compactMediaCount(value: Double, suffix: String): String =
+    String.format(Locale.US, "%.1f", value)
+        .removeSuffix(".0")
+        .replace('.', ',') + suffix
 
 /** MAIN / SUPPORTING, tinted so the leading role reads first. */
 @Composable
@@ -1089,6 +1144,8 @@ fun CreditRow(
     meta: String,
     coverUrl: String?,
     cover: CoverImage?,
+    episodes: Int? = null,
+    popularity: Int? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1134,12 +1191,7 @@ fun CreditRow(
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    text = meta,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
+                MediaMetaLine(meta = meta, episodes = episodes, popularity = popularity)
             }
         }
     }
