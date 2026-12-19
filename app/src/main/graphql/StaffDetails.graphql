@@ -35,6 +35,9 @@ fragment StaffVoicedCharacterFields on CharacterEdge {
         startDate {
             year
         }
+        season
+        seasonYear
+        episodes
         type
         popularity
         averageScore: weightedScore
