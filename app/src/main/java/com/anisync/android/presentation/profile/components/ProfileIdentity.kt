@@ -121,6 +121,7 @@ import com.anisync.android.util.ShareUtils
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
+import kotlin.random.Random
 import com.anisync.android.presentation.util.rememberIntegerFormat
 import com.anisync.android.presentation.profile.util.isProfileOnline
 
@@ -610,16 +611,60 @@ private fun ProfileIdentityDetails(
                 ),
                 label = "profile-level-shimmer-progress"
             )
+            val gradientColors = remember(oreTier.icon) {
+                when (oreTier.icon) {
+                    ProfileOreIcon.COAL -> listOf(
+                        Color(0xFF34465F), Color(0xFF526D85), Color(0xFF687A91)
+                    )
+                    ProfileOreIcon.IRON_INGOT -> listOf(
+                        Color(0xFF86513F), Color(0xFFB87965), Color(0xFFA17F88)
+                    )
+                    ProfileOreIcon.GOLD_INGOT -> listOf(
+                        Color(0xFFA85E24), Color(0xFFE0A638), Color(0xFFEBD17B)
+                    )
+                    ProfileOreIcon.EMERALD -> listOf(
+                        Color(0xFF12634C), Color(0xFF28A77A), Color(0xFF91C98A)
+                    )
+                    ProfileOreIcon.DIAMOND -> listOf(
+                        Color(0xFF2858A1), Color(0xFF26A9C8), Color(0xFF7B83D4), Color(0xFF8EDCE8)
+                    )
+                    ProfileOreIcon.NETHERITE_INGOT -> listOf(
+                        Color(0xFF792542), Color(0xFFC13C59), Color(0xFFA744A0), Color(0xFF7652B9)
+                    )
+                    ProfileOreIcon.NETHER_STAR -> listOf(
+                        Color(0xFF50328C), Color(0xFFA34FC2), Color(0xFFD66FAD),
+                        Color(0xFF65B7D6), Color(0xFFD6AE55)
+                    )
+                }
+            }
+            val gradientStart = remember { Random.nextFloat() * 0.4f }
+            val gradientProgress by shimmer.animateFloat(
+                initialValue = gradientStart,
+                targetValue = gradientStart + 0.55f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(
+                        durationMillis = when (oreTier.icon) {
+                            ProfileOreIcon.COAL -> 15000
+                            ProfileOreIcon.IRON_INGOT -> 14000
+                            ProfileOreIcon.GOLD_INGOT -> 13000
+                            ProfileOreIcon.EMERALD -> 12000
+                            ProfileOreIcon.DIAMOND -> 11000
+                            ProfileOreIcon.NETHERITE_INGOT -> 10000
+                            ProfileOreIcon.NETHER_STAR -> 9500
+                        }
+                    ),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "profile-level-gradient-progress"
+            )
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(
-                                oreTier.primary.copy(alpha = 0.96f),
-                                oreTier.background,
-                                oreTier.primary.copy(alpha = 0.78f)
-                            )
+                            colors = gradientColors,
+                            start = Offset(gradientProgress * 520f, 0f),
+                            end = Offset((gradientProgress + 1f) * 520f, 220f)
                         )
                     )
                     .border(1.dp, oreTier.highlight.copy(alpha = 0.9f), CircleShape)
