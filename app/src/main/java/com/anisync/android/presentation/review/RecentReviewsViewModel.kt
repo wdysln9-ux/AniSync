@@ -213,23 +213,32 @@ class RecentReviewsViewModel @Inject constructor(
         viewModelScope.launch(requestSource("reviews.list")) {
             _uiState.update { it.copy(isLoadingMore = true) }
 
-            when (val result = fetch(page = current.currentPage + 1)) {
-                is Result.Success -> {
-                    val newReviews = filterGenres(result.data.reviews).filter { it.id !in knownIds }
-                    knownIds = knownIds + newReviews.map { it.id }
-                    _uiState.update {
-                        it.copy(
-                            reviews = it.reviews + newReviews,
-                            hasNextPage = result.data.hasNextPage,
-                            currentPage = current.currentPage + 1,
-                            isLoadingMore = false
-                        )
+            var page = current.currentPage + 1
+            val collected = mutableListOf<com.anisync.android.domain.MediaReview>()
+            var hasMore: Boolean
+            do {
+                when (val result = fetch(page)) {
+                    is Result.Success -> {
+                        collected += filterGenres(result.data.reviews)
+                            .filter { it.id !in knownIds && collected.none { item -> item.id == it.id } }
+                        hasMore = result.data.hasNextPage
+                        page++
+                    }
+                    is Result.Error -> {
+                        _uiState.update { it.copy(isLoadingMore = false) }
+                        return@launch
                     }
                 }
+            } while (collected.size < 20 && hasMore && page <= 500)
 
-                is Result.Error -> {
-                    _uiState.update { it.copy(isLoadingMore = false) }
-                }
+            knownIds = knownIds + collected.map { it.id }
+            _uiState.update {
+                it.copy(
+                    reviews = it.reviews + collected,
+                    hasNextPage = hasMore,
+                    currentPage = page - 1,
+                    isLoadingMore = false
+                )
             }
         }
     }
