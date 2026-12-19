@@ -1360,7 +1360,7 @@ internal fun PlayerSurface(
         }
     }
 
-    Box(modifier) {
+    BoxWithConstraints(modifier) {
         if (cinematicActive) {
             // Keep all cinematic color overlays inside the duplicated backdrop layer.
             // The foreground TextureView below must remain completely untouched.
@@ -1453,7 +1453,7 @@ internal fun PlayerSurface(
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 92.dp)
+                    .padding(bottom = maxHeight * (FullscreenVideoBridge.subtitlePosition.floatValue + 0.06f))
                     .fillMaxWidth(0.92f)
                     .height(76.dp)
                     .pointerInput(subtitleEditMode, subtitleAnimeId) {
@@ -1462,10 +1462,11 @@ internal fun PlayerSurface(
                         } else {
                             detectTransformGestures { _, pan, zoom, _ ->
                                 val heightPx = size.height.toFloat().coerceAtLeast(1f)
-                                val nextPosition = (
+                                val rawPosition = (
                                     FullscreenVideoBridge.subtitlePosition.floatValue -
                                         pan.y / heightPx * 0.28f
                                     ).coerceIn(0.02f, 0.35f)
+                                val nextPosition = if (kotlin.math.abs(rawPosition - 0.08f) <= 0.012f) 0.08f else rawPosition
                                 val nextSize = (
                                     FullscreenVideoBridge.subtitleSize.floatValue * zoom
                                     ).coerceIn(2.5f, 9f)
@@ -1485,12 +1486,21 @@ internal fun PlayerSurface(
                 contentAlignment = Alignment.Center
             ) {
                 if (subtitleEditMode) {
-                    Text(
-                        "Geser untuk posisi · Cubit untuk ukuran · Mode edit berakhir otomatis",
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(0.72f)
+                                .height(1.dp)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f))
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Geser untuk posisi · Cubit untuk ukuran",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
