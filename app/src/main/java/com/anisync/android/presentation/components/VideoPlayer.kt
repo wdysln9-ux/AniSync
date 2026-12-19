@@ -1,3 +1,41 @@
+/**
+ * Media3's public CaptionStyleCompat exposes edge type and color, but not the edge geometry.
+ * Adjust the CanvasSubtitleOutput painters so the thickness/blur/distance controls change the
+ * actual glyph rendering rather than acting as decorative sliders.
+ */
+private class AdjustableSubtitleView(context: android.content.Context) : SubtitleView(context) {
+    var outlineWidthDp: Float = 2f
+    var shadowRadiusDp: Float = 2f
+    var shadowDistanceDp: Float = 2f
+    private var lastSignature: String = ""
+    private var lastPainterCount: Int = -1
+
+    override fun dispatchDraw(canvas: android.graphics.Canvas) {
+        applyPainterGeometry()
+        super.dispatchDraw(canvas)
+    }
+
+    private fun applyPainterGeometry() {
+        runCatching {
+            val outputField = SubtitleView::class.java.getDeclaredField("output").apply { isAccessible = true }
+            val output = outputField.get(this) ?: return
+            val paintersField = output.javaClass.getDeclaredField("painters").apply { isAccessible = true }
+            val painters = paintersField.get(output) as? List<*> ?: return
+            val signature = "${outlineWidthDp}:${shadowRadiusDp}:${shadowDistanceDp}"
+            if (signature == lastSignature && painters.size == lastPainterCount) return
+            val density = resources.displayMetrics.density
+            painters.filterNotNull().forEach { painter ->
+                val painterClass = painter.javaClass
+                painterClass.getDeclaredField("outlineWidth").apply { isAccessible = true }.setFloat(painter, outlineWidthDp * density)
+                painterClass.getDeclaredField("shadowRadius").apply { isAccessible = true }.setFloat(painter, shadowRadiusDp * density)
+                painterClass.getDeclaredField("shadowOffset").apply { isAccessible = true }.setFloat(painter, shadowDistanceDp * density)
+            }
+            lastSignature = signature
+            lastPainterCount = painters.size
+        }
+    }
+}
+
 @file:kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.anisync.android.presentation.components
@@ -303,6 +341,9 @@ fun VideoPlayer(
         FullscreenVideoBridge.subtitleBackgroundColor.intValue = PlayerPreferences.subtitleBackgroundColor(context)
         FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = PlayerPreferences.subtitleBackgroundOpacity(context)
         FullscreenVideoBridge.subtitleItalic.value = PlayerPreferences.subtitleItalic(context)
+        FullscreenVideoBridge.subtitleOutlineWidth.floatValue = PlayerPreferences.subtitleOutlineWidth(context)
+        FullscreenVideoBridge.subtitleShadowRadius.floatValue = PlayerPreferences.subtitleShadowRadius(context)
+        FullscreenVideoBridge.subtitleShadowDistance.floatValue = PlayerPreferences.subtitleShadowDistance(context)
     }
 
     var isMuted by remember { mutableStateOf(startMuted) }
@@ -1432,7 +1473,7 @@ internal fun PlayerSurface(
             modifier = Modifier.fillMaxSize()
         )
         AndroidView(
-            factory = { ctx -> SubtitleView(ctx).also { view ->
+            factory = { ctx -> AdjustableSubtitleView(ctx).also { view ->
                 subtitleView = view
                 view.setApplyEmbeddedStyles(false)
                 view.setApplyEmbeddedFontSizes(false)
@@ -1454,6 +1495,11 @@ internal fun PlayerSurface(
                 val styleBits = (if (FullscreenVideoBridge.subtitleBold.value) Typeface.BOLD else Typeface.NORMAL) or
                     (if (FullscreenVideoBridge.subtitleItalic.value) Typeface.ITALIC else Typeface.NORMAL)
                 val typeface = Typeface.create(FullscreenVideoBridge.subtitleFont.value, styleBits)
+                (view as? AdjustableSubtitleView)?.apply {
+                    outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue
+                    shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue
+                    shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue
+                }
                 view.setStyle(CaptionStyleCompat(foreground, background, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
                 view.setFractionalTextSize((FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(0.025f, 0.09f))
                 view.setBottomPaddingFraction(FullscreenVideoBridge.subtitlePosition.floatValue.coerceIn(0.02f, 0.35f))
@@ -1464,7 +1510,7 @@ internal fun PlayerSurface(
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = maxHeight * (FullscreenVideoBridge.subtitlePosition.floatValue + 0.045f))
+                    .padding(bottom = maxHeight * FullscreenVideoBridge.subtitlePosition.floatValue)
                     .fillMaxWidth(0.94f)
                     .height(112.dp)
                     .pointerInput(subtitleAnimeId) {
@@ -2195,6 +2241,25 @@ internal fun VideoControlsOverlay(
                         listOf("Hitam" to android.graphics.Color.BLACK, "Putih" to android.graphics.Color.WHITE, "Biru" to android.graphics.Color.BLUE, "Merah" to android.graphics.Color.RED).forEach { (label, color) ->
                             TextButton(onClick = { FullscreenVideoBridge.subtitleEdgeColor.intValue = color; PlayerPreferences.setSubtitleEdgeColor(context, color) }) { Text(if (FullscreenVideoBridge.subtitleEdgeColor.intValue == color) "✓ $label" else label) }
                         }
+                    }
+                    if (FullscreenVideoBridge.subtitleEdgeMode.intValue == 1) {
+                        Text("Ketebalan outline · ${"%.1f".format(FullscreenVideoBridge.subtitleOutlineWidth.floatValue)} dp")
+                        Slider(value = FullscreenVideoBridge.subtitleOutlineWidth.floatValue, onValueChange = {
+                            FullscreenVideoBridge.subtitleOutlineWidth.floatValue = it
+                            PlayerPreferences.setSubtitleOutlineWidth(context, it)
+                        }, valueRange = 0.5f..8f)
+                    }
+                    if (FullscreenVideoBridge.subtitleEdgeMode.intValue == 2) {
+                        Text("Blur bayangan · ${"%.1f".format(FullscreenVideoBridge.subtitleShadowRadius.floatValue)} dp")
+                        Slider(value = FullscreenVideoBridge.subtitleShadowRadius.floatValue, onValueChange = {
+                            FullscreenVideoBridge.subtitleShadowRadius.floatValue = it
+                            PlayerPreferences.setSubtitleShadowRadius(context, it)
+                        }, valueRange = 0f..12f)
+                        Text("Jarak bayangan · ${"%.1f".format(FullscreenVideoBridge.subtitleShadowDistance.floatValue)} dp")
+                        Slider(value = FullscreenVideoBridge.subtitleShadowDistance.floatValue, onValueChange = {
+                            FullscreenVideoBridge.subtitleShadowDistance.floatValue = it
+                            PlayerPreferences.setSubtitleShadowDistance(context, it)
+                        }, valueRange = 0f..12f)
                     }
                     Text("Opasitas outline / bayangan · ${(FullscreenVideoBridge.subtitleOutlineOpacity.floatValue * 100).toInt()}%")
                     Slider(value = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = it; PlayerPreferences.setSubtitleOutlineOpacity(context, it) }, valueRange = 0f..1f)
