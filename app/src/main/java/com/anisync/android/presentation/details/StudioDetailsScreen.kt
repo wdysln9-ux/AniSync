@@ -554,9 +554,15 @@ private fun StudioDetailsContent(
 /** Format, year and whether it is still going out: the fields the old row threw away. */
 private fun workMeta(work: StudioMediaEntry, airingLabel: String): String = listOfNotNull(
     work.format?.formatAsTitle(),
-    work.year?.toString(),
+    seasonYearLabel(work.season, work.seasonYear ?: work.year),
     airingLabel.takeIf { work.status == "RELEASING" }
 ).joinToString(" · ")
+
+private fun seasonYearLabel(season: String?, year: Int?): String? {
+    if (year == null) return null
+    val seasonName = season?.lowercase()?.replaceFirstChar { it.titlecase() }
+    return if (seasonName.isNullOrBlank()) year.toString() else "$seasonName $year"
+}
 
 /**
  * What the catalogue looks like, from the pages that are in: how much of it the reader has
