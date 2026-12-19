@@ -116,7 +116,8 @@ class DiscoverRepositoryImpl @Inject constructor(
                         review.media?.coverImage?.extraLarge
                     ),
                     mediaBannerUrl = review.media?.bannerImage,
-                    mediaCoverColor = review.media?.coverImage?.color
+                    mediaCoverColor = review.media?.coverImage?.color,
+                    mediaGenres = review.media?.genres?.filterNotNull().orEmpty()
                 )
             } ?: emptyList()
 
