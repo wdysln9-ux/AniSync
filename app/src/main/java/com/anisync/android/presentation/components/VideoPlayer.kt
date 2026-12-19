@@ -1714,7 +1714,7 @@ internal fun VideoControlsOverlay(
     var seekFeedbackForward by remember { mutableStateOf(true) }
     var accumulatedSeekMs by remember { mutableLongStateOf(0L) }
     var quickSettingsExpanded by remember { mutableStateOf(false) }
-    var playerSettingsExpanded by remember { mutableStateOf(false) }
+    var subtitleSettingsExpanded by remember { mutableStateOf(false) }
     var selectedSpeed by remember { mutableFloatStateOf(playbackSpeedOverride ?: PlayerPreferences.playbackSpeed(context)) }
     var temporarySpeedActive by remember { mutableStateOf(false) }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
@@ -2096,260 +2096,88 @@ internal fun VideoControlsOverlay(
                         Icon(Icons.Default.Settings, contentDescription = "Pengaturan pemutar", modifier = Modifier.size(buttonIconSize))
                     }
                 }
-                if (playerSettingsExpanded) {
-                    if (!openInYouTubeVideoId.isNullOrBlank()) {
-                        AlertDialog(
-                            onDismissRequest = { playerSettingsExpanded = false },
-                            title = { Text("Pengaturan pemutar") },
-                            text = {
-                                Column(
-                                    modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("Pencahayaan sinematik")
-                                        androidx.compose.material3.Switch(
-                                            checked = cinematicEnabled,
-                                            onCheckedChange = { enabled ->
-                                                cinematicEnabled = enabled
-                                                PlayerPreferences.setCinematicEnabled(context, enabled)
-                                                onCinematicLightingChange(if (enabled) cinematicIntensity else 0f)
-                                            }
-                                        )
-                                    }
-                                    TextButton(onClick = {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=$openInYouTubeVideoId"))
-                                        )
-                                        playerSettingsExpanded = false
-                                        poke()
-                                    }) { Text("Buka di YouTube") }
+                if (subtitleSettingsExpanded && subtitleTracks.isNotEmpty()) {
+                    AlertDialog(
+                        onDismissRequest = { subtitleSettingsExpanded = false },
+                        title = { Text("Subtitle") },
+                        text = {
+                            Column(
+                                modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                if (subtitleTracks.isNotEmpty()) {
+                    Text("Subtitle")
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        TextButton(onClick = { onSelectSubtitle(null); poke() }) { Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == null) "✓ Mati" else "Mati") }
+                        subtitleTracks.mapIndexedNotNull { index, sub ->
+                            val subtitleUrl = (sub["url"] ?: sub["file"] ?: sub["src"])?.toString()
+                                ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                            if (subtitleUrl == null) return@mapIndexedNotNull null
+                            val rawLanguage = (sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()
+                                ?.takeIf(String::isNotBlank)
+                            val label = (sub["label"] ?: sub["lang"] ?: sub["language"])?.toString()
+                                ?.takeIf(String::isNotBlank) ?: "Subtitle ${index + 1}"
+                            Triple(normalizeSubtitleLanguage(rawLanguage), label, subtitleUrl)
+                        }.forEach { (language, label, subtitleUrl) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { onSelectSubtitle(language); poke() }) {
+                                    Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == language) "✓ $label" else label)
                                 }
-                            },
-                            confirmButton = {
-                                TextButton(onClick = { playerSettingsExpanded = false }) { Text("Selesai") }
-                            }
-                        )
-                    } else {
-                    if (playerSettingsExpanded) {
-                        AlertDialog(
-                            onDismissRequest = { playerSettingsExpanded = false },
-                            title = { Text("Pengaturan pemutar") },
-                            text = {
-                                Column(
-                                    modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    if (openInYouTubeVideoId.isNullOrBlank()) {
-                                        Text("Resolusi maksimum")
-                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            listOf(0, 1080, 720, 480, 360).forEach { height ->
-                                                TextButton(onClick = { onStreamQualityChange(height); context.getSharedPreferences("anisync_playback_state", Context.MODE_PRIVATE).edit().putInt("youtube_global_quality", height).apply(); poke() }) {
-                                                    val label = if (height == 0) "Auto" else "${height}p"
-                                                    Text(if ((streamQuality ?: 0) == height) "✓ $label" else label)
-                                                }
-                                            }
-                                        }
-                                    }
-                                    Text("Mode tampilan")
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        listOf("Fit", "Isi layar", "Stretch").forEach { mode ->
-                                            TextButton(onClick = { onDisplayModeChange(mode); poke() }) {
-                                                Text(if (displayMode == mode) "✓ $mode" else mode)
-                                            }
-                                        }
-                                    }
-                                    Text("Kecepatan pemutaran · ${selectedSpeed}x")
-                                    Slider(
-                                        value = selectedSpeed,
-                                        onValueChange = { selectedSpeed = it; if (playbackSpeedOverride == null) PlayerPreferences.setPlaybackSpeed(context, it); onSetPlaybackSpeed(it) },
-                                        valueRange = 0.5f..4f,
-                                        steps = 13
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                if (language == "en" && !FullscreenVideoBridge.translatedSubtitleAvailable.value) {
+                                    IconButton(
+                                        onClick = { onTranslateSubtitle(subtitleUrl); poke() },
+                                        enabled = FullscreenVideoBridge.subtitleTranslationProgress.floatValue < 0f
                                     ) {
-                                        Text("Ingat server, waktu, dan resolusi")
-                                        androidx.compose.material3.Switch(
-                                            checked = rememberPlaybackStateEnabled,
-                                            onCheckedChange = { enabled ->
-                                                rememberPlaybackStateEnabled = enabled
-                                                PlayerPreferences.setRememberPlaybackState(context, enabled)
-                                                poke()
-                                            }
+                                        Icon(
+                                            imageVector = Icons.Filled.Translate,
+                                            contentDescription = "Terjemahkan subtitle English ke Indonesia"
                                         )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("Putar episode berikutnya otomatis")
-                                        androidx.compose.material3.Switch(
-                                            checked = autoNextEnabled,
-                                            onCheckedChange = { autoNextEnabled = it; PlayerPreferences.setAutoNext(context, it); onAutoNextChange(it); poke() }
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("Lewati Opening otomatis")
-                                        androidx.compose.material3.Switch(
-                                            checked = autoSkipOpeningEnabled,
-                                            onCheckedChange = {
-                                                autoSkipOpeningEnabled = it
-                                                PlayerPreferences.setAutoSkipOpening(context, it)
-                                            }
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("Lewati Ending otomatis")
-                                        androidx.compose.material3.Switch(
-                                            checked = autoSkipEndingEnabled,
-                                            onCheckedChange = {
-                                                autoSkipEndingEnabled = it
-                                                PlayerPreferences.setAutoSkipEnding(context, it)
-                                            }
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(if (isMuted) "Suara mati" else "Suara aktif")
-                                        androidx.compose.material3.Switch(
-                                            checked = !isMuted,
-                                            onCheckedChange = { onToggleMute(); poke() }
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("Pencahayaan sinematik")
-                                        androidx.compose.material3.Switch(
-                                            checked = cinematicEnabled,
-                                            onCheckedChange = { enabled ->
-                                                cinematicEnabled = enabled
-                                                PlayerPreferences.setCinematicEnabled(context, enabled)
-                                                onCinematicLightingChange(if (enabled) cinematicIntensity else 0f)
-                                            }
-                                        )
-                                    }
-                                    if (subtitleTracks.isNotEmpty()) {
-                                        Text("Subtitle")
-                                        androidx.compose.foundation.layout.FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            TextButton(onClick = { onSelectSubtitle(null); poke() }) { Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == null) "✓ Mati" else "Mati") }
-                                            subtitleTracks.mapIndexedNotNull { index, sub ->
-                                                val subtitleUrl = (sub["url"] ?: sub["file"] ?: sub["src"])?.toString()
-                                                    ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-                                                if (subtitleUrl == null) return@mapIndexedNotNull null
-                                                val rawLanguage = (sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()
-                                                    ?.takeIf(String::isNotBlank)
-                                                val label = (sub["label"] ?: sub["lang"] ?: sub["language"])?.toString()
-                                                    ?.takeIf(String::isNotBlank) ?: "Subtitle ${index + 1}"
-                                                Triple(normalizeSubtitleLanguage(rawLanguage), label, subtitleUrl)
-                                            }.forEach { (language, label, subtitleUrl) ->
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    TextButton(onClick = { onSelectSubtitle(language); poke() }) {
-                                                        Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == language) "✓ $label" else label)
-                                                    }
-                                                    if (language == "en" && !FullscreenVideoBridge.translatedSubtitleAvailable.value) {
-                                                        IconButton(
-                                                            onClick = { onTranslateSubtitle(subtitleUrl); poke() },
-                                                            enabled = FullscreenVideoBridge.subtitleTranslationProgress.floatValue < 0f
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Filled.Translate,
-                                                                contentDescription = "Terjemahkan subtitle English ke Indonesia"
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            if (FullscreenVideoBridge.naturalizedSubtitleAvailable.value) {
-                                                TextButton(onClick = { onSelectSubtitle("id-naturalized"); poke() }) {
-                                                    Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id-naturalized") "✓ Indonesia (dinaturalisasi)" else "Indonesia (dinaturalisasi)")
-                                                }
-                                            }
-                                            if (FullscreenVideoBridge.translatedSubtitleAvailable.value) {
-                                                TextButton(onClick = { onSelectSubtitle("id-translated"); poke() }) {
-                                                    Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id-translated") "✓ Indonesia (translated)" else "Indonesia (translated)")
-                                                }
-                                            }
-                                            if (FullscreenVideoBridge.subtitleTranslationProgress.floatValue >= 0f) {
-                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                                    Text("Menerjemahkan subtitle… ${FullscreenVideoBridge.subtitleTranslationProgress.floatValue.toInt()}%")
-                                                }
-                                            }
-                                        }
-                                        Text("Ukuran teks · ${FullscreenVideoBridge.subtitleSize.floatValue.toInt()}%")
-                                        Slider(value = FullscreenVideoBridge.subtitleSize.floatValue, onValueChange = { FullscreenVideoBridge.subtitleSize.floatValue = it; PlayerPreferences.setSubtitleSizeForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, it) }, valueRange = 3f..9f)
-                                        Text("Posisi vertikal · ${FullscreenVideoBridge.subtitlePosition.floatValue.toInt()}%")
-                                        Slider(value = FullscreenVideoBridge.subtitlePosition.floatValue * 100f, onValueChange = { val value = it / 100f; FullscreenVideoBridge.subtitlePosition.floatValue = value; PlayerPreferences.setSubtitlePositionForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, value) }, valueRange = 2f..35f)
-                                        Text("Ketebalan outline")
-                                        Slider(value = FullscreenVideoBridge.subtitleOutline.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutline.floatValue = it; PlayerPreferences.setSubtitleOutline(context, it) }, valueRange = 0f..4f)
-                                        Text("Transparansi teks")
-                                        Slider(value = FullscreenVideoBridge.subtitleOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOpacity.floatValue = it; PlayerPreferences.setSubtitleOpacity(context, it) }, valueRange = 0.1f..1f)
-                                        Text("Transparansi outline")
-                                        Slider(value = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = it; PlayerPreferences.setSubtitleOutlineOpacity(context, it) }, valueRange = 0f..1f)
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                            Text("Teks tebal")
-                                            androidx.compose.material3.Switch(checked = FullscreenVideoBridge.subtitleBold.value, onCheckedChange = { FullscreenVideoBridge.subtitleBold.value = it; PlayerPreferences.setSubtitleBold(context, it) })
-                                        }
-                                    }
-                                    TextButton(onClick = { onResetStretch(); poke() }) { Text("Reset Stretch") }
-                                    Text(
-                                        "Cubit layar dengan dua jari untuk mengatur lebar video. Garis rasio dan snap akan muncul selama pengaturan.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    if (!openInYouTubeVideoId.isNullOrBlank()) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text("Buka video di aplikasi YouTube")
-                                            TextButton(onClick = {
-                                                val intent = Intent(
-                                                    Intent.ACTION_VIEW,
-                                                    android.net.Uri.parse("https://www.youtube.com/watch?v=$openInYouTubeVideoId")
-                                                )
-                                                context.startActivity(intent)
-                                                playerSettingsExpanded = false
-                                                poke()
-                                            }) {
-                                                Text("Buka di YouTube")
-                                            }
-                                        }
                                     }
                                 }
-                            },
-                            confirmButton = {
-                                TextButton(onClick = { playerSettingsExpanded = false }) { Text("Selesai") }
                             }
-                        )
+                        }
+                        if (FullscreenVideoBridge.naturalizedSubtitleAvailable.value) {
+                            TextButton(onClick = { onSelectSubtitle("id-naturalized"); poke() }) {
+                                Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id-naturalized") "✓ Indonesia (dinaturalisasi)" else "Indonesia (dinaturalisasi)")
+                            }
+                        }
+                        if (FullscreenVideoBridge.translatedSubtitleAvailable.value) {
+                            TextButton(onClick = { onSelectSubtitle("id-translated"); poke() }) {
+                                Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id-translated") "✓ Indonesia (translated)" else "Indonesia (translated)")
+                            }
+                        }
+                        if (FullscreenVideoBridge.subtitleTranslationProgress.floatValue >= 0f) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Text("Menerjemahkan subtitle… ${FullscreenVideoBridge.subtitleTranslationProgress.floatValue.toInt()}%")
+                            }
+                        }
                     }
+                    Text("Ukuran teks · ${FullscreenVideoBridge.subtitleSize.floatValue.toInt()}%")
+                    Slider(value = FullscreenVideoBridge.subtitleSize.floatValue, onValueChange = { FullscreenVideoBridge.subtitleSize.floatValue = it; PlayerPreferences.setSubtitleSizeForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, it) }, valueRange = 3f..9f)
+                    Text("Posisi vertikal · ${FullscreenVideoBridge.subtitlePosition.floatValue.toInt()}%")
+                    Slider(value = FullscreenVideoBridge.subtitlePosition.floatValue * 100f, onValueChange = { val value = it / 100f; FullscreenVideoBridge.subtitlePosition.floatValue = value; PlayerPreferences.setSubtitlePositionForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, value) }, valueRange = 2f..35f)
+                    Text("Ketebalan outline")
+                    Slider(value = FullscreenVideoBridge.subtitleOutline.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutline.floatValue = it; PlayerPreferences.setSubtitleOutline(context, it) }, valueRange = 0f..4f)
+                    Text("Transparansi teks")
+                    Slider(value = FullscreenVideoBridge.subtitleOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOpacity.floatValue = it; PlayerPreferences.setSubtitleOpacity(context, it) }, valueRange = 0.1f..1f)
+                    Text("Transparansi outline")
+                    Slider(value = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = it; PlayerPreferences.setSubtitleOutlineOpacity(context, it) }, valueRange = 0f..1f)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("Teks tebal")
+                        androidx.compose.material3.Switch(checked = FullscreenVideoBridge.subtitleBold.value, onCheckedChange = { FullscreenVideoBridge.subtitleBold.value = it; PlayerPreferences.setSubtitleBold(context, it) })
                     }
+                }
+
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { subtitleSettingsExpanded = false }) { Text("Selesai") }
+                        }
+                    )
                 }
 
                 if (cinematicSettingsExpanded) {
@@ -2390,6 +2218,16 @@ internal fun VideoControlsOverlay(
 
                 DropdownMenu(expanded = quickSettingsExpanded, onDismissRequest = { quickSettingsExpanded = false }) {
                     if (youtubeQuality != null && !openInYouTubeVideoId.isNullOrBlank()) {
+                    if (subtitleTracks.isNotEmpty()) {
+                        DropdownMenuItem(
+                            text = { Text("Subtitle") },
+                            onClick = {
+                                quickSettingsExpanded = false
+                                subtitleSettingsExpanded = true
+                                poke()
+                            }
+                        )
+                    }
                         listOf(1080, 720, 480, 360).forEach { height ->
                             DropdownMenuItem(
                                 text = { Text("${if (youtubeQuality == height) "✓ " else ""}${height}p") },
@@ -2422,16 +2260,18 @@ internal fun VideoControlsOverlay(
                                 poke()
                             }
                         )
+                    } else {
+                        listOf(0.5f, 1f, 2f, 3f, 4f).forEach { speed ->
+                    if (subtitleTracks.isNotEmpty()) {
                         DropdownMenuItem(
-                            text = { Text("Pengaturan pemutar") },
+                            text = { Text("Subtitle") },
                             onClick = {
                                 quickSettingsExpanded = false
-                                playerSettingsExpanded = true
+                                subtitleSettingsExpanded = true
                                 poke()
                             }
                         )
-                    } else {
-                        listOf(0.5f, 1f, 2f, 3f, 4f).forEach { speed ->
+                    }
                             DropdownMenuItem(
                                 text = { Text("${if (selectedSpeed == speed) "✓ " else ""}${speed}x") },
                                 onClick = {
@@ -2471,14 +2311,6 @@ internal fun VideoControlsOverlay(
                             onClick = {
                                 quickSettingsExpanded = false
                                 cinematicSettingsExpanded = true
-                                poke()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Pengaturan pemutar") },
-                            onClick = {
-                                quickSettingsExpanded = false
-                                playerSettingsExpanded = true
                                 poke()
                             }
                         )
