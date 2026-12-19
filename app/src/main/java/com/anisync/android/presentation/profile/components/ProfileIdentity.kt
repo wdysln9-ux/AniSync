@@ -422,7 +422,7 @@ private fun ProfileDisplayName(name: String, modifier: Modifier = Modifier, acco
 private const val NAME_SWITCH_ARROW = "account_switch_arrow"
 
 private enum class ProfileOreIcon {
-    COAL, IRON_INGOT, GOLD_INGOT, AMETHYST_SHARD, EMERALD, DIAMOND, NETHERITE_SCRAP, NETHER_STAR
+    COAL, IRON_INGOT, GOLD_INGOT, AMETHYST_SHARD, EMERALD, DIAMOND, NETHERITE_INGOT, NETHER_STAR
 }
 
 private data class ProfileOreTier(
@@ -460,7 +460,7 @@ private fun profileOreTier(episodes: Int): ProfileOreTier = when {
     )
 }
 
-/** Pixel-art inventory item sprites (not block/ore textures), drawn locally in the badge. */
+/** Detailed 16x16 pixel-art inventory sprites, rendered with crisp square pixels. */
 @Composable
 private fun OrePixelIcon(
     primary: Color,
@@ -468,56 +468,106 @@ private fun OrePixelIcon(
     icon: ProfileOreIcon,
     modifier: Modifier = Modifier
 ) {
+    val dark = when (icon) {
+        ProfileOreIcon.COAL -> Color(0xFF202329)
+        ProfileOreIcon.IRON_INGOT -> Color(0xFF626970)
+        ProfileOreIcon.GOLD_INGOT -> Color(0xFF96651F)
+        ProfileOreIcon.AMETHYST_SHARD -> Color(0xFF63368F)
+        ProfileOreIcon.EMERALD -> Color(0xFF086238)
+        ProfileOreIcon.DIAMOND -> Color(0xFF176E86)
+        ProfileOreIcon.NETHERITE_INGOT -> Color(0xFF45363A)
+        ProfileOreIcon.NETHER_STAR -> Color(0xFF60438C)
+    }
+    val deepest = when (icon) {
+        ProfileOreIcon.COAL -> Color(0xFF111318)
+        ProfileOreIcon.IRON_INGOT -> Color(0xFF41464D)
+        ProfileOreIcon.GOLD_INGOT -> Color(0xFF684619)
+        ProfileOreIcon.AMETHYST_SHARD -> Color(0xFF3D205F)
+        ProfileOreIcon.EMERALD -> Color(0xFF043D25)
+        ProfileOreIcon.DIAMOND -> Color(0xFF104F66)
+        ProfileOreIcon.NETHERITE_INGOT -> Color(0xFF292125)
+        ProfileOreIcon.NETHER_STAR -> Color(0xFF382650)
+    }
+    val rows = when (icon) {
+        ProfileOreIcon.COAL -> listOf(
+            "................", "......kkkk......", "....kkddddkk....",
+            "...kddmmmmddk...", "..kddmmmmmmddk..", ".kddmmllmmmdddk.",
+            ".kddmllllmmdddk.", "kddmmllhhmmdddk.", "kddmmllhhmmdddk.",
+            ".kddmmllmmmdddk.", ".kddmmmmmmdddk..", "..kddmmmmddk....",
+            "...kkddddkk.....", ".....kkkk.......", "................", "................"
+        )
+        ProfileOreIcon.IRON_INGOT -> listOf(
+            "................", "................", ".........kk.....",
+            ".......kkddk....", ".....kkddmmk....", "...kkddmmmmlk...",
+            "..kddmmmmmmmlk..", ".kddmmmmmmlllk...", "kddmmmmmmllk.....",
+            ".kddmmmmllk......", "..kkddllk........", "....kkk..........",
+            "................", "................", "................", "................"
+        )
+        ProfileOreIcon.GOLD_INGOT -> listOf(
+            "................", "................", ".........kk.....",
+            ".......kkddk....", ".....kkddmmk....", "...kkddmmmmlk...",
+            "..kddmmmmmmmlk..", ".kddmmmmmmlllk...", "kddmmmmmmllk.....",
+            ".kddmmmmllk......", "..kkddllk........", "....kkk..........",
+            "................", "................", "................", "................"
+        )
+        ProfileOreIcon.AMETHYST_SHARD -> listOf(
+            ".......kk.......", "......kddk......", "......kmmk......",
+            ".....kdmmlk.....", ".....kdmmlk.....", "....kdmmlhk.....",
+            "....kdmmlhk.....", "...kdmmlhk......", "...kdmmlhk......",
+            "..kdmmlhk.......", "..kdmmlhk.......", ".kdmmlhk........",
+            ".kdmmlhk........", "..kkddk.........", "...kk...........", "................"
+        )
+        ProfileOreIcon.EMERALD -> listOf(
+            "................", "......kkkk......", "....kkdmmkk.....",
+            "...kddmmllmk....", "..kddmmllhhmlk...", ".kddmmllhhmmmlk..",
+            "kddmmllhhmmmmlk..", "kddmmllhmmmmmlk..", "kddmmllhmmmmmlk..",
+            ".kddmmllmmmmmlk..", "..kddmmllmmmmlk...", "...kddmmmmmlk....",
+            "....kkddmmkk.....", "......kkkk.......", "................", "................"
+        )
+        ProfileOreIcon.DIAMOND -> listOf(
+            "................", "......kkkk......", "....kkdmmkk.....",
+            "...kddmmllmk....", "..kddmmllhhmlk...", ".kddmmllhhmmmlk..",
+            "kddmmllhhmmmmlk..", "kddmmllhmmmmmlk..", "kddmmllhmmmmmlk..",
+            ".kddmmllmmmmmlk..", "..kddmmllmmmmlk...", "...kddmmmmmlk....",
+            "....kkddmmkk.....", "......kkkk.......", "................", "................"
+        )
+        ProfileOreIcon.NETHERITE_INGOT -> listOf(
+            "................", "................", "....kkkkkk......",
+            "...kddmmmmk.....", "..kddmmllmmk....", ".kddmmllhhmmk...",
+            "kddmmllhhmmmmlk..", "kddmmllhhmmmmlk..", ".kddmmllmmmmmlk..",
+            "..kddmmmmmmmlk...", "...kkddmmmmlk....", ".....kkkkkk......",
+            "................", "................", "................", "................"
+        )
+        ProfileOreIcon.NETHER_STAR -> listOf(
+            ".......kk.......", "......kddk......", ".....kdmmlk.....",
+            "kk..kdmllmk..kk.", "kdk.kdmllmk.kdk.", ".kdddmllmmdddk..",
+            "..kddmmllmmddk...", "...kddmmmmddk....", "....kddmmddk.....",
+            "...kddmmllddk....", "..kddmmllmmddk...", ".kddmmllllmmddk..",
+            "kddmmllhhllmmddk.", "..kddmmmmmmddk...", "...kkddddkk......", ".....kkkk........"
+        )
+    }
+    val palette = mapOf(
+        '.' to Color.Transparent,
+        'k' to deepest,
+        'd' to dark,
+        'm' to primary,
+        'l' to highlight.copy(alpha = 0.78f),
+        'h' to highlight
+    )
     Canvas(modifier = modifier) {
-        val cell = size.width / 8f
-        val shadow = Color(0xFF29252D)
-        val pixels = when (icon) {
-            ProfileOreIcon.COAL -> listOf(
-                2 to 1, 3 to 1, 4 to 1, 1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 2,
-                1 to 3, 2 to 3, 3 to 3, 4 to 3, 5 to 3, 2 to 4, 3 to 4, 4 to 4,
-                3 to 5
-            )
-            ProfileOreIcon.IRON_INGOT, ProfileOreIcon.GOLD_INGOT -> listOf(
-                4 to 0, 5 to 0,
-                3 to 1, 4 to 1, 5 to 1, 6 to 1,
-                2 to 2, 3 to 2, 4 to 2, 5 to 2, 6 to 2,
-                1 to 3, 2 to 3, 3 to 3, 4 to 3, 5 to 3,
-                1 to 4, 2 to 4, 3 to 4, 4 to 4,
-                2 to 5, 3 to 5
-            )
-            ProfileOreIcon.AMETHYST_SHARD -> listOf(
-                3 to 0, 3 to 1, 4 to 1, 2 to 2, 3 to 2, 4 to 2, 5 to 2,
-                2 to 3, 3 to 3, 4 to 3, 5 to 3, 3 to 4, 4 to 4, 3 to 5
-            )
-            ProfileOreIcon.EMERALD, ProfileOreIcon.DIAMOND -> listOf(
-                3 to 0, 4 to 0, 2 to 1, 3 to 1, 4 to 1, 5 to 1,
-                1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 2, 6 to 2,
-                1 to 3, 2 to 3, 3 to 3, 4 to 3, 5 to 3, 6 to 3,
-                2 to 4, 3 to 4, 4 to 4, 5 to 4, 3 to 5, 4 to 5
-            )
-            ProfileOreIcon.NETHERITE_SCRAP -> listOf(
-                2 to 0, 3 to 0, 4 to 1, 5 to 1, 1 to 2, 2 to 2, 3 to 2,
-                4 to 3, 5 to 3, 6 to 3, 2 to 4, 3 to 4, 4 to 4, 5 to 5
-            )
-            ProfileOreIcon.NETHER_STAR -> listOf(
-                3 to 0, 4 to 0, 2 to 1, 3 to 1, 4 to 1, 5 to 1,
-                1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 2, 6 to 2,
-                0 to 3, 1 to 3, 2 to 3, 3 to 3, 4 to 3, 5 to 3, 6 to 3, 7 to 3,
-                1 to 4, 2 to 4, 3 to 4, 4 to 4, 5 to 4, 6 to 4,
-                2 to 5, 3 to 5, 4 to 5, 5 to 5, 3 to 6, 4 to 6
-            )
-        }
-        pixels.forEachIndexed { index, (x, y) ->
-            val color = when {
-                index % 5 == 0 -> highlight
-                icon == ProfileOreIcon.COAL -> shadow
-                else -> primary
+        val cellWidth = size.width / 16f
+        val cellHeight = size.height / 16f
+        rows.forEachIndexed { y, row ->
+            row.forEachIndexed { x, pixel ->
+                val color = palette[pixel] ?: Color.Transparent
+                if (color.alpha > 0f) {
+                    drawRect(
+                        color = color,
+                        topLeft = androidx.compose.ui.geometry.Offset(x * cellWidth, y * cellHeight),
+                        size = androidx.compose.ui.geometry.Size(cellWidth, cellHeight)
+                    )
+                }
             }
-            drawRect(
-                color = color,
-                topLeft = androidx.compose.ui.geometry.Offset(x * cell, y * cell),
-                size = androidx.compose.ui.geometry.Size(cell, cell)
-            )
         }
     }
 }
