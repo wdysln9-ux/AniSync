@@ -61,20 +61,6 @@ class RecentReviewsViewModel @Inject constructor(
                 reload()
             }
 
-            is RecentReviewsAction.ToggleGenre -> {
-                val next = _uiState.value.genres.toMutableSet().apply {
-                    if (!add(action.genre)) remove(action.genre)
-                }
-                _uiState.update { it.copy(genres = next) }
-                reload()
-            }
-
-            RecentReviewsAction.ClearGenres -> {
-                if (_uiState.value.genres.isEmpty()) return
-                _uiState.update { it.copy(genres = emptySet()) }
-                reload()
-            }
-
             is RecentReviewsAction.SetSort -> {
                 if (_uiState.value.sort == action.sort) return
                 _uiState.update { it.copy(sort = action.sort) }
@@ -156,29 +142,13 @@ class RecentReviewsViewModel @Inject constructor(
     }
 
     private suspend fun fetchInitialResults(): Result<ReviewLoadResult> {
-        val state = _uiState.value
-        if (state.sort == com.anisync.android.domain.ReviewSortOption.RANDOM) {
-            // Random is a local presentation order, not a reason to crawl AniList.
-            // One normal page (20 reviews) is enough to provide a shuffled first batch.
-            return when (val result = fetch(1)) {
-                is Result.Success -> Result.Success(
-                    ReviewLoadResult(
-                        reviews = filterGenres(result.data.reviews).shuffled(),
-                        hasNextPage = result.data.hasNextPage,
-                        currentPage = 1
-                    )
-                )
-                is Result.Error -> result
-            }
-        }
-
         var page = 1
         val matches = mutableListOf<com.anisync.android.domain.MediaReview>()
         var more: Boolean
         do {
             when (val result = fetch(page)) {
                 is Result.Success -> {
-                    matches += filterGenres(result.data.reviews)
+                    matches += result.data.reviews
                     more = result.data.hasNextPage
                     if (matches.size >= 20 || !more) {
                         return Result.Success(ReviewLoadResult(matches, more, page))
@@ -189,13 +159,6 @@ class RecentReviewsViewModel @Inject constructor(
             }
         } while (more && page <= 500)
         return Result.Success(ReviewLoadResult(matches, false, page - 1))
-    }
-
-    private fun filterGenres(reviews: List<com.anisync.android.domain.MediaReview>): List<com.anisync.android.domain.MediaReview> {
-        val selected = _uiState.value.genres
-        return if (selected.isEmpty()) reviews else reviews.filter { review ->
-            review.mediaGenres.any { it in selected }
-        }
     }
 
     private data class ReviewLoadResult(
@@ -218,7 +181,7 @@ class RecentReviewsViewModel @Inject constructor(
             do {
                 when (val result = fetch(page)) {
                     is Result.Success -> {
-                        collected += filterGenres(result.data.reviews)
+                        collected += result.data.reviews
                             .filter { it.id !in knownIds && collected.none { item -> item.id == it.id } }
                         hasMore = result.data.hasNextPage
                         page++
@@ -232,17 +195,10 @@ class RecentReviewsViewModel @Inject constructor(
             } while (
                 collected.size < 20 &&
                 hasMore &&
-                page <= 500 &&
-                // Random mode must never fan out into dozens of requests when genre filters
-                // are restrictive; keep each scroll batch bounded.
-                (current.sort != com.anisync.android.domain.ReviewSortOption.RANDOM || pagesFetched < 3)
+                page <= 500
             )
 
-            val pageResults = if (current.sort == com.anisync.android.domain.ReviewSortOption.RANDOM) {
-                collected.shuffled()
-            } else {
-                collected
-            }
+            val pageResults = collected
             knownIds = knownIds + pageResults.map { it.id }
             _uiState.update {
                 it.copy(
