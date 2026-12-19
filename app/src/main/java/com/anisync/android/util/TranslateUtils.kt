@@ -128,6 +128,12 @@ object TranslateUtils {
         return naturalizeIndonesian(translated)
     }
 
+    /** Apply conservative Indonesian naturalization rules to already-Indonesian subtitle cues. */
+    fun naturalizeSubtitleCues(context: Context, cues: List<String>): List<String?> {
+        if (cues.isEmpty()) return emptyList()
+        return cues.map { cue -> cue.takeIf(String::isNotBlank)?.let(::naturalizeIndonesian) }
+    }
+
     /**
      * Translate neighboring subtitle cues as a small context window. Cue markers are checked
      * before accepting the batch; if translation changes them, translate cues individually.
