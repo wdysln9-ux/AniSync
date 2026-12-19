@@ -500,6 +500,8 @@ private fun CharacterDetailsContent(
                             title = media.getTitle(titleLanguage),
                             meta = appearanceMeta(media),
                             role = media.characterRole,
+                            episodes = media.episodes.takeIf { media.type?.name == "ANIME" },
+                            popularity = media.popularity.takeIf { media.type?.name == "ANIME" },
                             score = media.averageScore,
                             onClick = { onMediaClick(media.id) },
                             transitionPrefix = TransitionKeys.CHARACTER,
