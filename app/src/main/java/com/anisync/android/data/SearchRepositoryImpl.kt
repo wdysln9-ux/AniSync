@@ -37,7 +37,6 @@ import com.apollographql.cache.normalized.fetchPolicy
 import javax.inject.Inject
 import javax.inject.Singleton
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.random.Random
 
 @Singleton
 class SearchRepositoryImpl @Inject constructor(
@@ -71,30 +70,18 @@ class SearchRepositoryImpl @Inject constructor(
 
     /** A re-triggered identical search joins the request in flight instead of issuing a second. */
     private val inflight = InflightTracker()
-    /** Random sort follows AnimeW: pick a random page once, then advance sequentially
-     * (wrapping at the end) while preserving all AniList-side filters.
-     */
-    private val randomSearchStarts = ConcurrentHashMap<String, Int>()
+    private val randomPageSelections = ConcurrentHashMap<String, MutableSet<Int>>()
 
-    private fun randomPageKey(
-        query: String,
-        filters: SearchFilters,
-        perPage: Int,
-        type: String
-    ): String = "$type:$query:${filters.hashCode()}:$perPage"
-
-    private fun randomStart(key: String, total: Int, perPage: Int): Int {
-        val pages = ((total + perPage - 1) / perPage).coerceAtLeast(1)
-        if (randomSearchStarts.size > 500) randomSearchStarts.clear()
-        return randomSearchStarts.computeIfAbsent(key) {
-            Random.nextInt(1, pages + 1)
-        }.coerceIn(1, pages)
-    }
-
-    private fun randomPage(start: Int, requestedPage: Int, total: Int, perPage: Int): Int {
-        val pages = ((total + perPage - 1) / perPage).coerceAtLeast(1)
-        return ((start + requestedPage - 2) % pages) + 1
-    }
+    /** Pick a page from the full filtered AniList result set, without shuffling only the loaded page. */
+    private fun randomPage(key: String, totalPages: Int, logicalPage: Int): Int =
+        synchronized(randomPageSelections) {
+            val used = randomPageSelections.getOrPut(key) { mutableSetOf() }
+            if (logicalPage == 1) used.clear()
+            if (used.size >= totalPages) used.clear()
+            val selected = (1..totalPages).filterNot { it in used }.random()
+            used.add(selected)
+            selected
+        }
 
     private suspend fun <T> dedupe(key: String, block: suspend () -> T): T =
         inflight.deduplicate(key, block = block)
@@ -142,34 +129,24 @@ class SearchRepositoryImpl @Inject constructor(
                 )
             ).fetchPolicy(FetchPolicy.NetworkOnly).doNotStore(true).execute()
 
-            val key = randomPageKey(query, filters, perPage, "media:$type")
-            // Page 1 supplies the total. Choose one random starting page, then
-            // continue sequentially with wraparound exactly like AnimeW.
-            val firstResponse = if (randomSort && !randomSearchStarts.containsKey(key)) fetchPage(1) else null
-            val response = firstResponse ?: fetchPage(
-                if (randomSort) {
-                    val cachedTotal = 0
-                    page
-                } else page
-            )
-            val firstData = response.data?.Page
-            val total = firstData?.pageInfo?.total ?: firstData?.media?.size ?: 0
-            val start = if (randomSort) randomStart(key, total, perPage) else 1
-            val selectedPage = if (randomSort) randomPage(start, page, total, perPage) else page
-            val selectedResponse = if (randomSort && selectedPage != 1 && firstResponse != null) {
-                fetchPage(selectedPage)
-            } else if (randomSort && firstResponse == null && selectedPage != page) {
-                fetchPage(selectedPage)
-            } else response
-            val pageData = selectedResponse.data?.Page
-            val entries = pageData?.media?.filterNotNull()?.map { it.toLibraryEntry() }
-                ?.let { if (randomSort) it.shuffled() else it } ?: emptyList()
-            persistSearchPreviews(entries)
+            val firstResponse = if (randomSort) fetchPage(1) else null
+            val firstPageInfo = firstResponse?.data?.Page?.pageInfo
+            val totalItems = firstPageInfo?.total ?: perPage
+            val totalPages = ((totalItems + perPage - 1) / perPage).coerceAtLeast(1)
+            val requestedPage = if (randomSort) {
+                randomPage("media:$query:${type.name}:${filters.hashCode()}:$perPage", totalPages, page)
+            } else page
+            val response = if (randomSort && requestedPage == 1) firstResponse!! else fetchPage(requestedPage)
+            val pageData = response.data?.Page
+            val pageInfo = pageData?.pageInfo
+            val mappedEntries = pageData?.media?.filterNotNull()?.map { it.toLibraryEntry() } ?: emptyList()
+            persistSearchPreviews(mappedEntries)
+            val entries = if (randomSort) mappedEntries.shuffled() else mappedEntries
             SearchPage(
                 entries = entries,
-                total = pageData?.pageInfo?.total ?: total,
-                hasNextPage = if (randomSort) page < ((total + perPage - 1) / perPage) else pageData?.pageInfo?.hasNextPage ?: false,
-                currentPage = page
+                total = pageInfo?.total ?: entries.size,
+                hasNextPage = if (randomSort) page < totalPages else pageInfo?.hasNextPage ?: false,
+                currentPage = if (randomSort) page else pageInfo?.currentPage ?: page
             )
         }
     }
@@ -312,46 +289,66 @@ class SearchRepositoryImpl @Inject constructor(
                     )
                 ).fetchPolicy(FetchPolicy.NetworkOnly).execute()
 
-                val animeKey = randomPageKey(query, filters, perPage, "everything:anime")
-                val mangaKey = randomPageKey(query, filters, perPage, "everything:manga")
-                val needsInitialPage = randomSort &&
-                    ((wantAnime && !randomSearchStarts.containsKey(animeKey)) ||
-                     (wantManga && !randomSearchStarts.containsKey(mangaKey)))
-                val response = fetchPage(if (needsInitialPage) 1 else page)
+                val firstResponse = if (randomSort) fetchPage(1) else null
+                // Treat transport/GraphQL failures as errors instead of silently converting a
+                // null payload into an empty result list.
+                val firstData = firstResponse?.dataOrThrow()
+                val totalItems = when {
+                    wantAnime -> firstData?.anime?.pageInfo?.total
+                    wantManga -> firstData?.manga?.pageInfo?.total
+                    else -> null
+                } ?: perPage
+                val totalPages = ((totalItems + perPage - 1) / perPage).coerceAtLeast(1)
+                val requestedPage = if (randomSort && (wantAnime || wantManga)) {
+                    randomPage(
+                        "all:$query:${filters.hashCode()}:$perPage:$wantAnime:$wantManga",
+                        totalPages,
+                        page
+                    )
+                } else page
+                // Random mode needs a second request when the selected page isn't page 1.
+                // If that extra request is throttled or fails, keep the already successful
+                // filtered first page rather than showing a misleading "no results" state.
+                val response = if (randomSort && requestedPage == 1) {
+                    firstResponse!!
+                } else if (randomSort) {
+                    try {
+                        val randomResponse = fetchPage(requestedPage).also { it.dataOrThrow() }
+                        // Some filtered AniList requests can return a successful GraphQL
+                        // envelope with an empty media page even though page 1 reported matches.
+                        // Do not turn that transient/inconsistent page response into "no results".
+                        val firstPageHasResults = when {
+                            wantAnime -> !firstData?.anime?.media.isNullOrEmpty()
+                            wantManga -> !firstData?.manga?.media.isNullOrEmpty()
+                            else -> false
+                        }
+                        val randomPageHasResults = when {
+                            wantAnime -> !randomResponse.data?.anime?.media.isNullOrEmpty()
+                            wantManga -> !randomResponse.data?.manga?.media.isNullOrEmpty()
+                            else -> true
+                        }
+                        if (firstPageHasResults && !randomPageHasResults) firstResponse!! else randomResponse
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        firstResponse!!
+                    }
+                } else {
+                    fetchPage(requestedPage)
+                }
                 val entityData = response.dataOrThrow()
-                val initialAnimePage = entityData?.anime
-                val initialMangaPage = entityData?.manga
-                val animeTotal = initialAnimePage?.pageInfo?.total ?: 0
-                val mangaTotal = initialMangaPage?.pageInfo?.total ?: 0
-                val animeStart = if (randomSort && wantAnime) randomStart(animeKey, animeTotal, perPage) else 1
-                val mangaStart = if (randomSort && wantManga) randomStart(mangaKey, mangaTotal, perPage) else 1
-                val animePageNumber = if (randomSort && wantAnime) randomPage(animeStart, page, animeTotal, perPage) else page
-                val mangaPageNumber = if (randomSort && wantManga) randomPage(mangaStart, page, mangaTotal, perPage) else page
-                val fetchedPage = if (needsInitialPage) 1 else page
-                // The combined GraphQL operation shares one page variable. If
-                // anime and manga choose different random starts, fetch each
-                // selected page separately rather than silently using one for both.
-                val animeData = if (randomSort && wantAnime && animePageNumber != fetchedPage) {
-                    fetchPage(animePageNumber).dataOrThrow()
-                } else entityData
-                val mangaData = if (randomSort && wantManga && mangaPageNumber != fetchedPage &&
-                    mangaPageNumber != animePageNumber) {
-                    fetchPage(mangaPageNumber).dataOrThrow()
-                } else if (randomSort && wantManga && mangaPageNumber == animePageNumber) {
-                    animeData
-                } else entityData
-                val animePage = animeData?.anime ?: initialAnimePage
-                val mangaPage = mangaData?.manga ?: initialMangaPage
+                val animePage = entityData?.anime
+                val mangaPage = entityData?.manga
+
+
                 val animeResults = animePage?.media?.filterNotNull()
-                    ?.map { it.mediaCardFields.toSearchEntry() }
-                    ?.let { if (randomSort) it.shuffled() else it }.orEmpty()
+                    ?.map { it.mediaCardFields.toSearchEntry() }.orEmpty()
                 val mangaResults = mangaPage?.media?.filterNotNull()
-                    ?.map { it.mediaCardFields.toSearchEntry() }
-                    ?.let { if (randomSort) it.shuffled() else it }.orEmpty()
+                    ?.map { it.mediaCardFields.toSearchEntry() }.orEmpty()
                 persistSearchPreviews(animeResults)
                 persistSearchPreviews(mangaResults)
-                val animeEntries = animeResults
-                val mangaEntries = mangaResults
+                val animeEntries = if (randomSort) animeResults.shuffled() else animeResults
+                val mangaEntries = if (randomSort) mangaResults.shuffled() else mangaResults
 
                 val characters = entityData?.characters?.characters?.filterNotNull()?.map { c ->
                     SearchResult.CharacterResult(
@@ -400,8 +397,8 @@ class SearchRepositoryImpl @Inject constructor(
                 SearchEverythingResult(
                     anime = animeEntries,
                     manga = mangaEntries,
-                    animeHasNextPage = if (randomSort) page < ((animeTotal + perPage - 1) / perPage) else animePage?.pageInfo?.hasNextPage ?: false,
-                    mangaHasNextPage = if (randomSort) page < ((mangaTotal + perPage - 1) / perPage) else mangaPage?.pageInfo?.hasNextPage ?: false,
+                    animeHasNextPage = if (randomSort && wantAnime) page < totalPages else animePage?.pageInfo?.hasNextPage ?: false,
+                    mangaHasNextPage = if (randomSort && wantManga) page < totalPages else mangaPage?.pageInfo?.hasNextPage ?: false,
                     animeTotal = animePage?.pageInfo?.total ?: animeEntries.size,
                     mangaTotal = mangaPage?.pageInfo?.total ?: mangaEntries.size,
                     charactersHasNextPage = entityData?.characters?.pageInfo?.hasNextPage ?: false,
