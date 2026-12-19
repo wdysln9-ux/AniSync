@@ -372,7 +372,7 @@ private fun MarkerCard(
                         Icon(
                             imageVector = Icons.Default.Visibility,
                             contentDescription = null,
-                            tint = Color.Black,
+                            tint = Color.Black.copy(alpha = 0.8f),
                             modifier = Modifier.size(12.dp).offset(x = 0.5.dp, y = 0.5.dp)
                         )
                         Icon(
@@ -385,7 +385,7 @@ private fun MarkerCard(
                     Text(
                         text = formatDiscoverPopularity(item.popularity),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            shadow = Shadow(Color.Black, Offset(0.5f, 0.5f), 0f)
+                            shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0.5f, 0.5f), 0f)
                         ),
                         color = Color.White,
                         maxLines = 1
