@@ -499,6 +499,8 @@ private fun StudioDetailsContent(
                     meta = workMeta(work, airingLabel),
                     role = if (work.isMainStudio) mainStudioLabel else coProductionLabel,
                     roleHighlighted = work.isMainStudio,
+                    episodes = work.episodes.takeIf { work.type?.name == "ANIME" },
+                    popularity = work.popularity.takeIf { work.type?.name == "ANIME" },
                     score = work.averageScore,
                     onClick = { onMediaClick(work.mediaId) },
                     transitionPrefix = TransitionKeys.STUDIO,
