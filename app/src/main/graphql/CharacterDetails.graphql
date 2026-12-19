@@ -52,6 +52,9 @@ query GetCharacterDetails($id: Int!, $page: Int = 1) {
                     startDate {
                         year
                     }
+                    season
+                    seasonYear
+                    episodes
                     popularity
                     averageScore: weightedScore
                     favourites
