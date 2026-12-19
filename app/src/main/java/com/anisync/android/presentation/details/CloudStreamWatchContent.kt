@@ -487,6 +487,9 @@ internal fun CloudStreamWatchContent(
         return try {
             val first = withContext(Dispatchers.IO) { CloudStreamRuntime.resolve(hit.provider, data, true) }
             var links = (first["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
+            // Some providers include subtitles only in the initial resolve response; later
+            // link polls may omit them. Keep the last non-empty subtitle list.
+            var subs = (first["subtitles"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
             var done = first["done"] == true
             val started = System.currentTimeMillis()
             // Wait for the provider's resolve job to finish before choosing a source.
@@ -496,14 +499,17 @@ internal fun CloudStreamWatchContent(
                 delay(650)
                 val next = withContext(Dispatchers.IO) { CloudStreamRuntime.pollLinks(hit.provider, data) }
                 links = (next["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
+                val nextSubtitles = (next["subtitles"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
+                if (nextSubtitles.isNotEmpty()) subs = nextSubtitles
                 done = next["done"] == true
             }
             val playable = links.filter { !it["url"]?.toString().isNullOrBlank() }
             val preferredResolution = streamResolution(selectedStream ?: emptyMap())
-            playable.firstOrNull {
+            val chosenSource = playable.firstOrNull {
                 sameServer(it, preferredServerName) &&
                     (preferredResolution == null || streamResolution(it) == preferredResolution)
             } ?: playable.firstOrNull { sameServer(it, preferredServerName) } ?: playable.firstOrNull()
+            chosenSource?.plus("_anisync_subtitles" to subs)
         } catch (_: Throwable) {
             null
         }
@@ -561,9 +567,12 @@ internal fun CloudStreamWatchContent(
         // keep the existing episode panel/player composed instead of showing the first-open loader.
         if (preloadedSource != null && !preloadedSource["url"]?.toString().isNullOrBlank()) {
             val previousStreams = streams
-            streams = (previousStreams.filterNot { sameServer(it, preloadedSource["name"]?.toString()) } + preloadedSource)
-            selectedStream = preloadedSource
-            subtitles = emptyList()
+            val preloadedSubtitles = (preloadedSource["_anisync_subtitles"] as? List<*>)
+                ?.filterIsInstance<Map<String, Any?>>().orEmpty()
+            val playablePreloadedSource = preloadedSource - "_anisync_subtitles"
+            streams = (previousStreams.filterNot { sameServer(it, playablePreloadedSource["name"]?.toString()) } + playablePreloadedSource)
+            selectedStream = playablePreloadedSource
+            subtitles = preloadedSubtitles
             preloadStream = null
             resolving = false
             status = "Memutar episode berikutnya…"
@@ -626,7 +635,8 @@ internal fun CloudStreamWatchContent(
                         val next = withContext(Dispatchers.IO) { CloudStreamRuntime.pollLinks(hit.provider, data) }
                         if (resolveRequestId != episodeResolveRequestId) return@launch
                         links = (next["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
-                        subs = (next["subtitles"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
+                        val nextSubtitles = (next["subtitles"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
+                        if (nextSubtitles.isNotEmpty()) subs = nextSubtitles
                         done = next["done"] == true
                         // Keep polling until the provider marks resolution complete. Do not
                         // publish a partial server list just because the preferred server appeared.
