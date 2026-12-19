@@ -100,6 +100,9 @@ internal object PlayerPreferences {
     private const val SUBTITLE_BACKGROUND_COLOR = "subtitle_background_color"
     private const val SUBTITLE_BACKGROUND_OPACITY = "subtitle_background_opacity"
     private const val SUBTITLE_ITALIC = "subtitle_italic"
+    private const val SUBTITLE_OUTLINE_WIDTH = "subtitle_outline_width"
+    private const val SUBTITLE_SHADOW_RADIUS = "subtitle_shadow_radius"
+    private const val SUBTITLE_SHADOW_DISTANCE = "subtitle_shadow_distance"
 
     private fun prefs(context: android.content.Context) =
         context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
@@ -192,6 +195,12 @@ internal object PlayerPreferences {
     fun setSubtitleBackgroundOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_BACKGROUND_OPACITY, value.coerceIn(0f, 1f)).apply() }
     fun subtitleItalic(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_ITALIC, false)
     fun setSubtitleItalic(context: android.content.Context, value: Boolean) { prefs(context).edit().putBoolean(SUBTITLE_ITALIC, value).apply() }
+    fun subtitleOutlineWidth(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE_WIDTH, 2f).coerceIn(0.5f, 8f)
+    fun setSubtitleOutlineWidth(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_WIDTH, value.coerceIn(0.5f, 8f)).apply() }
+    fun subtitleShadowRadius(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_RADIUS, 2f).coerceIn(0f, 12f)
+    fun setSubtitleShadowRadius(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_RADIUS, value.coerceIn(0f, 12f)).apply() }
+    fun subtitleShadowDistance(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_DISTANCE, 2f).coerceIn(0f, 12f)
+    fun setSubtitleShadowDistance(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_DISTANCE, value.coerceIn(0f, 12f)).apply() }
     // Stretch is the only player preference scoped to an anime.
     // If no anime ID is available, use the default and do not persist globally.
     private fun stretchScaleKey(animeId: Int) = "${STRETCH_SCALE}_anime_${animeId}"
@@ -265,6 +274,9 @@ internal object FullscreenVideoBridge {
     val subtitleBackgroundColor = mutableIntStateOf(android.graphics.Color.BLACK)
     val subtitleBackgroundOpacity = mutableFloatStateOf(0f)
     val subtitleItalic = mutableStateOf(false)
+    val subtitleOutlineWidth = mutableFloatStateOf(2f)
+    val subtitleShadowRadius = mutableFloatStateOf(2f)
+    val subtitleShadowDistance = mutableFloatStateOf(2f)
 }
 
 /**
