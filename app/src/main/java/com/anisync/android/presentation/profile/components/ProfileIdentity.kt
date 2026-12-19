@@ -65,6 +65,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
@@ -961,23 +962,30 @@ fun ProfileActionButtons(
 @Composable
 private fun NotificationsIcon(unreadNotificationCount: Int) {
     if (unreadNotificationCount > 0) {
-        BadgedBox(
-            badge = {
-                Badge {
-                    Text(
-                        text = formatBadgeCount(unreadNotificationCount),
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 2.dp)
-                    )
-                }
-            }
+        // Keep the badge inside a 32dp content box so it does not rely on BadgedBox's
+        // intentional overflow beyond the 24dp icon bounds. This leaves room inside the
+        // 48dp IconButton while preserving Material 3's original badge and label sizing.
+        Box(
+            modifier = Modifier.size(32.dp),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
                 contentDescription = stringResource(R.string.notifications_open) + ", " +
-                    unreadCountAccessibilityLabel(unreadNotificationCount)
+                    unreadCountAccessibilityLabel(unreadNotificationCount),
+                modifier = Modifier.size(24.dp)
             )
+            Badge(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 2.dp, y = (-2).dp)
+            ) {
+                Text(
+                    text = formatBadgeCount(unreadNotificationCount),
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
     } else {
         Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notifications_open))
