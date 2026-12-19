@@ -48,7 +48,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -629,7 +628,7 @@ fun ProfileActionButtons(
             FilledTonalButton(onClick = onEditProfileClick, contentPadding = LabelledButtonPadding) {
                 ButtonContent(Icons.Default.Edit, stringResource(R.string.profile_edit))
             }
-            OutlinedIconButton(onClick = onNotificationsClick) {
+            IconButton(onClick = onNotificationsClick) {
                 NotificationsIcon(unreadNotificationCount)
             }
         } else {
