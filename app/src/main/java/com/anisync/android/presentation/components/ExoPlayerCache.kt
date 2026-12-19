@@ -220,15 +220,13 @@ private class EpisodePercentageLoadControl(
     // the next-episode preload player, so explicitly forward them to the real
     // DefaultLoadControl instead of hitting LoadControl's throwing stub.
     @Suppress("DEPRECATION")
-    override fun getBackBufferDurationUs(): Long =
-        delegate.getBackBufferDurationUs()
+    override fun getBackBufferDurationUs(): Long = 4L * 60L * 1_000_000L
 
     override fun getBackBufferDurationUs(playerId: PlayerId): Long =
         delegate.getBackBufferDurationUs(playerId)
 
     @Suppress("DEPRECATION")
-    override fun retainBackBufferFromKeyframe(): Boolean =
-        delegate.retainBackBufferFromKeyframe()
+    override fun retainBackBufferFromKeyframe(): Boolean = true
 
     override fun retainBackBufferFromKeyframe(playerId: PlayerId): Boolean =
         delegate.retainBackBufferFromKeyframe(playerId)
