@@ -64,7 +64,8 @@ data class StaffProductionMedia(
     val bannerUrl: String? = null,
     val type: MediaType?,
     val startYear: Int?,
-    val staffRole: String?,
+    val episodes: Int? = null,
+    val staffRole: String?
     val popularity: Int?,
     val averageScore: Int?,
     val favourites: Int?,
