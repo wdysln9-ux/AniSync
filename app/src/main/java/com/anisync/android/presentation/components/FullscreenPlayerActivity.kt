@@ -334,6 +334,7 @@ internal fun FullscreenVideoContent(
     var stretchX by remember(stretchAnimeId) { mutableFloatStateOf(PlayerPreferences.stretchScale(context, stretchAnimeId)) }
     var isStretching by remember { mutableStateOf(false) }
     var snappedRatio by remember { mutableStateOf<Float?>(null) }
+    var snappedToScreenEdges by remember { mutableStateOf(false) }
     var cinematicIntensity by remember { mutableFloatStateOf(if (PlayerPreferences.cinematicEnabled(context)) PlayerPreferences.cinematicIntensity(context) else 0f) }
     LaunchedEffect(Unit) {
         FullscreenVideoBridge.cinematicIntensity.floatValue = cinematicIntensity
@@ -493,15 +494,30 @@ internal fun FullscreenVideoContent(
                                 pinched = true
                                 isStretching = true
                             } else {
-                                var next = (baseStretch * span / baseSpan).coerceIn(0.45f, 2.5f)
-                                val targetAspect = aspect * next
-                                val ratios = listOf(16f / 9f, 3f / 2f, 4f / 3f, 1f)
-                                val nearest = ratios.minByOrNull { kotlin.math.abs(targetAspect - it) }
-                                val distancePx = nearest?.let { kotlin.math.abs(targetAspect - it) * size.height } ?: Float.MAX_VALUE
-                                if (nearest != null && distancePx <= 18.dp.toPx()) {
-                                    next = (nearest / aspect).coerceIn(0.45f, 2.5f)
-                                    snappedRatio = nearest
-                                } else snappedRatio = null
+                                val viewportAspect = size.width.toFloat() / size.height.toFloat().coerceAtLeast(1f)
+                                // In Fit mode the image may start narrower than the screen. Calculate
+                                // the exact maximum scale that brings its left/right edges to the viewport.
+                                val fitWidthFactor = if (displayMode == "Fit" && aspect < viewportAspect) {
+                                    aspect / viewportAspect
+                                } else 1f
+                                val maxStretch = (1f / fitWidthFactor).coerceIn(0.45f, 2.5f)
+                                var next = (baseStretch * span / baseSpan).coerceIn(0.45f, maxStretch)
+                                val edgeGapPx = size.width.toFloat() * (1f - fitWidthFactor * next)
+                                if (edgeGapPx <= 18.dp.toPx()) {
+                                    next = maxStretch
+                                    snappedToScreenEdges = true
+                                    snappedRatio = null
+                                } else {
+                                    snappedToScreenEdges = false
+                                    val targetAspect = aspect * next
+                                    val ratios = listOf(16f / 9f, 3f / 2f, 4f / 3f, 1f)
+                                    val nearest = ratios.minByOrNull { kotlin.math.abs(targetAspect - it) }
+                                    val distancePx = nearest?.let { kotlin.math.abs(targetAspect - it) * size.height } ?: Float.MAX_VALUE
+                                    if (nearest != null && distancePx <= 18.dp.toPx()) {
+                                        next = (nearest / aspect).coerceIn(0.45f, maxStretch)
+                                        snappedRatio = nearest
+                                    } else snappedRatio = null
+                                }
                                 stretchX = next
                                 PlayerPreferences.setStretchScale(context, stretchAnimeId, next)
                             }
@@ -511,6 +527,7 @@ internal fun FullscreenVideoContent(
                     if (pinched) {
                         isStretching = false
                         snappedRatio = null
+                        snappedToScreenEdges = false
                     }
                 }
             },
@@ -555,6 +572,15 @@ internal fun FullscreenVideoContent(
                         topLeft = Offset((size.width - guideWidth) / 2f, (size.height - guideHeight) / 2f),
                         size = Size(guideWidth, guideHeight),
                         style = Stroke(width = if (isActive) 3.dp.toPx() else 1.dp.toPx())
+                    )
+                }
+                if (snappedToScreenEdges) {
+                    // Highlight both physical screen edges when the video reaches full width.
+                    drawRect(
+                        color = snapGuideColor,
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, size.height),
+                        style = Stroke(width = 3.dp.toPx())
                     )
                 }
             }
