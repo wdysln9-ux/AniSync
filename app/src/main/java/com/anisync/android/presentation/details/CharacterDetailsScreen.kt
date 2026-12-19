@@ -775,8 +775,14 @@ private fun characterMetaLine(character: CharacterDetails, total: Int?): String 
 
 private fun appearanceMeta(media: CharacterMedia): String = buildList {
     media.type?.name?.let { add(it) }
-    media.startYear?.let { add(it.toString()) }
+    seasonYearLabel(media.season, media.seasonYear ?: media.startYear)?.let(::add)
 }.joinToString(" · ")
+
+private fun seasonYearLabel(season: String?, year: Int?): String? {
+    if (year == null) return null
+    val seasonName = season?.lowercase()?.replaceFirstChar { it.titlecase() }
+    return if (seasonName.isNullOrBlank()) year.toString() else "$seasonName $year"
+}
 
 @Composable
 private fun ErrorState(
