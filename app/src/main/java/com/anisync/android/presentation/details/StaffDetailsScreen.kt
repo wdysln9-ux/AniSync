@@ -813,8 +813,14 @@ private fun staffMetaLine(staff: StaffDetails): String = buildList {
 
 private fun creditMeta(credit: StaffProductionMedia): String = buildList {
     credit.type?.name?.let { add(it) }
-    credit.startYear?.let { add(it.toString()) }
+    seasonYearLabel(credit.season, credit.seasonYear ?: credit.startYear)?.let(::add)
 }.joinToString(" · ")
+
+private fun seasonYearLabel(season: String?, year: Int?): String? {
+    if (year == null) return null
+    val seasonName = season?.lowercase()?.replaceFirstChar { it.titlecase() }
+    return if (seasonName.isNullOrBlank()) year.toString() else "$seasonName $year"
+}
 
 @Composable
 private fun StaffErrorState(
