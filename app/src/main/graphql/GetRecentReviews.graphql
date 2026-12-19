@@ -32,6 +32,7 @@ query GetRecentReviews(
           color
         }
         type
+        genres
         bannerImage
       }
       user {
