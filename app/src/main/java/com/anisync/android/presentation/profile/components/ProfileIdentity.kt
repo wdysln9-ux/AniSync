@@ -558,7 +558,7 @@ private fun OrePixelIcon(
         val cellWidth = size.width / 16f
         val cellHeight = size.height / 16f
         rows.forEachIndexed { y, row ->
-            row.forEachIndexed { x, pixel ->
+            row.take(16).forEachIndexed { x, pixel ->
                 val color = palette[pixel] ?: Color.Transparent
                 if (color.alpha > 0f) {
                     drawRect(
