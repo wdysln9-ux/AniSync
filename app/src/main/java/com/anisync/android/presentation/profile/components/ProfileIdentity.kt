@@ -478,10 +478,12 @@ private fun OrePixelIcon(
                 3 to 5
             )
             ProfileOreIcon.IRON_INGOT, ProfileOreIcon.GOLD_INGOT -> listOf(
-                2 to 1, 3 to 1, 4 to 1, 5 to 1,
-                1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 2, 6 to 2,
-                1 to 3, 2 to 3, 3 to 3, 4 to 3, 5 to 3, 6 to 3,
-                2 to 4, 3 to 4, 4 to 4, 5 to 4
+                4 to 0, 5 to 0,
+                3 to 1, 4 to 1, 5 to 1, 6 to 1,
+                2 to 2, 3 to 2, 4 to 2, 5 to 2, 6 to 2,
+                1 to 3, 2 to 3, 3 to 3, 4 to 3, 5 to 3,
+                1 to 4, 2 to 4, 3 to 4, 4 to 4,
+                2 to 5, 3 to 5
             )
             ProfileOreIcon.AMETHYST_SHARD -> listOf(
                 3 to 0, 3 to 1, 4 to 1, 2 to 2, 3 to 2, 4 to 2, 5 to 2,
