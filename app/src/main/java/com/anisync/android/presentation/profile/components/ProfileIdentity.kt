@@ -909,8 +909,9 @@ private fun NotificationsIcon(unreadNotificationCount: Int) {
     if (unreadNotificationCount > 0) {
         BadgedBox(
             badge = {
-                Badge(contentPadding = PaddingValues(horizontal = 5.dp)) {
+                Badge {
                     Text(
+                        modifier = Modifier.padding(horizontal = 5.dp),
                         text = formatBadgeCount(unreadNotificationCount),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
