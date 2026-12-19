@@ -38,6 +38,7 @@ fun ReviewSearchFilterSheetHost(
     sort: ReviewSortOption,
     media: LibraryEntry?,
     author: SearchResult.UserResult?,
+    genres: Set<String>,
     mediaPickerType: MediaType,
     mediaPickerQuery: String,
     mediaPickerResults: List<LibraryEntry>,
@@ -47,6 +48,8 @@ fun ReviewSearchFilterSheetHost(
     isAuthorPickerSearching: Boolean,
     pickerError: String?,
     onSortChange: (ReviewSortOption) -> Unit,
+    onGenreToggle: (String) -> Unit,
+    onClearGenres: () -> Unit,
     onMediaPickerTypeChange: (MediaType) -> Unit,
     onMediaPickerQueryChange: (String) -> Unit,
     onSelectMedia: (LibraryEntry) -> Unit,
@@ -69,6 +72,23 @@ fun ReviewSearchFilterSheetHost(
                         onDismiss()
                     }
                 )
+            }
+        }
+
+        ReviewFilterId.GENRE -> FilterSheetScaffold(
+            title = "Filter by genre",
+            onDismiss = onDismiss,
+            onReset = { onClearGenres(); onDismiss() },
+            resetEnabled = genres.isNotEmpty()
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                listOf("Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mahou Shoujo", "Mecha", "Music", "Mystery", "Psychological", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller").forEach { genre ->
+                    FilterChip(
+                        selected = genre in genres,
+                        onClick = { onGenreToggle(genre) },
+                        label = { Text(genre) }
+                    )
+                }
             }
         }
 
