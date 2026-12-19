@@ -147,6 +147,22 @@ internal object PlayerPreferences {
     fun setSubtitleSize(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SIZE, value.coerceIn(2.5f, 9f)).apply() }
     fun subtitlePosition(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_POSITION, 0.08f).coerceIn(0.02f, 0.35f)
     fun setSubtitlePosition(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_POSITION, value.coerceIn(0.02f, 0.35f)).apply() }
+    private fun animeSubtitleSizeKey(animeId: Int) = "${SUBTITLE_SIZE}_anime_${animeId}"
+    private fun animeSubtitlePositionKey(animeId: Int) = "${SUBTITLE_POSITION}_anime_${animeId}"
+    fun subtitleSizeForAnime(context: android.content.Context, animeId: Int?) =
+        if (animeId == null) subtitleSize(context) else prefs(context).getFloat(animeSubtitleSizeKey(animeId), subtitleSize(context)).coerceIn(2.5f, 9f)
+    fun setSubtitleSizeForAnime(context: android.content.Context, animeId: Int?, value: Float) {
+        val safe = value.coerceIn(2.5f, 9f)
+        if (animeId == null) setSubtitleSize(context, safe)
+        else prefs(context).edit().putFloat(animeSubtitleSizeKey(animeId), safe).apply()
+    }
+    fun subtitlePositionForAnime(context: android.content.Context, animeId: Int?) =
+        if (animeId == null) subtitlePosition(context) else prefs(context).getFloat(animeSubtitlePositionKey(animeId), subtitlePosition(context)).coerceIn(0.02f, 0.35f)
+    fun setSubtitlePositionForAnime(context: android.content.Context, animeId: Int?, value: Float) {
+        val safe = value.coerceIn(0.02f, 0.35f)
+        if (animeId == null) setSubtitlePosition(context, safe)
+        else prefs(context).edit().putFloat(animeSubtitlePositionKey(animeId), safe).apply()
+    }
     fun subtitleOutline(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE, 2f).coerceIn(0f, 4f)
     fun setSubtitleOutline(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE, value.coerceIn(0f, 4f)).apply() }
     fun subtitleOpacity(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OPACITY, 1f).coerceIn(0.1f, 1f)
@@ -274,8 +290,8 @@ internal fun FullscreenVideoContent(
         FullscreenVideoBridge.cinematicVignette.floatValue = PlayerPreferences.cinematicVignette(context)
         FullscreenVideoBridge.cinematicZoom.floatValue = PlayerPreferences.cinematicZoom(context)
         FullscreenVideoBridge.cinematicResolutionPercent.floatValue = PlayerPreferences.cinematicResolutionPercent(context)
-        FullscreenVideoBridge.subtitleSize.floatValue = PlayerPreferences.subtitleSize(context)
-        FullscreenVideoBridge.subtitlePosition.floatValue = PlayerPreferences.subtitlePosition(context)
+        FullscreenVideoBridge.subtitleSize.floatValue = PlayerPreferences.subtitleSizeForAnime(context, stretchAnimeId)
+        FullscreenVideoBridge.subtitlePosition.floatValue = PlayerPreferences.subtitlePositionForAnime(context, stretchAnimeId)
         FullscreenVideoBridge.subtitleOutline.floatValue = PlayerPreferences.subtitleOutline(context)
         FullscreenVideoBridge.subtitleOpacity.floatValue = PlayerPreferences.subtitleOpacity(context)
         FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = PlayerPreferences.subtitleOutlineOpacity(context)
