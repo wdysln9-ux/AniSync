@@ -2092,7 +2092,10 @@ internal fun VideoControlsOverlay(
                                     }
                                     if (subtitleTracks.isNotEmpty()) {
                                         Text("Subtitle")
-                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        androidx.compose.foundation.layout.FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
                                             TextButton(onClick = { onSelectSubtitle(null); poke() }) { Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == null) "✓ Mati" else "Mati") }
                                             subtitleTracks.mapIndexedNotNull { index, sub ->
                                                 val subtitleUrl = (sub["url"] ?: sub["file"] ?: sub["src"])?.toString()
@@ -2102,8 +2105,8 @@ internal fun VideoControlsOverlay(
                                                     ?.takeIf(String::isNotBlank)
                                                 val label = (sub["label"] ?: sub["lang"] ?: sub["language"])?.toString()
                                                     ?.takeIf(String::isNotBlank) ?: "Subtitle ${index + 1}"
-                                                Triple(normalizeSubtitleLanguage(rawLanguage), label, index)
-                                            }.forEach { (language, label, _) ->
+                                                normalizeSubtitleLanguage(rawLanguage) to label
+                                            }.forEach { (language, label) ->
                                                 TextButton(onClick = { onSelectSubtitle(language); poke() }) {
                                                     Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == language) "✓ $label" else label)
                                                 }
