@@ -32,6 +32,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -287,8 +289,8 @@ fun VideoPlayer(
         FullscreenVideoBridge.selectedSubtitleLanguage.value = preferredSubtitleLanguage(subtitleTracks)
     }
     LaunchedEffect(Unit) {
-        FullscreenVideoBridge.subtitleSize.floatValue = PlayerPreferences.subtitleSize(context)
-        FullscreenVideoBridge.subtitlePosition.floatValue = PlayerPreferences.subtitlePosition(context)
+        FullscreenVideoBridge.subtitleSize.floatValue = PlayerPreferences.subtitleSizeForAnime(context, stretchAnimeId)
+        FullscreenVideoBridge.subtitlePosition.floatValue = PlayerPreferences.subtitlePositionForAnime(context, stretchAnimeId)
         FullscreenVideoBridge.subtitleOutline.floatValue = PlayerPreferences.subtitleOutline(context)
         FullscreenVideoBridge.subtitleOpacity.floatValue = PlayerPreferences.subtitleOpacity(context)
         FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = PlayerPreferences.subtitleOutlineOpacity(context)
@@ -1296,6 +1298,8 @@ internal fun PlayerSurface(
     val vignette = FullscreenVideoBridge.cinematicVignette.floatValue
     val zoom = FullscreenVideoBridge.cinematicZoom.floatValue
     val resolutionPercent = FullscreenVideoBridge.cinematicResolutionPercent.floatValue
+    var subtitleEditMode by remember(exoPlayer) { mutableStateOf(false) }
+    val subtitleAnimeId = FullscreenVideoBridge.stretchAnimeId.value
     var cinematicBackdrop by remember(exoPlayer) { mutableStateOf<CinematicBackdropView?>(null) }
     LaunchedEffect(exoPlayer, active, textureView) {
         val view = textureView ?: return@LaunchedEffect
@@ -1439,6 +1443,51 @@ internal fun PlayerSurface(
             },
             modifier = Modifier.fillMaxSize()
         )
+        if (active && FullscreenVideoBridge.selectedSubtitleLanguage.value != null) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 92.dp)
+                    .fillMaxWidth(0.92f)
+                    .height(76.dp)
+                    .pointerInput(subtitleEditMode, subtitleAnimeId) {
+                        if (!subtitleEditMode) {
+                            detectTapGestures(onLongPress = { subtitleEditMode = true })
+                        } else {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                val heightPx = size.height.toFloat().coerceAtLeast(1f)
+                                val nextPosition = (
+                                    FullscreenVideoBridge.subtitlePosition.floatValue -
+                                        pan.y / heightPx * 0.28f
+                                    ).coerceIn(0.02f, 0.35f)
+                                val nextSize = (
+                                    FullscreenVideoBridge.subtitleSize.floatValue * zoom
+                                    ).coerceIn(2.5f, 9f)
+                                FullscreenVideoBridge.subtitlePosition.floatValue = nextPosition
+                                FullscreenVideoBridge.subtitleSize.floatValue = nextSize
+                                PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, nextPosition)
+                                PlayerPreferences.setSubtitleSizeForAnime(context, subtitleAnimeId, nextSize)
+                            }
+                        }
+                    }
+                    .then(
+                        if (subtitleEditMode) Modifier
+                            .background(Color.Black.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+                            .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                        else Modifier
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (subtitleEditMode) {
+                    Text(
+                        "Geser untuk posisi · Cubit untuk ukuran · Tahan untuk selesai",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
 
     }
 }
@@ -2272,9 +2321,9 @@ internal fun VideoControlsOverlay(
                                             }
                                         }
                                         Text("Ukuran teks · ${FullscreenVideoBridge.subtitleSize.floatValue.toInt()}%")
-                                        Slider(value = FullscreenVideoBridge.subtitleSize.floatValue, onValueChange = { FullscreenVideoBridge.subtitleSize.floatValue = it; PlayerPreferences.setSubtitleSize(context, it) }, valueRange = 3f..9f)
+                                        Slider(value = FullscreenVideoBridge.subtitleSize.floatValue, onValueChange = { FullscreenVideoBridge.subtitleSize.floatValue = it; PlayerPreferences.setSubtitleSizeForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, it) }, valueRange = 3f..9f)
                                         Text("Posisi vertikal · ${FullscreenVideoBridge.subtitlePosition.floatValue.toInt()}%")
-                                        Slider(value = FullscreenVideoBridge.subtitlePosition.floatValue * 100f, onValueChange = { val value = it / 100f; FullscreenVideoBridge.subtitlePosition.floatValue = value; PlayerPreferences.setSubtitlePosition(context, value) }, valueRange = 2f..35f)
+                                        Slider(value = FullscreenVideoBridge.subtitlePosition.floatValue * 100f, onValueChange = { val value = it / 100f; FullscreenVideoBridge.subtitlePosition.floatValue = value; PlayerPreferences.setSubtitlePositionForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, value) }, valueRange = 2f..35f)
                                         Text("Ketebalan outline")
                                         Slider(value = FullscreenVideoBridge.subtitleOutline.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutline.floatValue = it; PlayerPreferences.setSubtitleOutline(context, it) }, valueRange = 0f..4f)
                                         Text("Transparansi teks")
