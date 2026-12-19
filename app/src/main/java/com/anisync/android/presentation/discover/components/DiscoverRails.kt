@@ -297,7 +297,7 @@ private fun MarkerCard(
             modifier = coverModifier
                 .fillMaxWidth()
                 .aspectRatio(PosterAspect)
-                .clip(cardShape)
+                .clip(shape)
                 .background(item.coverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
             AsyncImage(
