@@ -895,7 +895,7 @@ private fun LazyListScope.discoverSection(
 /** The card width a rail's placeholder should reserve, so the layout does not jump on reload. */
 private fun DiscoverSection.skeletonCardWidth(): Dp = when (this) {
     DiscoverSection.TRENDING -> 112.dp
-    DiscoverSection.AIRING_TODAY, DiscoverSection.RELEASING_NOW -> 132.dp
+    DiscoverSection.AIRING_TODAY, DiscoverSection.RELEASING_NOW -> 112.dp
     DiscoverSection.POPULAR -> 148.dp
     DiscoverSection.NOT_YET_RELEASED, DiscoverSection.NEWLY_ADDED -> 148.dp
     DiscoverSection.REVIEWS -> 310.dp
