@@ -28,6 +28,7 @@ query GetStudioDetails($id: Int, $page: Int, $sort: [MediaSort]) {
           }
           bannerImage
           format
+          episodes
           type
           status
           startDate {
