@@ -1,6 +1,6 @@
-package com.anisync.android.presentation.components
-
 @file:kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.anisync.android.presentation.components
 
 import androidx.compose.runtime.withFrameNanos
 import android.app.Activity
@@ -347,6 +347,7 @@ fun VideoPlayer(
         FullscreenVideoBridge.subtitleShadowRadius.floatValue = PlayerPreferences.subtitleShadowRadius(context)
         FullscreenVideoBridge.subtitleShadowDistance.floatValue = PlayerPreferences.subtitleShadowDistance(context)
         FullscreenVideoBridge.subtitleFontWeight.intValue = PlayerPreferences.subtitleFontWeight(context)
+        FullscreenVideoBridge.subtitleShadowSpread.floatValue = PlayerPreferences.subtitleShadowSpread(context)
     }
 
     var isMuted by remember { mutableStateOf(startMuted) }
@@ -1495,7 +1496,7 @@ internal fun PlayerSurface(
                     2 -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
                     else -> CaptionStyleCompat.EDGE_TYPE_NONE
                 }
-                val fontWeight = if (FullscreenVideoBridge.subtitleBold.value) 700 else FullscreenVideoBridge.subtitleFontWeight.intValue
+                val fontWeight = FullscreenVideoBridge.subtitleFontWeight.intValue
                 val typeface = Typeface.create(
                     FullscreenVideoBridge.subtitleFont.value,
                     fontWeight.coerceIn(100, 900),
@@ -1503,7 +1504,7 @@ internal fun PlayerSurface(
                 )
                 (view as? AdjustableSubtitleView)?.apply {
                     outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue
-                    shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue
+                    shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue + FullscreenVideoBridge.subtitleShadowSpread.floatValue
                     shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue
                 }
                 view.setStyle(CaptionStyleCompat(foreground, background, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
@@ -2269,6 +2270,11 @@ internal fun VideoControlsOverlay(
                             FullscreenVideoBridge.subtitleShadowRadius.floatValue = it
                             PlayerPreferences.setSubtitleShadowRadius(context, it)
                         }, valueRange = 0f..12f)
+                        Text("Penyebaran bayangan · ${"%.1f".format(FullscreenVideoBridge.subtitleShadowSpread.floatValue)} dp")
+                        Slider(value = FullscreenVideoBridge.subtitleShadowSpread.floatValue, onValueChange = {
+                            FullscreenVideoBridge.subtitleShadowSpread.floatValue = it
+                            PlayerPreferences.setSubtitleShadowSpread(context, it)
+                        }, valueRange = 0f..8f)
                         Text("Jarak bayangan · ${"%.1f".format(FullscreenVideoBridge.subtitleShadowDistance.floatValue)} dp")
                         Slider(value = FullscreenVideoBridge.subtitleShadowDistance.floatValue, onValueChange = {
                             FullscreenVideoBridge.subtitleShadowDistance.floatValue = it
@@ -2289,7 +2295,13 @@ internal fun VideoControlsOverlay(
                     Slider(value = FullscreenVideoBridge.subtitleOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOpacity.floatValue = it; PlayerPreferences.setSubtitleOpacity(context, it) }, valueRange = 0f..1f)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Teks tebal")
-                        androidx.compose.material3.Switch(checked = FullscreenVideoBridge.subtitleBold.value, onCheckedChange = { FullscreenVideoBridge.subtitleBold.value = it; PlayerPreferences.setSubtitleBold(context, it) })
+                        androidx.compose.material3.Switch(checked = FullscreenVideoBridge.subtitleFontWeight.intValue >= 600, onCheckedChange = {
+                            val weight = if (it) 700 else 400
+                            FullscreenVideoBridge.subtitleFontWeight.intValue = weight
+                            FullscreenVideoBridge.subtitleBold.value = it
+                            PlayerPreferences.setSubtitleFontWeight(context, weight)
+                            PlayerPreferences.setSubtitleBold(context, it)
+                        })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Teks miring")
