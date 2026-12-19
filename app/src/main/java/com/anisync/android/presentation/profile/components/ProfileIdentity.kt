@@ -1,6 +1,12 @@
 package com.anisync.android.presentation.profile.components
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +68,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -438,7 +445,7 @@ private fun profileOreTier(episodes: Int): ProfileOreTier = when {
         Color(0xFF3B3158), Color(0xFFF2E8FF), Color(0xFFE9D8FF), Color(0xFFFFFFFF), ProfileOreIcon.NETHER_STAR
     )
     episodes >= 10_000 -> ProfileOreTier(
-        Color(0xFF49352B), Color(0xFFFFC18A), Color(0xFFB87548), Color(0xFFE5AD79), ProfileOreIcon.NETHERITE_INGOT
+        Color(0xFF4A1825), Color(0xFFFFD5D9), Color(0xFFD9364B), Color(0xFFFF9AA5), ProfileOreIcon.NETHERITE_INGOT
     )
     episodes >= 7_500 -> ProfileOreTier(
         Color(0xFF153D50), Color(0xFF8BEAFF), Color(0xFF39B9D5), Color(0xFFB8F5FF), ProfileOreIcon.DIAMOND
@@ -471,7 +478,7 @@ private fun OrePixelIcon(
         ProfileOreIcon.GOLD_INGOT -> Color(0xFF96651F)
         ProfileOreIcon.EMERALD -> Color(0xFF086238)
         ProfileOreIcon.DIAMOND -> Color(0xFF176E86)
-        ProfileOreIcon.NETHERITE_INGOT -> Color(0xFF45363A)
+        ProfileOreIcon.NETHERITE_INGOT -> Color(0xFF5A1726)
         ProfileOreIcon.NETHER_STAR -> Color(0xFF60438C)
     }
     val deepest = when (icon) {
@@ -480,7 +487,7 @@ private fun OrePixelIcon(
         ProfileOreIcon.GOLD_INGOT -> Color(0xFF684619)
         ProfileOreIcon.EMERALD -> Color(0xFF043D25)
         ProfileOreIcon.DIAMOND -> Color(0xFF104F66)
-        ProfileOreIcon.NETHERITE_INGOT -> Color(0xFF292125)
+        ProfileOreIcon.NETHERITE_INGOT -> Color(0xFF310D18)
         ProfileOreIcon.NETHER_STAR -> Color(0xFF382650)
     }
     val rows = when (icon) {
@@ -593,9 +600,29 @@ private fun ProfileIdentityDetails(
             }
             val formattedLevel = rememberIntegerFormat().format(level)
             val oreTier = remember(level) { profileOreTier(level) }
-            Surface(
-                color = oreTier.background,
-                shape = CircleShape
+            val shimmer = rememberInfiniteTransition(label = "profile-level-shimmer")
+            val shimmerProgress by shimmer.animateFloat(
+                initialValue = -1f,
+                targetValue = 2f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 2400),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "profile-level-shimmer-progress"
+            )
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                oreTier.primary.copy(alpha = 0.96f),
+                                oreTier.background,
+                                oreTier.primary.copy(alpha = 0.78f)
+                            )
+                        )
+                    )
+                    .border(1.dp, oreTier.highlight.copy(alpha = 0.9f), CircleShape)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -609,9 +636,32 @@ private fun ProfileIdentityDetails(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.profile_level, formattedLevel),
-                        style = MaterialTheme.typography.labelLarge.emphasis(),
-                        color = oreTier.foreground
+                        text = buildAnnotatedString {
+                            pushStyle(
+                                SpanStyle(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(oreTier.highlight, oreTier.foreground, oreTier.highlight)
+                                    )
+                                )
+                            )
+                            append(stringResource(R.string.profile_level, formattedLevel))
+                            pop()
+                        },
+                        style = MaterialTheme.typography.labelLarge.emphasis()
+                    )
+                }
+                Canvas(Modifier.matchParentSize()) {
+                    val startX = shimmerProgress * size.width
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0f),
+                                Color.White.copy(alpha = 0.22f),
+                                Color.White.copy(alpha = 0f)
+                            ),
+                            start = Offset(startX, 0f),
+                            end = Offset(startX + size.width * 0.42f, size.height)
+                        )
                     )
                 }
             }
