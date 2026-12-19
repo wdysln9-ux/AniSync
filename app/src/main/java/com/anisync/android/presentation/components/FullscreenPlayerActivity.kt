@@ -203,7 +203,11 @@ internal object PlayerPreferences {
     fun setSubtitleShadowRadius(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_RADIUS, value.coerceIn(0f, 12f)).apply() }
     fun subtitleShadowDistance(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_DISTANCE, 2f).coerceIn(0f, 12f)
     fun setSubtitleShadowDistance(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_DISTANCE, value.coerceIn(0f, 12f)).apply() }
-    fun subtitleFontWeight(context: android.content.Context) = prefs(context).getInt(SUBTITLE_FONT_WEIGHT, 400).coerceIn(100, 900)
+    fun subtitleFontWeight(context: android.content.Context): Int {
+        val settings = prefs(context)
+        val defaultWeight = if (settings.getBoolean(SUBTITLE_BOLD, false)) 700 else 400
+        return settings.getInt(SUBTITLE_FONT_WEIGHT, defaultWeight).coerceIn(100, 900)
+    }
     fun setSubtitleFontWeight(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_FONT_WEIGHT, value.coerceIn(100, 900)).apply() }
     fun subtitleShadowSpread(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_SPREAD, 0f).coerceIn(0f, 8f)
     fun setSubtitleShadowSpread(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_SPREAD, value.coerceIn(0f, 8f)).apply() }
