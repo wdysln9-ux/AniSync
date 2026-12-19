@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -248,6 +250,24 @@ fun DiscoverSpotlight(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                item.popularity?.takeIf { it > 0 }?.let { popularity ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Visibility,
+                            contentDescription = "Popularitas",
+                            tint = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = formatSpotlightPopularity(popularity),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.9f)
+                        )
+                    }
+                }
             }
 
             if (genreLabel.isNotEmpty()) {
@@ -302,3 +322,16 @@ private fun LibraryEntry.lengthLabel(): String? {
     }
     return parts.take(2).joinToString("  ·  ").ifEmpty { null }
 }
+
+
+private fun formatSpotlightPopularity(value: Int): String = when {
+    value >= 1_000_000 -> compactSpotlightCount(value / 1_000_000.0, "jt")
+    value >= 10_000 -> "${value / 1_000}rb"
+    value >= 1_000 -> compactSpotlightCount(value / 1_000.0, "rb")
+    else -> value.toString()
+}
+
+private fun compactSpotlightCount(value: Double, suffix: String): String =
+    String.format(java.util.Locale.US, "%.1f", value)
+        .removeSuffix(".0")
+        .replace('.', ',') + suffix
