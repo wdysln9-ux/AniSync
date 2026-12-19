@@ -78,6 +78,7 @@ class SearchRepositoryImpl @Inject constructor(
         val mangaTotal: Int
     )
     private val randomMediaResults = ConcurrentHashMap<String, RandomMediaCache>()
+    private val randomQuickSearchResults = ConcurrentHashMap<String, Pair<List<LibraryEntry>, Int>>()
 
     /** Pick a page from the full filtered AniList result set, without shuffling only the loaded page. */
     private fun randomPage(key: String, totalPages: Int, logicalPage: Int): Int =
@@ -137,23 +138,41 @@ class SearchRepositoryImpl @Inject constructor(
             ).fetchPolicy(FetchPolicy.NetworkOnly).doNotStore(true).execute()
 
             val firstResponse = if (randomSort) fetchPage(1) else null
-            val firstPageInfo = firstResponse?.data?.Page?.pageInfo
-            val totalItems = firstPageInfo?.total ?: perPage
+            val firstData = firstResponse?.data?.Page
+            val totalItems = firstData?.pageInfo?.total ?: 0
             val totalPages = ((totalItems + perPage - 1) / perPage).coerceAtLeast(1)
-            val requestedPage = if (randomSort) {
-                randomPage("media:$query:${type.name}:${filters.hashCode()}:$perPage", totalPages, page)
-            } else page
-            val response = if (randomSort && requestedPage == 1) firstResponse!! else fetchPage(requestedPage)
+            val randomKey = "media:$query:${type.name}:${filters.hashCode()}:$perPage"
+            val randomEntries = if (randomSort) {
+                if (page == 1 || randomQuickSearchResults[randomKey] == null) {
+                    val allEntries = mutableListOf<LibraryEntry>()
+                    firstData?.media?.filterNotNull()?.mapTo(allEntries) { it.toLibraryEntry() }
+                    for (nextPage in 2..totalPages) {
+                        val nextData = fetchPage(nextPage).dataOrThrow()?.Page
+                        nextData?.media?.filterNotNull()?.mapTo(allEntries) { it.toLibraryEntry() }
+                    }
+                    (allEntries.shuffled() to totalItems).also {
+                        randomQuickSearchResults[randomKey] = it
+                    }
+                } else {
+                    randomQuickSearchResults[randomKey]!!
+                }
+            } else null
+            val response = if (randomSort) firstResponse!! else fetchPage(page)
             val pageData = response.data?.Page
-            val pageInfo = pageData?.pageInfo
-            val mappedEntries = pageData?.media?.filterNotNull()?.map { it.toLibraryEntry() } ?: emptyList()
-            persistSearchPreviews(mappedEntries)
-            val entries = if (randomSort) mappedEntries.shuffled() else mappedEntries
+            val entries = if (randomSort) {
+                val all = randomEntries!!.first
+                val from = ((page - 1) * perPage).coerceAtMost(all.size)
+                val to = (from + perPage).coerceAtMost(all.size)
+                all.subList(from, to)
+            } else {
+                pageData?.media?.filterNotNull()?.map { it.toLibraryEntry() } ?: emptyList()
+            }
+            persistSearchPreviews(entries)
             SearchPage(
                 entries = entries,
-                total = pageInfo?.total ?: entries.size,
-                hasNextPage = if (randomSort) page < totalPages else pageInfo?.hasNextPage ?: false,
-                currentPage = if (randomSort) page else pageInfo?.currentPage ?: page
+                total = if (randomSort) randomEntries!!.second else pageData?.pageInfo?.total ?: entries.size,
+                hasNextPage = if (randomSort) page < totalPages else pageData?.pageInfo?.hasNextPage ?: false,
+                currentPage = if (randomSort) page else pageData?.pageInfo?.currentPage ?: page
             )
         }
     }
