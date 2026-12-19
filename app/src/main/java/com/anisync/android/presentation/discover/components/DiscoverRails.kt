@@ -24,6 +24,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -345,6 +348,32 @@ private fun MarkerCard(
                 }
             }
 
+            if (rank != null && item.popularity != null && item.popularity > 0) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.58f))
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Visibility,
+                        contentDescription = "Popularitas",
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text(
+                        text = formatDiscoverPopularity(item.popularity),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        maxLines = 1
+                    )
+                }
+            }
+
             if (rank != null) {
                 Box(
                     modifier = Modifier
@@ -418,3 +447,16 @@ fun SectionSkeletonRail(
         }
     }
 }
+
+
+private fun formatDiscoverPopularity(value: Int): String = when {
+    value >= 1_000_000 -> compactDiscoverCount(value / 1_000_000.0, "jt")
+    value >= 10_000 -> "${value / 1_000}rb"
+    value >= 1_000 -> compactDiscoverCount(value / 1_000.0, "rb")
+    else -> value.toString()
+}
+
+private fun compactDiscoverCount(value: Double, suffix: String): String =
+    String.format(java.util.Locale.US, "%.1f", value)
+        .removeSuffix(".0")
+        .replace('.', ',') + suffix
