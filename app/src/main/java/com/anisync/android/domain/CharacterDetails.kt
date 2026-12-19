@@ -42,7 +42,8 @@ data class CharacterMedia(
     val type: MediaType?,
     val characterRole: String?,
     val startYear: Int?,
-    val popularity: Int?,
+    val episodes: Int? = null,
+    val popularity: Int?
     val averageScore: Int?,
     val favourites: Int?,
     val isOnList: Boolean,
