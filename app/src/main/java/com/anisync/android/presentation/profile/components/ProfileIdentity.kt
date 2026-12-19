@@ -476,7 +476,7 @@ private fun profileOreTier(episodes: Int): ProfileOreTier = when {
 
 /**
  * Loads a replaceable PNG from res/drawable-nodpi.
- * File names: profile_ore_coal.png, profile_ore_iron_ingot.png, etc.
+ * File names use Minecraft item names: coal.png, iron_ingot.png, gold_ingot.png, etc.
  * Keeps the current pixel sprite as a fallback until the PNG is added.
  */
 @Composable
@@ -489,7 +489,7 @@ private fun OrePixelIcon(
     val context = LocalContext.current
     val bitmap = remember(icon) {
         val resourceId = context.resources.getIdentifier(
-            "profile_ore_${icon.assetName}",
+            icon.assetName,
             "drawable",
             context.packageName
         )
