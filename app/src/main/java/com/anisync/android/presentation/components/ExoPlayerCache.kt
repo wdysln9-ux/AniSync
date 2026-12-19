@@ -23,6 +23,7 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import okhttp3.OkHttpClient
+import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -213,6 +214,24 @@ private class EpisodePercentageLoadControl(
     percent: Int
 ) : LoadControl by delegate {
     private val bufferPercent = percent.coerceIn(1, 100)
+
+    // Kotlin interface delegation does not reliably forward Media3's Java default
+    // methods. ExoPlayer calls these while constructing every player, including
+    // the next-episode preload player, so explicitly forward them to the real
+    // DefaultLoadControl instead of hitting LoadControl's throwing stub.
+    @Suppress("DEPRECATION")
+    override fun getBackBufferDurationUs(): Long =
+        delegate.getBackBufferDurationUs()
+
+    override fun getBackBufferDurationUs(playerId: PlayerId): Long =
+        delegate.getBackBufferDurationUs(playerId)
+
+    @Suppress("DEPRECATION")
+    override fun retainBackBufferFromKeyframe(): Boolean =
+        delegate.retainBackBufferFromKeyframe()
+
+    override fun retainBackBufferFromKeyframe(playerId: PlayerId): Boolean =
+        delegate.retainBackBufferFromKeyframe(playerId)
 
     override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
         val periodIndex = parameters.timeline.getIndexOfPeriod(
