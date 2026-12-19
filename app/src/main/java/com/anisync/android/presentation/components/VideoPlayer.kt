@@ -281,6 +281,7 @@ fun VideoPlayer(
     LaunchedEffect(subtitleTracks) {
         FullscreenVideoBridge.subtitleTracks.value = subtitleTracks
         FullscreenVideoBridge.translatedSubtitleAvailable.value = false
+        FullscreenVideoBridge.naturalizedSubtitleAvailable.value = false
         FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
         // Prefer native Indonesian, then English while an automatic translation is prepared.
         FullscreenVideoBridge.selectedSubtitleLanguage.value = preferredSubtitleLanguage(subtitleTracks)
@@ -400,7 +401,7 @@ fun VideoPlayer(
                 if (translatedFile != null &&
                     exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() == url
                 ) {
-                    val baseConfigurations = subtitleTracks.mapNotNull { subtitle ->
+                    val baseConfigurations = exoPlayer.currentMediaItem?.localConfiguration?.subtitleConfigurations.orEmpty()
                         val subtitleUrl = (subtitle["url"] ?: subtitle["file"] ?: subtitle["src"])?.toString()
                             ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
                             ?: return@mapNotNull null
@@ -431,14 +432,15 @@ fun VideoPlayer(
                         .build()
                     val resumePosition = exoPlayer.currentPosition.coerceAtLeast(0L)
                     val shouldResume = exoPlayer.playWhenReady
-                    exoPlayer.setMediaItem(
-                        MediaItem.Builder()
-                            .setUri(url)
-                            .setMimeType(mimeType)
-                            .setSubtitleConfigurations(baseConfigurations + translatedConfiguration)
-                            .build(),
-                        resumePosition
-                    )
+                    val currentItem = exoPlayer.currentMediaItem
+                    if (currentItem != null) {
+                        exoPlayer.setMediaItem(
+                            currentItem.buildUpon()
+                                .setSubtitleConfigurations(baseConfigurations + translatedConfiguration)
+                                .build(),
+                            resumePosition
+                        )
+                    }
                     exoPlayer.prepare()
                     exoPlayer.playWhenReady = shouldResume
                     exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
@@ -511,6 +513,7 @@ fun VideoPlayer(
                     .build()
             }
             FullscreenVideoBridge.translatedSubtitleAvailable.value = false
+            FullscreenVideoBridge.naturalizedSubtitleAvailable.value = false
             FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
             val selectedLanguage = preferredSubtitleLanguage(subtitleTracks)
             FullscreenVideoBridge.selectedSubtitleLanguage.value = selectedLanguage
@@ -540,6 +543,62 @@ fun VideoPlayer(
                 attempts++
             }
             if (exoPlayer.playbackState == Player.STATE_READY) exoPlayer.seekTo(initialPositionMs)
+        }
+
+        // Automatically prepare a naturalized copy when the provider supplies Indonesian.
+        val nativeIndonesian = subtitleTracks.firstOrNull { track ->
+            normalizeSubtitleLanguage((track["lang"] ?: track["language"] ?: track["label"])?.toString()) == "id"
+        }
+        val nativeSubtitleUrl = (nativeIndonesian?.get("url") ?: nativeIndonesian?.get("file") ?: nativeIndonesian?.get("src"))
+            ?.toString()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+        val nativeExtension = nativeSubtitleUrl?.substringBefore('?')?.substringAfterLast('.')?.lowercase()
+        if (nativeSubtitleUrl != null && nativeExtension in setOf("srt", "vtt")) {
+            val existingItem = exoPlayer.currentMediaItem
+            val alreadyAdded = existingItem?.localConfiguration?.subtitleConfigurations
+                ?.any { it.language == "id-naturalized" } == true
+            if (!alreadyAdded && FullscreenVideoBridge.selectedSubtitleLanguage.value == "id") {
+                val naturalizedFile = runCatching {
+                    withContext(Dispatchers.IO) {
+                        SubtitleTranslationUtils.naturalizeIndonesianSubtitle(
+                            context = context,
+                            url = nativeSubtitleUrl,
+                            headers = headers,
+                            httpClient = httpClient
+                        ) { }
+                    }
+                }.getOrNull()
+                val currentItem = exoPlayer.currentMediaItem
+                if (naturalizedFile != null && currentItem != null &&
+                    currentItem.localConfiguration?.uri?.toString() == url &&
+                    currentItem.localConfiguration?.subtitleConfigurations?.none { it.language == "id-naturalized" } == true
+                ) {
+                    val wasPlaying = exoPlayer.playWhenReady
+                    val resumePosition = exoPlayer.currentPosition.coerceAtLeast(0L)
+                    val existingConfigurations = currentItem.localConfiguration?.subtitleConfigurations.orEmpty()
+                    val naturalizedConfiguration = MediaItem.SubtitleConfiguration.Builder(
+                        android.net.Uri.fromFile(naturalizedFile)
+                    )
+                        .setMimeType(if (nativeExtension == "vtt") "text/vtt" else "application/x-subrip")
+                        .setLanguage("id-naturalized")
+                        .setLabel("Indonesia (dinaturalisasi)")
+                        .setSelectionFlags(0)
+                        .build()
+                    val updatedItem = currentItem.buildUpon()
+                        .setSubtitleConfigurations(existingConfigurations + naturalizedConfiguration)
+                        .build()
+                    exoPlayer.setMediaItem(updatedItem, resumePosition)
+                    exoPlayer.prepare()
+                    exoPlayer.playWhenReady = wasPlaying
+                    if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id") {
+                        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                            .setPreferredTextLanguage("id-naturalized")
+                            .build()
+                        FullscreenVideoBridge.selectedSubtitleLanguage.value = "id-naturalized"
+                    }
+                    FullscreenVideoBridge.naturalizedSubtitleAvailable.value = true
+                }
+            }
         }
     }
 
@@ -2213,6 +2272,11 @@ internal fun VideoControlsOverlay(
                                                             )
                                                         }
                                                     }
+                                                }
+                                            }
+                                            if (FullscreenVideoBridge.naturalizedSubtitleAvailable.value) {
+                                                TextButton(onClick = { onSelectSubtitle("id-naturalized"); poke() }) {
+                                                    Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id-naturalized") "✓ Indonesia (dinaturalisasi)" else "Indonesia (dinaturalisasi)")
                                                 }
                                             }
                                             if (FullscreenVideoBridge.translatedSubtitleAvailable.value) {
