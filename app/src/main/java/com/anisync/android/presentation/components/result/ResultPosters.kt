@@ -327,7 +327,7 @@ private fun FavouritesValue(count: Int) {
 
 /** Compact AniList popularity, matching AnimeW's poster notation. */
 private fun formatPopularity(value: Int): String = when {
-    value >= 1_000_000 -> "${value / 1_000_000}jt"
+    value >= 1_000_000 -> "${(value / 1_000_000.0).toStringOneDecimal()}jt"
     value >= 10_000 -> "${value / 1_000}rb"
     value >= 1_000 -> "${(value / 1_000.0).toStringOneDecimal()}rb"
     else -> value.toString()
