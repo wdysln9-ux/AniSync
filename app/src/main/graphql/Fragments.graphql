@@ -11,6 +11,7 @@ fragment MediaCardFields on Media {
   status
   format
   episodes
+  popularity
   chapters
   volumes
   # AniList renamed the score to weightedScore. The alias keeps the name every mapper reads.
