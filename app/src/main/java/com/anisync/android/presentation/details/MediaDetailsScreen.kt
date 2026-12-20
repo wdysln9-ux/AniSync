@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
@@ -71,6 +72,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -205,6 +207,7 @@ import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalPaneIsRoot
+import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.copyOnLongPress
 import com.anisync.android.presentation.util.formatAsTitle
@@ -310,6 +313,7 @@ fun MediaDetailsScreen(
     // round-trip and anything that rebuilds the Success subtree, which would reset state kept inside
     // it to OVERVIEW.
     var selectedTab by rememberSaveable { mutableStateOf(DetailsTab.OVERVIEW) }
+    var showGeminiPanel by rememberSaveable(mediaId) { mutableStateOf(false) }
 
     var shouldKeepChromeOverlayForReturn by rememberSaveable { mutableStateOf(false) }
     var hasObservedDetailsReEnter by rememberSaveable { mutableStateOf(false) }
@@ -439,6 +443,22 @@ fun MediaDetailsScreen(
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+                    floatingActionButton = {
+                        if (isAnime) {
+                            Box(modifier = Modifier.padding(bottom = LocalMainNavBarInset.current)) {
+                                FloatingActionButton(
+                                    onClick = { showGeminiPanel = true },
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = "Gemini AI"
+                                    )
+                                }
+                            }
+                        }
+                    },
                     topBar = {
                         val state = uiState
 
@@ -965,6 +985,10 @@ fun MediaDetailsScreen(
                     onDismiss = viewModel::dismissCompletionScore,
                     onSave = viewModel::saveCompletionScore
                 )
+            }
+
+            if (showGeminiPanel && isAnime) {
+                GeminiWebViewSheet(onDismissRequest = { showGeminiPanel = false })
             }
 
         }
