@@ -124,7 +124,8 @@ fun MediaPosterCard(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     /** Replaces the type and average score under the title, laid out with [MediaPosterCardDefaults.MetaText]. */
-    meta: (@Composable RowScope.() -> Unit)? = null
+    meta: (@Composable RowScope.() -> Unit)? = null,
+    squareBottomCorners: Boolean = false
 ) {
     val title = item.getTitle(titleLanguage)
     val onEditEntry = LocalLibraryEntryEditor.current
@@ -177,7 +178,10 @@ fun MediaPosterCard(
             role = Role.Button,
             onClickLabel = stringResource(R.string.a11y_action_open_details, title),
             onLongClickLabel = stringResource(R.string.a11y_action_edit_entry),
-            clipShape = CoverShape
+            clipShape = if (squareBottomCorners) CoverShape.copy(
+                bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp),
+                bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp)
+            ) else CoverShape
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
