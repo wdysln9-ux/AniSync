@@ -270,14 +270,18 @@ class SettingsViewModel @Inject constructor(
         appSettings.amoledEnabled,
         appSettings.appLockEnabled,
         combine(
-            appSettings.mediaArtworkTheming,
-            appSettings.scoreOnComplete,
-            appSettings.displaySize,
-            appSettings.motionStyle,
-            appSettings.stickyTabsEnabled,
-            appSettings.geminiButtonEnabled,
-            ::DisplayChoices
-        ),
+            combine(
+                appSettings.mediaArtworkTheming,
+                appSettings.scoreOnComplete,
+                appSettings.displaySize,
+                appSettings.motionStyle,
+                appSettings.stickyTabsEnabled,
+                ::DisplayChoices
+            ),
+            appSettings.geminiButtonEnabled
+        ) { choices, geminiButtonEnabled ->
+            choices.copy(geminiButtonEnabled = geminiButtonEnabled)
+        },
     ) { core, fontPlayground, amoled, appLock, choices ->
         core.copy(
             fontPlayground = fontPlayground,
@@ -653,5 +657,5 @@ private data class DisplayChoices(
     val displaySize: DisplaySize,
     val motionStyle: MotionStyle,
     val stickyTabsEnabled: Boolean,
-    val geminiButtonEnabled: Boolean,
+    val geminiButtonEnabled: Boolean = true,
 )

@@ -5,7 +5,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,7 +32,6 @@ internal fun GeminiWebViewSheet(
         onDismissRequest = onDismissRequest,
         modifier = Modifier.fillMaxHeight(),
         sheetState = sheetState,
-        windowInsets = WindowInsets(0, 0, 0, 0)
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -60,7 +58,7 @@ internal fun GeminiWebViewSheet(
                     if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK_STRATEGY)) {
                         WebSettingsCompat.setForceDarkStrategy(
                             settings,
-                            WebSettingsCompat.DARK_STRATEGY_USER_AGENT
+                            WebSettingsCompat.DARK_STRATEGY_USER_AGENT_DARKENING
                         )
                     }
                     CookieManager.getInstance().setAcceptCookie(true)
