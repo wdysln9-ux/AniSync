@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,6 +50,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -121,6 +126,7 @@ import androidx.compose.runtime.key
 import com.anisync.android.presentation.profile.components.profileBackdropHeight
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 
@@ -1228,23 +1234,38 @@ internal fun ProfileTabStrip(
             onTabSelected = onTabSelected
         )
         if (railPagerState != null && railPages.isNotEmpty()) {
-            HorizontalPager(
-                state = railPagerState,
-                modifier = Modifier.fillMaxWidth(),
-                pageSpacing = 0.dp,
-                key = { page -> railPages[page].name }
-            ) { page ->
-                ProfileTabSubRail(
-                    uiState = remember(uiState, railPages[page]) {
-                        uiState.copy(selectedTab = railPages[page])
-                    },
-                    onStatsTypeSelected = onStatsTypeSelected,
-                    onStatsViewSelected = onStatsViewSelected,
-                    onFilterAction = onFilterAction,
-                    onTabSelected = onTabSelected,
-                    rails = railScrolls,
-                    showListRail = showListRail
-                )
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clipToBounds()
+            ) {
+                val pageWidth = maxWidth
+                val pageWidthPx = with(LocalDensity.current) { pageWidth.roundToPx() }
+                Row(
+                    modifier = Modifier
+                        .width(pageWidth * railPages.size)
+                        .offset {
+                            val pagePosition = railPagerState.currentPage +
+                                railPagerState.currentPageOffsetFraction
+                            IntOffset(x = (-pagePosition * pageWidthPx).roundToInt(), y = 0)
+                        }
+                ) {
+                    railPages.forEach { pageTab ->
+                        Box(modifier = Modifier.width(pageWidth)) {
+                            ProfileTabSubRail(
+                                uiState = remember(uiState, pageTab) {
+                                    uiState.copy(selectedTab = pageTab)
+                                },
+                                onStatsTypeSelected = onStatsTypeSelected,
+                                onStatsViewSelected = onStatsViewSelected,
+                                onFilterAction = onFilterAction,
+                                onTabSelected = onTabSelected,
+                                rails = railScrolls,
+                                showListRail = showListRail
+                            )
+                        }
+                    }
+                }
             }
         } else {
             ProfileTabSubRail(
