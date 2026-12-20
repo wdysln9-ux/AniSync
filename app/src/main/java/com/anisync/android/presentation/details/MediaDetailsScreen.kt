@@ -444,7 +444,7 @@ fun MediaDetailsScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
                     floatingActionButton = {
-                        if (isAnime) {
+                        if (isAnime && appearanceSettings.geminiButtonEnabled) {
                             Box(modifier = Modifier.padding(bottom = LocalMainNavBarInset.current)) {
                                 FloatingActionButton(
                                     onClick = { showGeminiPanel = true },
@@ -987,7 +987,7 @@ fun MediaDetailsScreen(
                 )
             }
 
-            if (showGeminiPanel && isAnime) {
+            if (showGeminiPanel && isAnime && appearanceSettings.geminiButtonEnabled) {
                 GeminiWebViewSheet(onDismissRequest = { showGeminiPanel = false })
             }
 

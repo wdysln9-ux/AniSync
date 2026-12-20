@@ -275,6 +275,7 @@ class SettingsViewModel @Inject constructor(
             appSettings.displaySize,
             appSettings.motionStyle,
             appSettings.stickyTabsEnabled,
+            appSettings.geminiButtonEnabled,
             ::DisplayChoices
         ),
     ) { core, fontPlayground, amoled, appLock, choices ->
@@ -286,7 +287,8 @@ class SettingsViewModel @Inject constructor(
             scoreOnComplete = choices.scoreOnComplete,
             displaySize = choices.displaySize,
             motionStyle = choices.motionStyle,
-            stickyTabsEnabled = choices.stickyTabsEnabled
+            stickyTabsEnabled = choices.stickyTabsEnabled,
+            geminiButtonEnabled = choices.geminiButtonEnabled
         )
     }.stateIn(
         scope = viewModelScope,
@@ -299,6 +301,7 @@ class SettingsViewModel @Inject constructor(
             displaySize = appSettings.displaySize.value,
             motionStyle = appSettings.motionStyle.value,
             stickyTabsEnabled = appSettings.stickyTabsEnabled.value,
+            geminiButtonEnabled = appSettings.geminiButtonEnabled.value,
             navBarStyle = appSettings.navBarStyle.value,
             navBarShowLabels = appSettings.navBarShowLabels.value,
             navBarCornerRadius = appSettings.navBarCornerRadius.value,
@@ -317,6 +320,7 @@ class SettingsViewModel @Inject constructor(
             is SettingsAction.SetThemeMode -> appSettings.setThemeMode(action.mode)
             is SettingsAction.SetAmoledEnabled -> appSettings.setAmoledEnabled(action.enabled)
             is SettingsAction.SetStickyTabsEnabled -> appSettings.setStickyTabsEnabled(action.enabled)
+            is SettingsAction.SetGeminiButtonEnabled -> appSettings.setGeminiButtonEnabled(action.enabled)
             is SettingsAction.SetDisplaySize -> appSettings.setDisplaySize(action.size)
             is SettingsAction.SetMotionStyle -> appSettings.setMotionStyle(action.style)
             is SettingsAction.SetTitleLanguage -> appSettings.setTitleLanguage(action.language)
@@ -649,4 +653,5 @@ private data class DisplayChoices(
     val displaySize: DisplaySize,
     val motionStyle: MotionStyle,
     val stickyTabsEnabled: Boolean,
+    val geminiButtonEnabled: Boolean,
 )

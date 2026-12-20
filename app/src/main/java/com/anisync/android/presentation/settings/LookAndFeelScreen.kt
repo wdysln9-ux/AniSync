@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Palette
@@ -233,6 +234,13 @@ fun LookAndFeelScreen(
                 subtitle = "Buat tab halaman anime tetap menempel saat digulir.",
                 checked = uiState.stickyTabsEnabled,
                 onCheckedChange = { viewModel.onAction(SettingsAction.SetStickyTabsEnabled(it)) }
+            )
+            SwitchSettingsItem(
+                icon = Icons.Default.AutoAwesome,
+                title = "Tombol Gemini AI",
+                subtitle = "Tampilkan atau sembunyikan tombol Gemini di halaman anime.",
+                checked = uiState.geminiButtonEnabled,
+                onCheckedChange = { viewModel.onAction(SettingsAction.SetGeminiButtonEnabled(it)) }
             )
         }
 
