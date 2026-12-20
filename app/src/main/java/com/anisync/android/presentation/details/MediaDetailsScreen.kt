@@ -105,6 +105,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -988,7 +989,10 @@ fun MediaDetailsScreen(
             }
 
             if (showGeminiPanel && isAnime && appearanceSettings.geminiButtonEnabled) {
-                GeminiWebViewSheet(onDismissRequest = { showGeminiPanel = false })
+                GeminiWebViewSheet(
+                    isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f,
+                    onDismissRequest = { showGeminiPanel = false }
+                )
             }
 
         }
