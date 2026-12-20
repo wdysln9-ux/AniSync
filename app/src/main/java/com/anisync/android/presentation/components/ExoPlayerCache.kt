@@ -146,8 +146,9 @@ internal fun buildVideoExoPlayer(
     audioRenderer: EpisodeAudioRenderer = if (useWsolaAudio) EpisodeAudioRenderer.RUBBER_BAND else EpisodeAudioRenderer.MEDIA3_SONIC,
     preloadBufferPercent: Int? = null,
 ): ExoPlayer {
-    // Both active playback and next-episode preload use a duration-based cap.
-    // Active playback defaults to 80%; preload callers can provide their own percentage.
+    // Keep active playback on Media3's unwrapped DefaultLoadControl so its normal
+    // buffering and lifecycle callbacks remain untouched. Only preload players use
+    // the percentage wrapper, which is isolated from the normal playback path.
     val maxBufferMs = Int.MAX_VALUE
     val defaultLoadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
@@ -162,8 +163,11 @@ internal fun buildVideoExoPlayer(
         // prematurely constrained by a small sample-queue byte threshold.
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
-    val loadControl: LoadControl =
-        EpisodePercentageLoadControl(defaultLoadControl, preloadBufferPercent ?: 80)
+    val loadControl: LoadControl = if (preloadBufferPercent != null) {
+        EpisodePercentageLoadControl(defaultLoadControl, preloadBufferPercent)
+    } else {
+        defaultLoadControl
+    }
 
     // Keep every available audio path selectable for direct A/B testing in episode playback.
     val renderersFactory = when (audioRenderer) {
