@@ -50,6 +50,7 @@ fun HorizontalMediaList(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     cardWidth: androidx.compose.ui.unit.Dp = PosterCardWidth,
+    squareBottomCorners: Boolean = false,
     hasNextPage: Boolean = false,
     isLoadingMore: Boolean = false,
     onLoadMore: () -> Unit = {}
@@ -86,6 +87,7 @@ fun HorizontalMediaList(
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
                 transitionPrefix = transitionPrefix,
+                squareBottomCorners = squareBottomCorners,
                 modifier = Modifier
                     .width(cardWidth)
                     .animateItem(
