@@ -16,6 +16,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.source.TrackGroupArray
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -247,23 +248,53 @@ private class EpisodePercentageLoadControl(
     override fun retainBackBufferFromKeyframe(playerId: PlayerId): Boolean =
         delegate.retainBackBufferFromKeyframe(playerId)
 
-    override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
-        val periodIndex = parameters.timeline.getIndexOfPeriod(
-            parameters.mediaPeriodId.periodUid
-        )
+    /**
+     * Uses DefaultLoadControl's normal loading decision, with only an additional
+     * duration-based ceiling. Unknown/live durations are left entirely to the delegate.
+     */
+    override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean =
+        isBelowDurationCap(
+            parameters.timeline,
+            parameters.mediaPeriodId,
+            parameters.bufferedDurationUs
+        ) && delegate.shouldContinueLoading(parameters)
+
+    /**
+     * The preload manager has its own LoadControl callback. Apply the same ceiling there
+     * instead of relying on Kotlin interface delegation to forward Java default methods.
+     */
+    override fun shouldContinuePreloading(
+        playerId: PlayerId,
+        timeline: Timeline,
+        mediaPeriodId: MediaSource.MediaPeriodId,
+        bufferedDurationUs: Long
+    ): Boolean =
+        isBelowDurationCap(timeline, mediaPeriodId, bufferedDurationUs) &&
+            delegate.shouldContinuePreloading(
+                playerId,
+                timeline,
+                mediaPeriodId,
+                bufferedDurationUs
+            )
+
+    override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean =
+        delegate.shouldStartPlayback(parameters)
+
+    private fun isBelowDurationCap(
+        timeline: Timeline,
+        mediaPeriodId: MediaSource.MediaPeriodId,
+        bufferedDurationUs: Long
+    ): Boolean {
+        val periodIndex = timeline.getIndexOfPeriod(mediaPeriodId.periodUid)
         val durationUs = if (periodIndex != C.INDEX_UNSET) {
-            parameters.timeline.getPeriod(periodIndex, Timeline.Period()).durationUs
+            timeline.getPeriod(periodIndex, Timeline.Period()).durationUs
         } else {
             C.TIME_UNSET
         }
-        val maxBufferUs = if (durationUs != C.TIME_UNSET && durationUs > 0L) {
-            durationUs * bufferPercent / 100L
-        } else {
-            // If duration is unavailable, do not impose a time-based percentage cap.
-            Long.MAX_VALUE
-        }
-        return parameters.bufferedDurationUs < maxBufferUs &&
-            delegate.shouldContinueLoading(parameters)
+        // Unknown/live durations must retain DefaultLoadControl's normal behavior.
+        if (durationUs == C.TIME_UNSET || durationUs <= 0L) return true
+        val maxBufferUs = durationUs * bufferPercent / 100L
+        return bufferedDurationUs < maxBufferUs
     }
 }
 
