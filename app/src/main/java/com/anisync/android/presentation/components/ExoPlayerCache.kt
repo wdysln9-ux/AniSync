@@ -141,12 +141,12 @@ internal fun buildVideoExoPlayer(
     preloadBufferPercent: Int? = null,
 ): ExoPlayer {
     // Use Media3's native DefaultLoadControl directly. No wrapper or percentage gate.
-    // Keep a finite two-minute forward buffer for stable playback across all media types.
-    val maxBufferMs = 2 * 60_000
+    // Allow up to 60 minutes of forward buffering for all media types.
+    val maxBufferMs = 60 * 60_000
     val defaultLoadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
             10_000,       // Keep enough forward data without delaying recovery on slow connections.
-            maxBufferMs,  // Preload uses the episode-duration percentage gate below.
+            maxBufferMs,  // Maximum forward buffer: 60 minutes.
             1_000,        // Start promptly after the first playable data arrives.
             1_000         // Resume promptly after rebuffering.
         )
