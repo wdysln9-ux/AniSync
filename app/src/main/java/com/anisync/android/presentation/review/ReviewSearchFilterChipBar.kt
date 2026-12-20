@@ -122,5 +122,4 @@ internal fun ReviewSortOption.shortLabel(): String = when (this) {
     ReviewSortOption.LOWEST_SCORE -> "Lowest score"
     ReviewSortOption.MOST_LIKED -> "Most liked"
     ReviewSortOption.RECENTLY_UPDATED -> "Recently updated"
-    ReviewSortOption.RANDOM -> "Random"
 }
