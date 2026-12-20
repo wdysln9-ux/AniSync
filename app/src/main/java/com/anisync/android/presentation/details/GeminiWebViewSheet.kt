@@ -55,12 +55,6 @@ internal fun GeminiWebViewSheet(
                             else WebSettingsCompat.FORCE_DARK_OFF
                         )
                     }
-                    if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK_STRATEGY)) {
-                        WebSettingsCompat.setForceDarkStrategy(
-                            settings,
-                            WebSettingsCompat.DARK_STRATEGY_USER_AGENT_DARKENING
-                        )
-                    }
                     CookieManager.getInstance().setAcceptCookie(true)
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webViewClient = WebViewClient()
