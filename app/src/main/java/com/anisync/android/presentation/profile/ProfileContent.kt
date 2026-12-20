@@ -1161,7 +1161,7 @@ internal fun ProfileRefreshList(
 /** Clears the share button when one floats, otherwise the bottom navigation. */
 @Composable
 internal fun profileBottomPadding(showShareFab: Boolean): Dp =
-    if (showShareFab) shareFabClearance() else LocalMainNavBarInset.current + 48.dp
+    if (showShareFab) shareFabClearance() else LocalMainNavBarInset.current
 
 /** A page's own rail: which favourites, which people, or which list is compared. */
 @Composable
