@@ -422,7 +422,12 @@ private fun CompactNavLayout(
         // holds still while the bar slides and keeps its last height on pages that hide it.
         val density = LocalDensity.current
         val fallbackInset = if (navBarShowLabels) 96.dp else 76.dp
-        val barInset = if (barHeightPx > 0) {
+        // Anchored bars already reduce the Scaffold content height, so adding their
+        // measured height again as scroll padding creates a second empty area below lists.
+        // Floating bars overlay content and still need a bottom reserve.
+        val barInset = if (navBarStyle == NavBarStyle.ANCHORED) {
+            0.dp
+        } else if (barHeightPx > 0) {
             with(density) { barHeightPx.toDp() }
         } else {
             fallbackInset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
