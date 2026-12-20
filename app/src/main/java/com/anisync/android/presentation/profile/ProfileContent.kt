@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -414,7 +415,9 @@ fun ProfileContent(
                     onFilterAction = onAction,
                     onListQueryChange = onListQueryChange,
                     showListSearch = false,
-                    rails = rails
+                    rails = rails,
+                    railPagerState = pagerState,
+                    railPages = swipeTabs
                 )
             }
         },
@@ -1203,7 +1206,10 @@ internal fun ProfileTabStrip(
     showListSearch: Boolean = true,
     rails: ProfileRails? = null,
     /** T2 draws the list's rail over the rows instead, beside the filter panel. */
-    showListRail: Boolean = true
+    showListRail: Boolean = true,
+    /** When supplied, the subtab rails track the same horizontal swipe as the profile pages. */
+    railPagerState: PagerState? = null,
+    railPages: List<ProfileTab> = emptyList()
 ) {
     val railScrolls = rails ?: remember { ProfileRails() }
     Column(modifier = modifier) {
@@ -1221,33 +1227,76 @@ internal fun ProfileTabStrip(
             lastListTab = uiState.lastListTab,
             onTabSelected = onTabSelected
         )
-        when (uiState.selectedTab) {
-            ProfileTab.STATS -> {
-                val own = uiState.viewerOwnsProfile
-                StatsRail(
-                    statsType = uiState.selectedStatsType,
-                    views = if (own) StatsView.entries else StatsView.entries.filter { it != StatsView.RECAPS },
-                    selectedView = uiState.selectedStatsView,
-                    onTypeSelected = onStatsTypeSelected,
-                    onViewSelected = onStatsViewSelected,
-                    isOwnProfile = own,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                    scroll = railScrolls.scroll("stats")
-                )
-            }
-            ProfileTab.ACTIVITY -> ActivityFilterRail(uiState.selectedActivityFilter, railScrolls.scroll("activity")) {
-                onFilterAction(ProfileAction.SelectActivityFilter(it))
-            }
-            ProfileTab.ANIME, ProfileTab.MANGA -> if (showListRail) {
-                ProfileListRail(
-                    uiState = uiState,
+        if (railPagerState != null && railPages.isNotEmpty()) {
+            HorizontalPager(
+                state = railPagerState,
+                modifier = Modifier.fillMaxWidth(),
+                pageSpacing = 0.dp,
+                key = { page -> railPages[page].name }
+            ) { page ->
+                ProfileTabSubRail(
+                    uiState = remember(uiState, railPages[page]) {
+                        uiState.copy(selectedTab = railPages[page])
+                    },
+                    onStatsTypeSelected = onStatsTypeSelected,
+                    onStatsViewSelected = onStatsViewSelected,
                     onFilterAction = onFilterAction,
                     onTabSelected = onTabSelected,
-                    rails = railScrolls
+                    rails = railScrolls,
+                    showListRail = showListRail
                 )
             }
-            else -> Unit
+        } else {
+            ProfileTabSubRail(
+                uiState = uiState,
+                onStatsTypeSelected = onStatsTypeSelected,
+                onStatsViewSelected = onStatsViewSelected,
+                onFilterAction = onFilterAction,
+                onTabSelected = onTabSelected,
+                rails = railScrolls,
+                showListRail = showListRail
+            )
         }
+    }
+}
+
+/** A page's secondary rail; the phone's strip pager keeps these aligned with the content swipe. */
+@Composable
+private fun ProfileTabSubRail(
+    uiState: ProfileUiState,
+    onStatsTypeSelected: (ProfileStatsType) -> Unit,
+    onStatsViewSelected: (StatsView) -> Unit,
+    onFilterAction: (ProfileAction) -> Unit,
+    onTabSelected: (ProfileTab) -> Unit,
+    rails: ProfileRails,
+    showListRail: Boolean
+) {
+    when (uiState.selectedTab) {
+        ProfileTab.STATS -> {
+            val own = uiState.viewerOwnsProfile
+            StatsRail(
+                statsType = uiState.selectedStatsType,
+                views = if (own) StatsView.entries else StatsView.entries.filter { it != StatsView.RECAPS },
+                selectedView = uiState.selectedStatsView,
+                onTypeSelected = onStatsTypeSelected,
+                onViewSelected = onStatsViewSelected,
+                isOwnProfile = own,
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                scroll = rails.scroll("stats")
+            )
+        }
+        ProfileTab.ACTIVITY -> ActivityFilterRail(uiState.selectedActivityFilter, rails.scroll("activity")) {
+            onFilterAction(ProfileAction.SelectActivityFilter(it))
+        }
+        ProfileTab.ANIME, ProfileTab.MANGA -> if (showListRail) {
+            ProfileListRail(
+                uiState = uiState,
+                onFilterAction = onFilterAction,
+                onTabSelected = onTabSelected,
+                rails = rails
+            )
+        }
+        else -> Unit
     }
 }
 
