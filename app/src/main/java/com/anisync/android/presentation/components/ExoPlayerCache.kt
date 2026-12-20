@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.Timeline
+import androidx.media3.common.TrackGroupArray
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -26,6 +27,7 @@ import okhttp3.OkHttpClient
 import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.LoadControl
+import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -212,9 +214,19 @@ private class EpisodePercentageLoadControl(
 ) : LoadControl by delegate {
     private val bufferPercent = percent.coerceIn(1, 100)
 
-    // Kotlin interface delegation does not forward Media3 Java default lifecycle methods.
-    // Forward the player-id overloads explicitly so stopping/releasing a preload player
-    // reaches DefaultLoadControl instead of its throwing interface stub.
+    // Kotlin interface delegation does not forward Media3 Java default methods.
+    // DefaultLoadControl creates per-player state in onPrepared and initializes its target
+    // buffer size in onTracksSelected. If either call is not forwarded, its loading methods
+    // later fail because that state is missing (affecting every media type).
+    override fun onPrepared(playerId: PlayerId) = delegate.onPrepared(playerId)
+
+    override fun onTracksSelected(
+        parameters: LoadControl.Parameters,
+        trackGroups: TrackGroupArray,
+        trackSelections: Array<ExoTrackSelection?>
+    ) = delegate.onTracksSelected(parameters, trackGroups, trackSelections)
+
+    // Forward player lifecycle events so DefaultLoadControl can release its per-player state.
     override fun onStopped(playerId: PlayerId) = delegate.onStopped(playerId)
 
     override fun onReleased(playerId: PlayerId) = delegate.onReleased(playerId)
