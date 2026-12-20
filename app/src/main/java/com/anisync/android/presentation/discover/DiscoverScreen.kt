@@ -849,15 +849,12 @@ private fun LazyListScope.discoverSection(
             key = "not_yet_released_rail",
             contentType = "media_rail"
         ) {
-            val tba = stringResource(R.string.discover_tba_marker)
-            val seasonLabels = seasonLabels()
             MediaMarkerRail(
                 items = feeds.notYetReleased.items,
                 cardWidth = 112.dp,
                 transitionPrefix = TransitionKeys.DISCOVER_UPCOMING,
                 titleLanguage = titleLanguage,
                 onItemClick = { onMediaClick(it, TransitionKeys.DISCOVER_UPCOMING) },
-                marker = { entry -> entry.releaseMarker(seasonLabels, tba) },
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
                 hasNextPage = feeds.notYetReleased.hasNextPage,
