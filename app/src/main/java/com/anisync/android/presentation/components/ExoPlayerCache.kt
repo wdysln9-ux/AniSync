@@ -163,11 +163,11 @@ internal fun buildVideoExoPlayer(
         // prematurely constrained by a small sample-queue byte threshold.
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
-    val loadControl: LoadControl = if (preloadBufferPercent != null) {
-        EpisodePercentageLoadControl(defaultLoadControl, preloadBufferPercent)
-    } else {
-        defaultLoadControl
-    }
+    // Use the same duration-percentage LoadControl for every player by default.
+    // Normal DefaultLoadControl buffering remains the delegate; the percentage is an
+    // additional ceiling shared by active playback and preload.
+    val loadControl: LoadControl =
+        EpisodePercentageLoadControl(defaultLoadControl, preloadBufferPercent ?: 80)
 
     // Keep every available audio path selectable for direct A/B testing in episode playback.
     val renderersFactory = when (audioRenderer) {
