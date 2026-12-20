@@ -13,9 +13,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
-import androidx.media3.common.C
-import androidx.media3.common.Timeline
-import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -25,10 +22,7 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import okhttp3.OkHttpClient
-import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.LoadControl
-import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -146,10 +140,9 @@ internal fun buildVideoExoPlayer(
     audioRenderer: EpisodeAudioRenderer = if (useWsolaAudio) EpisodeAudioRenderer.RUBBER_BAND else EpisodeAudioRenderer.MEDIA3_SONIC,
     preloadBufferPercent: Int? = null,
 ): ExoPlayer {
-    // Keep active playback on Media3's unwrapped DefaultLoadControl so its normal
-    // buffering and lifecycle callbacks remain untouched. Only preload players use
-    // the percentage wrapper, which is isolated from the normal playback path.
-    val maxBufferMs = Int.MAX_VALUE
+    // Use Media3's native DefaultLoadControl directly. No wrapper or percentage gate.
+    // Keep a finite two-minute forward buffer for stable playback across all media types.
+    val maxBufferMs = 2 * 60_000
     val defaultLoadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
             10_000,       // Keep enough forward data without delaying recovery on slow connections.
@@ -163,11 +156,7 @@ internal fun buildVideoExoPlayer(
         // prematurely constrained by a small sample-queue byte threshold.
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
-    // Use the same duration-percentage LoadControl for every player by default.
-    // Normal DefaultLoadControl buffering remains the delegate; the percentage is an
-    // additional ceiling shared by active playback and preload.
-    val loadControl: LoadControl =
-        EpisodePercentageLoadControl(defaultLoadControl, preloadBufferPercent ?: 80)
+    val loadControl = defaultLoadControl
 
     // Keep every available audio path selectable for direct A/B testing in episode playback.
     val renderersFactory = when (audioRenderer) {
@@ -209,97 +198,6 @@ internal fun buildVideoExoPlayer(
             })
             prepare()
         }
-}
-
-/** Caps a preload player at a percentage of the media period's actual duration. */
-@OptIn(UnstableApi::class)
-private class EpisodePercentageLoadControl(
-    private val delegate: DefaultLoadControl,
-    percent: Int
-) : LoadControl by delegate {
-    private val bufferPercent = percent.coerceIn(1, 100)
-
-    // Kotlin interface delegation does not forward Media3 Java default methods.
-    // DefaultLoadControl creates per-player state in onPrepared and initializes its target
-    // buffer size in onTracksSelected. If either call is not forwarded, its loading methods
-    // later fail because that state is missing (affecting every media type).
-    override fun onPrepared(playerId: PlayerId) = delegate.onPrepared(playerId)
-
-    override fun onTracksSelected(
-        parameters: LoadControl.Parameters,
-        trackGroups: TrackGroupArray,
-        trackSelections: Array<ExoTrackSelection?>
-    ) = delegate.onTracksSelected(parameters, trackGroups, trackSelections)
-
-    // Forward player lifecycle events so DefaultLoadControl can release its per-player state.
-    override fun onStopped(playerId: PlayerId) = delegate.onStopped(playerId)
-
-    override fun onReleased(playerId: PlayerId) = delegate.onReleased(playerId)
-
-    // Kotlin interface delegation does not reliably forward Media3's Java default
-    // methods. ExoPlayer calls these while constructing every player, including
-    // the next-episode preload player, so explicitly forward them to the real
-    // DefaultLoadControl instead of hitting LoadControl's throwing stub.
-    @Suppress("DEPRECATION")
-    override fun getBackBufferDurationUs(): Long = 4L * 60L * 1_000_000L
-
-    override fun getBackBufferDurationUs(playerId: PlayerId): Long =
-        delegate.getBackBufferDurationUs(playerId)
-
-    @Suppress("DEPRECATION")
-    override fun retainBackBufferFromKeyframe(): Boolean = true
-
-    override fun retainBackBufferFromKeyframe(playerId: PlayerId): Boolean =
-        delegate.retainBackBufferFromKeyframe(playerId)
-
-    /**
-     * Uses DefaultLoadControl's normal loading decision, with only an additional
-     * duration-based ceiling. Unknown/live durations are left entirely to the delegate.
-     */
-    override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean =
-        isBelowDurationCap(
-            parameters.timeline,
-            parameters.mediaPeriodId,
-            parameters.bufferedDurationUs
-        ) && delegate.shouldContinueLoading(parameters)
-
-    /**
-     * The preload manager has its own LoadControl callback. Apply the same ceiling there
-     * instead of relying on Kotlin interface delegation to forward Java default methods.
-     */
-    override fun shouldContinuePreloading(
-        playerId: PlayerId,
-        timeline: Timeline,
-        mediaPeriodId: MediaSource.MediaPeriodId,
-        bufferedDurationUs: Long
-    ): Boolean =
-        isBelowDurationCap(timeline, mediaPeriodId, bufferedDurationUs) &&
-            delegate.shouldContinuePreloading(
-                playerId,
-                timeline,
-                mediaPeriodId,
-                bufferedDurationUs
-            )
-
-    override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean =
-        delegate.shouldStartPlayback(parameters)
-
-    private fun isBelowDurationCap(
-        timeline: Timeline,
-        mediaPeriodId: MediaSource.MediaPeriodId,
-        bufferedDurationUs: Long
-    ): Boolean {
-        val periodIndex = timeline.getIndexOfPeriod(mediaPeriodId.periodUid)
-        val durationUs = if (periodIndex != C.INDEX_UNSET) {
-            timeline.getPeriod(periodIndex, Timeline.Period()).durationUs
-        } else {
-            C.TIME_UNSET
-        }
-        // Unknown/live durations must retain DefaultLoadControl's normal behavior.
-        if (durationUs == C.TIME_UNSET || durationUs <= 0L) return true
-        val maxBufferUs = durationUs * bufferPercent / 100L
-        return bufferedDurationUs < maxBufferUs
-    }
 }
 
 /**
