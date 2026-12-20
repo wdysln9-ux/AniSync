@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.Timeline
-import androidx.media3.common.TrackGroupArray
+import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
