@@ -837,7 +837,8 @@ private fun LazyListScope.discoverSection(
                 transitionPrefix = TransitionKeys.DISCOVER_POPULAR,
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
-                cardWidth = 148.dp,
+                cardWidth = 112.dp,
+                squareBottomCorners = true,
                 hasNextPage = feeds.popular.hasNextPage,
                 isLoadingMore = feeds.popular.isLoadingMore,
                 onLoadMore = { onLoadMoreSection(DiscoverSection.POPULAR) }
