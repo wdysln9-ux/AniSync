@@ -154,7 +154,13 @@ import kotlinx.coroutines.withContext
  * Adjust the CanvasSubtitleOutput painters so the thickness/blur/distance controls change the
  * actual glyph rendering rather than acting as decorative sliders.
  */
-private class AdjustableSubtitleView(context: android.content.Context) : SubtitleView(context) {
+private class AdjustableSubtitleContainer(context: android.content.Context) : android.widget.FrameLayout(context) {
+    val subtitleView = SubtitleView(context).also { child ->
+        addView(child, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+    }
     var outlineWidthDp: Float = 2f
     var shadowRadiusDp: Float = 2f
     var shadowDistanceDp: Float = 2f
@@ -169,7 +175,7 @@ private class AdjustableSubtitleView(context: android.content.Context) : Subtitl
     private fun applyPainterGeometry() {
         runCatching {
             val outputField = SubtitleView::class.java.getDeclaredField("output").apply { isAccessible = true }
-            val output = outputField.get(this) ?: return
+            val output = outputField.get(subtitleView) ?: return
             val paintersField = output.javaClass.getDeclaredField("painters").apply { isAccessible = true }
             val painters = paintersField.get(output) as? List<*> ?: return
             val signature = "${outlineWidthDp}:${shadowRadiusDp}:${shadowDistanceDp}"
@@ -186,7 +192,6 @@ private class AdjustableSubtitleView(context: android.content.Context) : Subtitl
         }
     }
 }
-
 
 
 /** Maps provider language names/codes to ISO-639-1 tags understood by Media3. */
@@ -1477,10 +1482,10 @@ internal fun PlayerSurface(
             modifier = Modifier.fillMaxSize()
         )
         AndroidView(
-            factory = { ctx -> AdjustableSubtitleView(ctx).also { view ->
-                subtitleView = view
-                view.setApplyEmbeddedStyles(false)
-                view.setApplyEmbeddedFontSizes(false)
+            factory = { ctx -> AdjustableSubtitleContainer(ctx).also { container ->
+                subtitleView = container.subtitleView
+                container.subtitleView.setApplyEmbeddedStyles(false)
+                container.subtitleView.setApplyEmbeddedFontSizes(false)
             } },
             update = { view ->
                 val opacity = FullscreenVideoBridge.subtitleOpacity.floatValue.coerceIn(0f, 1f)
@@ -1498,18 +1503,17 @@ internal fun PlayerSurface(
                 }
                 val fontWeight = FullscreenVideoBridge.subtitleFontWeight.intValue
                 val typeface = Typeface.create(
-                    FullscreenVideoBridge.subtitleFont.value,
+                    Typeface.create(FullscreenVideoBridge.subtitleFont.value, Typeface.NORMAL),
                     fontWeight.coerceIn(100, 900),
                     FullscreenVideoBridge.subtitleItalic.value
                 )
-                (view as? AdjustableSubtitleView)?.apply {
-                    outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue
-                    shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue + FullscreenVideoBridge.subtitleShadowSpread.floatValue
-                    shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue
-                }
-                view.setStyle(CaptionStyleCompat(foreground, background, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
-                view.setFractionalTextSize((FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(0.025f, 0.09f))
-                view.setBottomPaddingFraction(FullscreenVideoBridge.subtitlePosition.floatValue.coerceIn(0.02f, 0.35f))
+                view.outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue
+                view.shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue + FullscreenVideoBridge.subtitleShadowSpread.floatValue
+                view.shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue
+                val captions = view.subtitleView
+                captions.setStyle(CaptionStyleCompat(foreground, background, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
+                captions.setFractionalTextSize((FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(0.025f, 0.09f))
+                captions.setBottomPaddingFraction(FullscreenVideoBridge.subtitlePosition.floatValue.coerceIn(0.02f, 0.35f))
             },
             modifier = Modifier.fillMaxSize()
         )
