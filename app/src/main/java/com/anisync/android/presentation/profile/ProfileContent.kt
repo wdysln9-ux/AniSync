@@ -1232,51 +1232,15 @@ internal fun ProfileTabStrip(
             lastListTab = uiState.lastListTab,
             onTabSelected = onTabSelected
         )
-        if (railPagerState != null && railPages.isNotEmpty()) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clipToBounds()
-            ) {
-                val pageWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
-                val pagePosition = railPagerState.currentPage +
-                    railPagerState.currentPageOffsetFraction
-                Row(
-                    modifier = Modifier
-                        .width(maxWidth * railPages.size)
-                        .offset {
-                            IntOffset(
-                                x = (-pagePosition * pageWidthPx).roundToInt(),
-                                y = 0
-                            )
-                        }
-                ) {
-                    railPages.forEach { pageTab ->
-                        Box(modifier = Modifier.width(maxWidth)) {
-                            ProfileTabSubRail(
-                                uiState = uiState.copy(selectedTab = pageTab),
-                                onStatsTypeSelected = onStatsTypeSelected,
-                                onStatsViewSelected = onStatsViewSelected,
-                                onFilterAction = onFilterAction,
-                                onTabSelected = onTabSelected,
-                                rails = railScrolls,
-                                showListRail = showListRail
-                            )
-                        }
-                    }
-                }
-            }
-        } else {
-            ProfileTabSubRail(
-                uiState = uiState,
-                onStatsTypeSelected = onStatsTypeSelected,
-                onStatsViewSelected = onStatsViewSelected,
-                onFilterAction = onFilterAction,
-                onTabSelected = onTabSelected,
-                rails = railScrolls,
-                showListRail = showListRail
-            )
-        }
+        ProfileTabSubRail(
+            uiState = uiState,
+            onStatsTypeSelected = onStatsTypeSelected,
+            onStatsViewSelected = onStatsViewSelected,
+            onFilterAction = onFilterAction,
+            onTabSelected = onTabSelected,
+            rails = railScrolls,
+            showListRail = showListRail
+        )
     }
 }
 
