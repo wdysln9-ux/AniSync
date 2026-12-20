@@ -1244,7 +1244,7 @@ internal fun ProfileTabStrip(
                     modifier = Modifier
                         .width(pageWidth * railPages.size)
                         .offset {
-                            val pagePosition = railPagerState.currentPage +
+                            val pagePosition = railPagerState.currentPage -
                                 railPagerState.currentPageOffsetFraction
                             IntOffset(x = (-pagePosition * pageWidthPx).roundToInt(), y = 0)
                         }
