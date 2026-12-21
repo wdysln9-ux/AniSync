@@ -372,7 +372,8 @@ internal fun CloudStreamWatchContent(
     LaunchedEffect(mediaId) {
         providers = withContext(Dispatchers.IO) {
             CloudStreamRuntime.providers().filter { p ->
-                (p["types"] as? List<*>)?.any { it?.toString() in setOf("Anime", "AnimeMovie", "OVA") } == true
+                val types = (p["types"] as? List<*>).orEmpty()
+                types.none { it?.toString()?.contains("adult", true) == true || it?.toString()?.contains("hentai", true) == true }
             }
         }
         if (providers.isEmpty()) {
