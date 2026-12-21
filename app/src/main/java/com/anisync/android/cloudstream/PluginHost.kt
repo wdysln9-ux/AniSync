@@ -6,6 +6,7 @@ import com.lagradost.cloudstream3.AnimeLoadResponse
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.DubStatus
 import com.lagradost.cloudstream3.Episode
+import com.lagradost.cloudstream3.EpisodeResponse
 import com.lagradost.cloudstream3.LiveStreamLoadResponse
 import com.lagradost.cloudstream3.LoadResponse
 import com.lagradost.cloudstream3.MainAPI
@@ -1127,6 +1128,15 @@ class PluginHost(private val context: Context) {
             "type" to type?.name,
             "apiName" to apiName,
             "episodes" to episodes,
+            // Preserve CloudStream's explicit season metadata so Watch can show
+            // the season selector only when this provider entry actually has seasons.
+            "seasonNames" to ((this as? EpisodeResponse)?.seasonNames?.map { season ->
+                mapOf(
+                    "season" to season.season,
+                    "name" to season.name,
+                    "displaySeason" to season.displaySeason,
+                )
+            } ?: emptyList<Map<String, Any?>>()),
             "subCount" to subCount,
             "dubCount" to dubCount,
             "syncData" to sync,
