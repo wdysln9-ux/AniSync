@@ -105,6 +105,7 @@ internal object PlayerPreferences {
     private const val SUBTITLE_SHADOW_RADIUS = "subtitle_shadow_radius"
     private const val SUBTITLE_SHADOW_WIDTH = "subtitle_shadow_width"
     private const val SUBTITLE_SHADOW_DISTANCE = "subtitle_shadow_distance"
+    private const val SUBTITLE_SHADOW_ANGLE = "subtitle_shadow_angle"
     private const val SUBTITLE_FONT_WEIGHT = "subtitle_font_weight"
     private const val SUBTITLE_SHADOW_SPREAD = "subtitle_shadow_spread"
 
@@ -203,6 +204,8 @@ internal object PlayerPreferences {
     fun setSubtitleShadowRadius(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_RADIUS, value.coerceIn(0f, 12f)).apply() }
     fun subtitleShadowDistance(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_DISTANCE, 2.5f).coerceIn(0f, 12f)
     fun setSubtitleShadowDistance(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_DISTANCE, value.coerceIn(0f, 12f)).apply() }
+    fun subtitleShadowAngle(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_ANGLE, 45f).coerceIn(0f, 360f)
+    fun setSubtitleShadowAngle(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_ANGLE, value.coerceIn(0f, 360f)).apply() }
     fun subtitleFontWeight(context: android.content.Context): Int {
         val settings = prefs(context)
         val defaultWeight = if (settings.getBoolean(SUBTITLE_BOLD, false)) 700 else 400
@@ -289,6 +292,7 @@ internal object FullscreenVideoBridge {
     val subtitleShadowWidth = mutableFloatStateOf(2.5f)
     val subtitleShadowRadius = mutableFloatStateOf(2.5f)
     val subtitleShadowDistance = mutableFloatStateOf(2.5f)
+    val subtitleShadowAngle = mutableFloatStateOf(45f)
     val subtitleFontWeight = mutableIntStateOf(400)
     val subtitleShadowSpread = mutableFloatStateOf(0f)
 }
