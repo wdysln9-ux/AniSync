@@ -237,6 +237,20 @@ private class AdjustableSubtitleContainer(context: android.content.Context) : an
     private var lastSignature: String = ""
     private var lastPainterCount: Int = -1
 
+    // Constrain subtitle line wrapping to 3/4 of the available screen width.
+    // The outer container remains full-screen so subtitle vertical positioning is unchanged.
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val params = subtitleView.layoutParams as? android.widget.FrameLayout.LayoutParams
+            ?: return
+        val targetWidth = (w * 0.75f).toInt()
+        if (params.width != targetWidth || params.gravity != android.view.Gravity.CENTER) {
+            params.width = targetWidth
+            params.gravity = android.view.Gravity.CENTER
+            subtitleView.layoutParams = params
+        }
+    }
+
     override fun dispatchDraw(canvas: android.graphics.Canvas) {
         applyPainterGeometry()
         super.dispatchDraw(canvas)
