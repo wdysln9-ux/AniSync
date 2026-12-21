@@ -96,12 +96,14 @@ internal object PlayerPreferences {
     private const val SUBTITLE_FONT = "subtitle_font"
     private const val SUBTITLE_TEXT_COLOR = "subtitle_text_color"
     private const val SUBTITLE_EDGE_COLOR = "subtitle_edge_color"
+    private const val SUBTITLE_SHADOW_COLOR = "subtitle_shadow_color"
     private const val SUBTITLE_EDGE_MODE = "subtitle_edge_mode"
     private const val SUBTITLE_BACKGROUND_COLOR = "subtitle_background_color"
     private const val SUBTITLE_BACKGROUND_OPACITY = "subtitle_background_opacity"
     private const val SUBTITLE_ITALIC = "subtitle_italic"
     private const val SUBTITLE_OUTLINE_WIDTH = "subtitle_outline_width"
     private const val SUBTITLE_SHADOW_RADIUS = "subtitle_shadow_radius"
+    private const val SUBTITLE_SHADOW_WIDTH = "subtitle_shadow_width"
     private const val SUBTITLE_SHADOW_DISTANCE = "subtitle_shadow_distance"
     private const val SUBTITLE_FONT_WEIGHT = "subtitle_font_weight"
     private const val SUBTITLE_SHADOW_SPREAD = "subtitle_shadow_spread"
@@ -189,6 +191,8 @@ internal object PlayerPreferences {
     fun setSubtitleTextColor(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_TEXT_COLOR, value).apply() }
     fun subtitleEdgeColor(context: android.content.Context) = prefs(context).getInt(SUBTITLE_EDGE_COLOR, android.graphics.Color.BLACK)
     fun setSubtitleEdgeColor(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_EDGE_COLOR, value).apply() }
+    fun subtitleShadowColor(context: android.content.Context) = prefs(context).getInt(SUBTITLE_SHADOW_COLOR, android.graphics.Color.BLACK)
+    fun setSubtitleShadowColor(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_SHADOW_COLOR, value).apply() }
     fun subtitleEdgeMode(context: android.content.Context) = prefs(context).getInt(SUBTITLE_EDGE_MODE, 1).coerceIn(0, 2)
     fun setSubtitleEdgeMode(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_EDGE_MODE, value.coerceIn(0, 2)).apply() }
     fun subtitleBackgroundColor(context: android.content.Context) = prefs(context).getInt(SUBTITLE_BACKGROUND_COLOR, android.graphics.Color.BLACK)
@@ -197,11 +201,13 @@ internal object PlayerPreferences {
     fun setSubtitleBackgroundOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_BACKGROUND_OPACITY, value.coerceIn(0f, 1f)).apply() }
     fun subtitleItalic(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_ITALIC, false)
     fun setSubtitleItalic(context: android.content.Context, value: Boolean) { prefs(context).edit().putBoolean(SUBTITLE_ITALIC, value).apply() }
-    fun subtitleOutlineWidth(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE_WIDTH, 2f).coerceIn(0.5f, 8f)
+    fun subtitleOutlineWidth(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE_WIDTH, 2.5f).coerceIn(0.5f, 8f)
     fun setSubtitleOutlineWidth(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_WIDTH, value.coerceIn(0.5f, 8f)).apply() }
-    fun subtitleShadowRadius(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_RADIUS, 2f).coerceIn(0f, 12f)
+    fun subtitleShadowRadius(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_RADIUS, 2.5f).coerceIn(0f, 12f)
+    fun subtitleShadowWidth(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_WIDTH, 2.5f).coerceIn(0f, 8f)
+    fun setSubtitleShadowWidth(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_WIDTH, value.coerceIn(0f, 8f)).apply() }
     fun setSubtitleShadowRadius(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_RADIUS, value.coerceIn(0f, 12f)).apply() }
-    fun subtitleShadowDistance(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_DISTANCE, 2f).coerceIn(0f, 12f)
+    fun subtitleShadowDistance(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_DISTANCE, 2.5f).coerceIn(0f, 12f)
     fun setSubtitleShadowDistance(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_DISTANCE, value.coerceIn(0f, 12f)).apply() }
     fun subtitleFontWeight(context: android.content.Context): Int {
         val settings = prefs(context)
@@ -209,7 +215,7 @@ internal object PlayerPreferences {
         return settings.getInt(SUBTITLE_FONT_WEIGHT, defaultWeight).coerceIn(100, 900)
     }
     fun setSubtitleFontWeight(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_FONT_WEIGHT, value.coerceIn(100, 900)).apply() }
-    fun subtitleShadowSpread(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_SPREAD, 0f).coerceIn(0f, 8f)
+    fun subtitleShadowSpread(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_SPREAD, 2.5f).coerceIn(0f, 8f)
     fun setSubtitleShadowSpread(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_SPREAD, value.coerceIn(0f, 8f)).apply() }
     // Stretch is the only player preference scoped to an anime.
     // If no anime ID is available, use the default and do not persist globally.
@@ -280,13 +286,15 @@ internal object FullscreenVideoBridge {
     val subtitleFont = mutableStateOf("sans-serif")
     val subtitleTextColor = mutableIntStateOf(android.graphics.Color.WHITE)
     val subtitleEdgeColor = mutableIntStateOf(android.graphics.Color.BLACK)
+    val subtitleShadowColor = mutableIntStateOf(android.graphics.Color.BLACK)
     val subtitleEdgeMode = mutableIntStateOf(1)
     val subtitleBackgroundColor = mutableIntStateOf(android.graphics.Color.BLACK)
     val subtitleBackgroundOpacity = mutableFloatStateOf(0f)
     val subtitleItalic = mutableStateOf(false)
-    val subtitleOutlineWidth = mutableFloatStateOf(2f)
-    val subtitleShadowRadius = mutableFloatStateOf(2f)
-    val subtitleShadowDistance = mutableFloatStateOf(2f)
+    val subtitleOutlineWidth = mutableFloatStateOf(2.5f)
+    val subtitleShadowWidth = mutableFloatStateOf(2.5f)
+    val subtitleShadowRadius = mutableFloatStateOf(2.5f)
+    val subtitleShadowDistance = mutableFloatStateOf(2.5f)
     val subtitleFontWeight = mutableIntStateOf(400)
     val subtitleShadowSpread = mutableFloatStateOf(0f)
 }
