@@ -1049,8 +1049,9 @@ internal fun CloudStreamWatchContent(
                             lastHistoryWriteIdentity = "${todayKey}_${mediaId}_${closingKey}"
                             lastHistoryWriteAt = now
                         }
+                        // Keep the last episode identity until VideoPlayer.onDispose has
+                        // reported its exact final playhead. The next playEpisode() replaces it.
                         sheet = false
-                        episode = null
                         FullscreenVideoBridge.episodeLabel.value = null
                     }
                 }
