@@ -133,9 +133,8 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
+import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
-import androidx.media3.ui.SubtitleView
-import androidx.media3.ui.CaptionStyleCompat
 import android.graphics.Typeface
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -266,6 +265,7 @@ private fun SubtitleStylePreviewText(
     text: String, font: String, sizeSp: Float, weight: Int, italic: Boolean,
     textColor: Int, textOpacity: Float, outlineColor: Int, outlineOpacity: Float,
     outlineWidthDp: Float, shadowColor: Int, shadowRadiusDp: Float,
+    shadowSpreadDp: Float, shadowWidthDp: Float,
     shadowDistanceDp: Float, shadowAngleDegrees: Float,
     backgroundColor: Int, backgroundOpacity: Float
 ) {
@@ -303,7 +303,7 @@ private fun SubtitleStylePreviewText(
             view.typeface = face
             view.setTextColor(withOpacity(textColor, textOpacity))
             view.paint.clearShadowLayer()
-            val spread = (FullscreenVideoBridge.subtitleShadowSpread.floatValue + FullscreenVideoBridge.subtitleShadowWidth.floatValue) * density
+            val spread = (shadowSpreadDp + shadowWidthDp) * density
             view.paint.style = if (spread > 0f) android.graphics.Paint.Style.FILL_AND_STROKE else android.graphics.Paint.Style.FILL
             view.paint.strokeWidth = spread * 2f
             if (shadowRadiusDp > 0f || shadowDistanceDp > 0f || spread > 0f) {
@@ -312,81 +312,6 @@ private fun SubtitleStylePreviewText(
         }, modifier = Modifier.fillMaxWidth())
     }
 }
-
-/**
- * Media3's public CaptionStyleCompat exposes edge type and color, but not the edge geometry.
- * Adjust the CanvasSubtitleOutput painters so the thickness/blur/distance controls change the
- * actual glyph rendering rather than acting as decorative sliders.
- */
-private class AdjustableSubtitleContainer(context: android.content.Context) : android.widget.FrameLayout(context) {
-    val subtitleView = SubtitleView(context).also { child ->
-        addView(child, android.widget.FrameLayout.LayoutParams(
-            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-            android.widget.FrameLayout.LayoutParams.MATCH_PARENT
-        ))
-    }
-    var outlineWidthDp: Float = 2f
-    var shadowRadiusDp: Float = 2f
-    var shadowSpreadDp: Float = 0f
-    var shadowWidthDp: Float = 0f
-    var shadowDistanceDp: Float = 2f
-    var shadowAngleDegrees: Float = 45f
-    var shadowColor: Int = android.graphics.Color.BLACK
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        val params = subtitleView.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return
-        val targetWidth = (w * 0.75f).toInt()
-        if (params.width != targetWidth || params.gravity != android.view.Gravity.CENTER) {
-            params.width = targetWidth
-            params.gravity = android.view.Gravity.CENTER
-            subtitleView.layoutParams = params
-        }
-    }
-
-    override fun dispatchDraw(canvas: android.graphics.Canvas) {
-        applyPainterGeometry()
-        super.dispatchDraw(canvas)
-    }
-
-    private fun applyPainterGeometry() {
-        runCatching {
-            val output = SubtitleView::class.java.getDeclaredField("output").apply { isAccessible = true }.get(subtitleView) ?: return
-            val painters = output.javaClass.getDeclaredField("painters").apply { isAccessible = true }.get(output) as? List<*> ?: return
-            val density = resources.displayMetrics.density
-            val radians = Math.toRadians(shadowAngleDegrees.toDouble())
-            val dx = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
-            val dy = kotlin.math.sin(radians).toFloat() * shadowDistanceDp * density
-            val radius = shadowRadiusDp * density
-            painters.filterNotNull().forEach { painter ->
-                val painterClass = painter.javaClass
-                runCatching {
-                    painterClass.getDeclaredField("outlineWidth").apply { isAccessible = true }.setFloat(painter, outlineWidthDp * density)
-                }
-                val edgePaint = runCatching {
-                    painterClass.getDeclaredField("edgePaint").apply { isAccessible = true }.get(painter) as? android.graphics.Paint
-                }.getOrNull()
-                edgePaint?.let { paint ->
-                    paint.style = android.graphics.Paint.Style.STROKE
-                    paint.strokeJoin = android.graphics.Paint.Join.ROUND
-                    paint.strokeWidth = outlineWidthDp * density
-                }
-                val textPaint = runCatching {
-                    painterClass.getDeclaredField("textPaint").apply { isAccessible = true }.get(painter) as? android.text.TextPaint
-                }.getOrNull() ?: return@forEach
-                textPaint.clearShadowLayer()
-                // Keep blur, spread and offset independent.
-                val spread = (shadowSpreadDp + shadowWidthDp) * density
-                textPaint.style = if (spread > 0f) android.graphics.Paint.Style.FILL_AND_STROKE else android.graphics.Paint.Style.FILL
-                textPaint.strokeWidth = spread * 2f
-                if (radius > 0f || shadowDistanceDp > 0f || spread > 0f) {
-                    textPaint.setShadowLayer(radius, dx, dy, shadowColor)
-                }
-            }
-        }
-    }
-}
-
 
 /** Maps provider language names/codes to ISO-639-1 tags understood by Media3. */
 internal fun normalizeSubtitleLanguage(value: String?): String {
@@ -1544,8 +1469,7 @@ internal fun PlayerSurface(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var textureView by remember(exoPlayer) { mutableStateOf<TextureView?>(null) }
-    var subtitleView by remember(exoPlayer) { mutableStateOf<SubtitleView?>(null) }
-    var subtitleContainer by remember(exoPlayer) { mutableStateOf<AdjustableSubtitleContainer?>(null) }
+    var subtitleCues by remember(exoPlayer) { mutableStateOf<List<Cue>>(emptyList()) }
     var videoSize by remember(exoPlayer) { mutableStateOf(exoPlayer.videoSize) }
     val cinematicEnabled = PlayerPreferences.cinematicEnabled(context)
     val latestContentScale by rememberUpdatedState(contentScale)
@@ -1572,10 +1496,10 @@ internal fun PlayerSurface(
         }
         view.setTransform(matrix)
     }
-    DisposableEffect(exoPlayer, subtitleView) {
+    DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(size: VideoSize) { videoSize = size }
-            override fun onCues(cueGroup: CueGroup) { subtitleView?.setCues(cueGroup.cues) }
+            override fun onCues(cueGroup: CueGroup) { subtitleCues = cueGroup.cues }
         }
         exoPlayer.addListener(listener)
         onDispose { exoPlayer.removeListener(listener) }
@@ -1711,8 +1635,9 @@ internal fun PlayerSurface(
             // duplicated background surface receives cinematic zoom and blur.
             modifier = Modifier.fillMaxSize()
         )
-        // Read style values during composition so changes in the settings dialog
-        // recompose this player and invoke AndroidView.update with fresh values.
+        // Live cues and the style preview share this exact AniSync subtitle renderer.
+        val subtitleText = subtitleCues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) }
+            .joinToString("\n")
         val subtitleTextOpacity = FullscreenVideoBridge.subtitleOpacity.floatValue
         val subtitleOutlineOpacity = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue
         val subtitleTextBase = FullscreenVideoBridge.subtitleTextColor.intValue
@@ -1732,49 +1657,11 @@ internal fun PlayerSurface(
         val subtitleSize = FullscreenVideoBridge.subtitleSize.floatValue
         val subtitlePosition = FullscreenVideoBridge.subtitlePosition.floatValue
 
-        AndroidView(
-            factory = { ctx -> AdjustableSubtitleContainer(ctx).also { container ->
-                subtitleContainer = container
-                subtitleView = container.subtitleView
-                container.subtitleView.setApplyEmbeddedStyles(false)
-                container.subtitleView.setApplyEmbeddedFontSizes(false)
-            } },
-            update = { view ->
-                val opacity = subtitleTextOpacity.coerceIn(0f, 1f)
-                val edgeOpacity = subtitleOutlineOpacity.coerceIn(0f, 1f)
-                val textBase = subtitleTextBase
-                val edgeBase = subtitleEdgeBase
-                val bgBase = subtitleBackgroundBase
-                val foreground = android.graphics.Color.argb((opacity * android.graphics.Color.alpha(textBase)).toInt(), android.graphics.Color.red(textBase), android.graphics.Color.green(textBase), android.graphics.Color.blue(textBase))
-                val edge = android.graphics.Color.argb((edgeOpacity * android.graphics.Color.alpha(edgeBase)).toInt(), android.graphics.Color.red(edgeBase), android.graphics.Color.green(edgeBase), android.graphics.Color.blue(edgeBase))
-                val background = android.graphics.Color.argb((subtitleBackgroundOpacity.coerceIn(0f, 1f) * 255).toInt(), android.graphics.Color.red(bgBase), android.graphics.Color.green(bgBase), android.graphics.Color.blue(bgBase))
-                val edgeType = CaptionStyleCompat.EDGE_TYPE_OUTLINE
-                val fontWeight = subtitleFontWeight
-                val typeface = Typeface.create(
-                    Typeface.create(subtitleFontName, Typeface.NORMAL),
-                    fontWeight.coerceIn(100, 900),
-                    subtitleItalic
-                )
-                view.outlineWidthDp = subtitleOutlineWidth
-                // Keep blur, spread and thickness as separate controls in the live renderer.
-                view.shadowRadiusDp = subtitleShadowBlur
-                view.shadowSpreadDp = subtitleShadowSpread
-                view.shadowWidthDp = subtitleShadowWidth
-                view.shadowDistanceDp = subtitleShadowDistance
-                view.shadowAngleDegrees = subtitleShadowAngle
-                view.shadowColor = subtitleShadowColor
-                val captions = view.subtitleView
-                captions.setStyle(CaptionStyleCompat(foreground, background, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
-                captions.setFractionalTextSize((subtitleSize / 100f).coerceIn(0.025f, 0.09f))
-                captions.setBottomPaddingFraction(subtitlePosition.coerceIn(0.02f, 0.35f))
-            },
-            modifier = Modifier.fillMaxSize()
-        )
-        if (active && FullscreenVideoBridge.selectedSubtitleLanguage.value != null) {
+        if (active && subtitleText.isNotBlank() && FullscreenVideoBridge.selectedSubtitleLanguage.value != null) {
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = maxHeight * FullscreenVideoBridge.subtitlePosition.floatValue)
+                    .padding(bottom = maxHeight * subtitlePosition.coerceIn(0.02f, 0.35f))
                     .fillMaxWidth(0.94f)
                     .height(112.dp)
                     .pointerInput(subtitleAnimeId) {
@@ -1789,7 +1676,28 @@ internal fun PlayerSurface(
                         }
                     },
                 contentAlignment = Alignment.Center
-            ) {}
+            ) {
+                SubtitleStylePreviewText(
+                    text = subtitleText,
+                    font = subtitleFontName,
+                    sizeSp = (maxHeight.value * subtitleSize / 100f).coerceIn(10f, 54f),
+                    weight = subtitleFontWeight,
+                    italic = subtitleItalic,
+                    textColor = subtitleTextBase,
+                    textOpacity = subtitleTextOpacity,
+                    outlineColor = subtitleEdgeBase,
+                    outlineOpacity = subtitleOutlineOpacity,
+                    outlineWidthDp = subtitleOutlineWidth,
+                    shadowColor = subtitleShadowColor,
+                    shadowRadiusDp = subtitleShadowBlur,
+                    shadowSpreadDp = subtitleShadowSpread,
+                    shadowWidthDp = subtitleShadowWidth,
+                    shadowDistanceDp = subtitleShadowDistance,
+                    shadowAngleDegrees = subtitleShadowAngle,
+                    backgroundColor = subtitleBackgroundBase,
+                    backgroundOpacity = subtitleBackgroundOpacity
+                )
+            }
         }
 
     }
@@ -2692,6 +2600,8 @@ internal fun VideoControlsOverlay(
                                                     outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue,
                                                     shadowColor = FullscreenVideoBridge.subtitleShadowColor.intValue,
                                                     shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue,
+                                                    shadowSpreadDp = FullscreenVideoBridge.subtitleShadowSpread.floatValue,
+                                                    shadowWidthDp = FullscreenVideoBridge.subtitleShadowWidth.floatValue,
                                                     shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue,
                                                     shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue,
                                                     backgroundColor = FullscreenVideoBridge.subtitleBackgroundColor.intValue,
@@ -2710,7 +2620,9 @@ internal fun VideoControlsOverlay(
                                                     outlineOpacity = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue,
                                                     outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue,
                                                     shadowColor = FullscreenVideoBridge.subtitleShadowColor.intValue,
-                                                    shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue + FullscreenVideoBridge.subtitleShadowSpread.floatValue + FullscreenVideoBridge.subtitleShadowWidth.floatValue * 0.25f,
+                                                    shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue,
+                                                    shadowSpreadDp = FullscreenVideoBridge.subtitleShadowSpread.floatValue,
+                                                    shadowWidthDp = FullscreenVideoBridge.subtitleShadowWidth.floatValue,
                                                     shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue,
                                                     shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue,
                                                     backgroundColor = FullscreenVideoBridge.subtitleBackgroundColor.intValue,
