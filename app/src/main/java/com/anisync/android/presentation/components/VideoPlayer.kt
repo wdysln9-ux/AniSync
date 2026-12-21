@@ -14,7 +14,12 @@ import android.media.AudioManager
 import android.view.TextureView
 import android.graphics.Matrix
 import android.content.ContextWrapper
+import android.provider.OpenableColumns
+import android.widget.Toast
+import java.io.File
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalConfiguration
@@ -273,7 +278,7 @@ private fun SubtitleStylePreviewText(
     val radians = Math.toRadians(shadowAngleDegrees.toDouble())
     val dx = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
     val dy = kotlin.math.sin(radians).toFloat() * shadowDistanceDp * density
-    val face = Typeface.create(Typeface.create(font, Typeface.NORMAL), weight.coerceIn(100, 900), italic)
+    val face = resolveSubtitleTypeface(LocalContext.current, font, weight, italic)
     fun withOpacity(color: Int, opacity: Float) = android.graphics.Color.argb(
         (opacity.coerceIn(0f, 1f) * android.graphics.Color.alpha(color)).toInt(),
         android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color)
@@ -311,6 +316,24 @@ private fun SubtitleStylePreviewText(
             }
         }, modifier = Modifier.fillMaxWidth())
     }
+}
+
+/** Resolve built-in font families and app-imported subtitle font files. */
+private fun resolveSubtitleTypeface(
+    context: Context,
+    font: String,
+    weight: Int,
+    italic: Boolean
+): Typeface {
+    val base = if (font.startsWith("custom-font:")) {
+        val extension = font.substringAfter(':').lowercase()
+        runCatching {
+            Typeface.createFromFile(File(context.filesDir, "subtitle_fonts/subtitle-font.$extension"))
+        }.getOrElse { Typeface.create("sans-serif", Typeface.NORMAL) }
+    } else {
+        Typeface.create(font, Typeface.NORMAL)
+    }
+    return Typeface.create(base, weight.coerceIn(100, 900), italic)
 }
 
 /** Maps provider language names/codes to ISO-639-1 tags understood by Media3. */
@@ -446,6 +469,30 @@ fun VideoPlayer(
     subtitleTracks: List<Map<String, Any?>> = emptyList()
 ) {
     val context = LocalContext.current
+    val importSubtitleFontLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val displayName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    .orEmpty()
+                val extension = (displayName.substringAfterLast('.', "").lowercase())
+                require(extension in setOf("ttf", "otf", "ttc")) { "Pilih file font TTF, OTF, atau TTC." }
+                val directory = File(context.filesDir, "subtitle_fonts").apply { mkdirs() }
+                val destination = File(directory, "subtitle-font.$extension")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    destination.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("File font tidak bisa dibaca.")
+                val fontToken = "custom-font:$extension"
+                PlayerPreferences.setSubtitleFont(context, fontToken)
+                FullscreenVideoBridge.subtitleFont.value = fontToken
+                Toast.makeText(context, "Font subtitle berhasil diimpor: $displayName", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                Toast.makeText(context, error.message ?: "Gagal mengimpor font.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val hostActivity = remember(context) {
         var current: Context = context
         while (current !is Activity && current is ContextWrapper) current = current.baseContext
@@ -2657,6 +2704,28 @@ internal fun VideoControlsOverlay(
                                                 ) {
                                                     Text(label, Modifier.weight(1f), color = Color.White)
                                                     if (FullscreenVideoBridge.subtitleFont.value == font) Text("✓", color = accent)
+                                                }
+                                            }
+                                            TextButton(
+                                                onClick = { importSubtitleFontLauncher.launch(arrayOf("*/*")) },
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text("＋ Impor font dari file")
+                                            }
+                                            if (FullscreenVideoBridge.subtitleFont.value.startsWith("custom-font:")) {
+                                                Text(
+                                                    "Font kustom aktif",
+                                                    color = accent,
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                                TextButton(
+                                                    onClick = {
+                                                        FullscreenVideoBridge.subtitleFont.value = "sans-serif"
+                                                        PlayerPreferences.setSubtitleFont(context, "sans-serif")
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Text("Gunakan font bawaan")
                                                 }
                                             }
                                         }
