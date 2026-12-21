@@ -186,6 +186,11 @@ internal fun CloudStreamWatchContent(
     // Auto Next item cannot overwrite the newly active episode's saved playhead.
     var activePlaybackEpisodeKey by remember { mutableStateOf<String?>(null) }
     var activePlaybackDuration by remember { mutableLongStateOf(0L) }
+    // Read the newest playback snapshot after the sheet hide animation and player disposal.
+    val latestClosingEpisode by rememberUpdatedState(episode)
+    val latestPlaybackPosition by rememberUpdatedState(activePlaybackPosition)
+    val latestPlaybackDuration by rememberUpdatedState(activePlaybackDuration)
+    val latestActivePlaybackEpisodeKey by rememberUpdatedState(activePlaybackEpisodeKey)
     var activePlaybackQuality by remember { mutableIntStateOf(0) }
     var preloadStream by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var preloadRequestId by remember { mutableIntStateOf(0) }
@@ -925,10 +930,15 @@ internal fun CloudStreamWatchContent(
                     } else {
                         // Persist a final snapshot before the sheet disposes VideoPlayer.
                         // The periodic player callback may not fire again after dismissal.
-                        val closingEpisode = episode
+                        // VideoPlayer emits its final actual playhead from DisposableEffect.onDispose.
+                        // Read updated state here, after the hide animation, rather than the snapshot
+                        // captured when the dismiss callback first entered its coroutine.
+                        val closingEpisode = latestClosingEpisode
+                        val closingPosition = latestPlaybackPosition
+                        val closingDuration = latestPlaybackDuration
                         if (closingEpisode != null &&
-                            activePlaybackEpisodeKey == playbackKey(closingEpisode) &&
-                            activePlaybackPosition >= 1_000L
+                            latestActivePlaybackEpisodeKey == playbackKey(closingEpisode) &&
+                            closingPosition >= 1_000L
                         ) {
                             val closingKey = playbackKey(closingEpisode)
                             val now = System.currentTimeMillis()
@@ -937,13 +947,13 @@ internal fun CloudStreamWatchContent(
                             val episodeMeta = metadata[episodeNumber]
                             if (PlayerPreferences.rememberPlaybackState(context)) {
                                 val edit = playbackStatePrefs.edit()
-                                    .putLong("${closingKey}_position", activePlaybackPosition)
-                                if (activePlaybackDuration > 0L &&
+                                    .putLong("${closingKey}_position", closingPosition)
+                                if (closingDuration > 0L &&
                                     !playbackStatePrefs.getBoolean("${closingKey}_completed", false)
                                 ) {
                                     edit.putFloat(
                                         "${closingKey}_progress",
-                                        (activePlaybackPosition.toFloat() / activePlaybackDuration.toFloat()).coerceIn(0f, 1f)
+                                        (closingPosition.toFloat() / closingDuration.toFloat()).coerceIn(0f, 1f)
                                     )
                                 }
                                 edit.apply()
