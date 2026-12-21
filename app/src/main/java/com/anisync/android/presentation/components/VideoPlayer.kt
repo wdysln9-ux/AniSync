@@ -672,7 +672,7 @@ fun VideoPlayer(
 
         // Automatically prepare a naturalized copy when the provider supplies Indonesian.
         val nativeIndonesian = subtitleTracks.firstOrNull { track ->
-            normalizeSubtitleLanguage((track["lang"] ?: track["language"] ?: track["label"])?.toString()) == "id"
+            subtitleTrackLanguage(track) == "id"
         }
         val nativeSubtitleUrl = (nativeIndonesian?.get("url") ?: nativeIndonesian?.get("file") ?: nativeIndonesian?.get("src"))
             ?.toString()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
