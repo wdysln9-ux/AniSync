@@ -2411,9 +2411,16 @@ internal fun VideoControlsOverlay(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                val matchingLanguageCount = availableTracks.count { it.first == language }
-                                                val selected = selectedSubtitleTrackUrl?.let { it == subtitleUrl }
-                                                    ?: (matchingLanguageCount == 1 && FullscreenVideoBridge.selectedSubtitleLanguage.value == language)
+                                                // Media3 auto-selects the first track matching its preferred language.
+                                                // When no URL was chosen manually, mirror that same first-track rule
+                                                // so automatic Indonesian selection is visibly checked in this menu.
+                                                val firstTrackForLanguage = availableTracks.firstOrNull { it.first == language }?.third
+                                                val selected = if (selectedSubtitleTrackUrl != null) {
+                                                    selectedSubtitleTrackUrl == subtitleUrl
+                                                } else {
+                                                    FullscreenVideoBridge.selectedSubtitleLanguage.value == language &&
+                                                        subtitleUrl == firstTrackForLanguage
+                                                }
                                                 Row(
                                                     modifier = Modifier.weight(1f)
                                                         .clip(RoundedCornerShape(12.dp))
