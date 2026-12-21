@@ -120,8 +120,7 @@ class CloudStreamRepositoryManager(context: Context) {
                         val markedAdult = item.optBoolean("adult") || item.optBoolean("isAdult") ||
                             types.any { type -> type.contains("adult", true) || type.contains("hentai", true) } ||
                             listOf("adult", "hentai", "xxx", "porn", "erotic").any(metadata::contains)
-                        val isAnimeProvider = types.any { it in setOf("Anime", "AnimeMovie", "OVA") }
-                        if (markedAdult || !isAnimeProvider) continue
+                        if (markedAdult) continue
                         add(
                             CloudStreamPlugin(
                                 internalName = internalName,
