@@ -182,6 +182,9 @@ internal fun CloudStreamWatchContent(
     var subtitles by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var selectedStream by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var activePlaybackPosition by remember { mutableLongStateOf(0L) }
+    // Tie every progress snapshot to its episode so late callbacks from the previous
+    // Auto Next item cannot overwrite the newly active episode's saved playhead.
+    var activePlaybackEpisodeKey by remember { mutableStateOf<String?>(null) }
     var activePlaybackDuration by remember { mutableLongStateOf(0L) }
     var activePlaybackQuality by remember { mutableIntStateOf(0) }
     var preloadStream by remember { mutableStateOf<Map<String, Any?>?>(null) }
@@ -560,6 +563,7 @@ internal fun CloudStreamWatchContent(
         } else {
             0L
         }
+        activePlaybackEpisodeKey = playbackKey(chosen)
         activePlaybackDuration = 0L
         activePlaybackQuality = playbackStatePrefs.getInt("youtube_global_quality", 0).takeIf { it > 0 } ?: if (rememberPlayback) savedPlaybackQuality(chosen) ?: 0 else 0
         val restoreServer = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackServer(chosen) else null
@@ -922,7 +926,10 @@ internal fun CloudStreamWatchContent(
                         // Persist a final snapshot before the sheet disposes VideoPlayer.
                         // The periodic player callback may not fire again after dismissal.
                         val closingEpisode = episode
-                        if (closingEpisode != null && activePlaybackPosition >= 1_000L) {
+                        if (closingEpisode != null &&
+                            activePlaybackEpisodeKey == playbackKey(closingEpisode) &&
+                            activePlaybackPosition >= 1_000L
+                        ) {
                             val closingKey = playbackKey(closingEpisode)
                             val now = System.currentTimeMillis()
                             val todayKey = java.time.LocalDate.now().toString()
@@ -997,6 +1004,9 @@ internal fun CloudStreamWatchContent(
                                 }
                             },
                             onPlaybackPositionChange = { position, duration ->
+                                val reportingEpisodeKey = playbackKey(current)
+                                // Ignore a late tick from the previous episode during Auto Next.
+                                if (reportingEpisodeKey != activePlaybackEpisodeKey) return@VideoPlayer
                                 activePlaybackPosition = position
                                 activePlaybackDuration = duration
                                 if (position >= 1_000L) {
