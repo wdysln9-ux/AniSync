@@ -23,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowInsetsCompat
@@ -1613,7 +1614,8 @@ internal fun PlayerSurface(
     }
 
     BoxWithConstraints(modifier) {
-        val subtitleContainerHeightPx = with(LocalDensity.current) { maxHeight.toPx() }
+        val subtitleContainerHeight = maxHeight
+        val subtitleContainerHeightPx = with(LocalDensity.current) { subtitleContainerHeight.toPx() }
         if (cinematicActive) {
             // Keep all cinematic color overlays inside the duplicated backdrop layer.
             // The foreground TextureView below must remain completely untouched.
@@ -1742,7 +1744,7 @@ internal fun PlayerSurface(
                 SubtitleStylePreviewText(
                     text = subtitleText,
                     font = subtitleFontName,
-                    sizeSp = (maxHeight.value * subtitleSize / 100f).coerceIn(10f, 54f),
+                    sizeSp = (subtitleContainerHeight.value * subtitleSize / 100f).coerceIn(10f, 54f),
                     weight = subtitleFontWeight,
                     italic = subtitleItalic,
                     textColor = subtitleTextBase,
