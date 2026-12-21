@@ -17,7 +17,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 
 /**
- * Hosts the official Gemini website inside the detail page's full-height modal sheet.
+ * Hosts the official ChatGPT website inside the detail page's full-height modal sheet.
  * The WebView keeps the browser chrome hidden while leaving Gemini's own interface intact.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,7 +59,7 @@ internal fun GeminiWebViewSheet(
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webViewClient = WebViewClient()
                     webChromeClient = WebChromeClient()
-                    loadUrl("https://gemini.google.com/")
+                    loadUrl("https://chatgpt.com/")
                 }
             },
             onRelease = { webView ->
