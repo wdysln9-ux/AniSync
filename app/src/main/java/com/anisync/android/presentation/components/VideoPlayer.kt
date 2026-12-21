@@ -1613,6 +1613,7 @@ internal fun PlayerSurface(
     }
 
     BoxWithConstraints(modifier) {
+        val subtitleContainerHeight = maxHeight
         if (cinematicActive) {
             // Keep all cinematic color overlays inside the duplicated backdrop layer.
             // The foreground TextureView below must remain completely untouched.
@@ -1723,7 +1724,7 @@ internal fun PlayerSurface(
                             if (pan.y != 0f) {
                                 val currentPosition = FullscreenVideoBridge.subtitlePosition.floatValue
                                 val movedPosition = (
-                                    currentPosition - pan.y / maxHeight.toPx().coerceAtLeast(1f)
+                                    currentPosition - pan.y / subtitleContainerHeight.toPx().coerceAtLeast(1f)
                                 ).coerceIn(0.02f, 0.35f)
                                 FullscreenVideoBridge.subtitlePosition.floatValue = movedPosition
                                 PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, movedPosition)
@@ -2547,6 +2548,40 @@ internal fun VideoControlsOverlay(
                 }
 
                 if (subtitleStyleExpanded) {
+                    val importSubtitleFontLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri != null) {
+                            runCatching {
+                                val displayName = context.contentResolver.query(
+                                    uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                                )?.use { cursor ->
+                                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                                }.orEmpty()
+                                val extension = displayName.substringAfterLast('.', "").lowercase()
+                                require(extension in setOf("ttf", "otf", "ttc")) {
+                                    "Pilih file font TTF, OTF, atau TTC."
+                                }
+                                val fontDirectory = File(context.filesDir, "subtitle_fonts").apply { mkdirs() }
+                                val fontFile = File(fontDirectory, "subtitle-font.$extension")
+                                context.contentResolver.openInputStream(uri).use { input ->
+                                    requireNotNull(input) { "File font tidak bisa dibaca." }
+                                    fontFile.outputStream().use { output -> input.copyTo(output) }
+                                }
+                                Typeface.createFromFile(fontFile)
+                                val fontKey = "custom-font:$extension"
+                                FullscreenVideoBridge.subtitleFont.value = fontKey
+                                PlayerPreferences.setSubtitleFont(context, fontKey)
+                                Toast.makeText(context, "Font subtitle berhasil diimpor", Toast.LENGTH_SHORT).show()
+                            }.onFailure { error ->
+                                Toast.makeText(
+                                    context,
+                                    error.message ?: "Gagal mengimpor font",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
                     Dialog(
                         onDismissRequest = { subtitleStyleExpanded = false },
                         properties = DialogProperties(usePlatformDefaultWidth = false)
