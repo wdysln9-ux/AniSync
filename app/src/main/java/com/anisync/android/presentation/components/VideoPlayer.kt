@@ -1755,15 +1755,14 @@ internal fun PlayerSurface(
                     fontWeight.coerceIn(100, 900),
                     subtitleItalic
                 )
-                view.outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue
-                // Media3 exposes one shadow blur radius rather than AnimeW/libass separate stroke geometry.
-                // Fold the extra shadow-thickness control into the effective radius so every slider remains functional.
+                view.outlineWidthDp = subtitleOutlineWidth
+                // Keep blur, spread and thickness as separate controls in the live renderer.
                 view.shadowRadiusDp = subtitleShadowBlur
                 view.shadowSpreadDp = subtitleShadowSpread
                 view.shadowWidthDp = subtitleShadowWidth
-                view.shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue
-                view.shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue
-                view.shadowColor = FullscreenVideoBridge.subtitleShadowColor.intValue
+                view.shadowDistanceDp = subtitleShadowDistance
+                view.shadowAngleDegrees = subtitleShadowAngle
+                view.shadowColor = subtitleShadowColor
                 val captions = view.subtitleView
                 captions.setStyle(CaptionStyleCompat(foreground, background, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
                 captions.setFractionalTextSize((subtitleSize / 100f).coerceIn(0.025f, 0.09f))
