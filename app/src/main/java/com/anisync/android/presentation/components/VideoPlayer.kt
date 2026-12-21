@@ -1579,8 +1579,10 @@ internal fun PlayerSurface(
                     fontWeight.coerceIn(100, 900),
                     FullscreenVideoBridge.subtitleItalic.value
                 )
-                view.outlineWidthDp = if (FullscreenVideoBridge.subtitleEdgeMode.intValue == 2) FullscreenVideoBridge.subtitleShadowWidth.floatValue else FullscreenVideoBridge.subtitleOutlineWidth.floatValue
-                view.shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue + FullscreenVideoBridge.subtitleShadowSpread.floatValue
+                view.outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue
+                // Media3 exposes one shadow blur radius rather than AnimeW/libass separate stroke geometry.
+                // Fold the extra shadow-thickness control into the effective radius so every slider remains functional.
+                view.shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue + FullscreenVideoBridge.subtitleShadowSpread.floatValue + (FullscreenVideoBridge.subtitleShadowWidth.floatValue * 0.25f)
                 view.shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue
                 val captions = view.subtitleView
                 captions.setStyle(CaptionStyleCompat(foreground, background, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
