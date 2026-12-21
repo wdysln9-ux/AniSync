@@ -56,7 +56,7 @@ fun CloudStreamSettingsScreen(onBackClick: () -> Unit) {
         scope.launch {
             val available = withContext(kotlinx.coroutines.Dispatchers.IO) {
                 CloudStreamRuntime.providers().filter { p ->
-                    (p["types"] as? List<*>)?.any { it?.toString() in setOf("Anime", "AnimeMovie", "OVA") } == true
+                    (p["types"] as? List<*>).orEmpty().none { it?.toString()?.contains("adult", true) == true || it?.toString()?.contains("hentai", true) == true }
                 }.mapNotNull { it["name"]?.toString()?.takeIf(String::isNotBlank) }.distinct()
             }
             val rawOrder = priorityPrefs.getString("order", "").orEmpty()
@@ -122,7 +122,7 @@ fun CloudStreamSettingsScreen(onBackClick: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Tambahkan URL repo.json CloudStream untuk melihat dan memasang extension anime. Hanya provider anime yang terdaftar akan ditampilkan. Pasang extension dari repository yang kamu percaya.",
+                    "Tambahkan URL repo.json CloudStream untuk melihat dan memasang extension dari semua kategori. Pasang extension dari repository yang kamu percaya.",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
