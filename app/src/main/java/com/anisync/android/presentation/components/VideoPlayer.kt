@@ -275,15 +275,12 @@ private class AdjustableSubtitleContainer(context: android.content.Context) : an
     var outlineWidthDp: Float = 2f
     var shadowRadiusDp: Float = 2f
     var shadowDistanceDp: Float = 2f
-    private var lastSignature: String = ""
-    private var lastPainterCount: Int = -1
+    var shadowAngleDegrees: Float = 45f
+    var shadowColor: Int = android.graphics.Color.BLACK
 
-    // Constrain subtitle line wrapping to 3/4 of the available screen width.
-    // The outer container remains full-screen so subtitle vertical positioning is unchanged.
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val params = subtitleView.layoutParams as? android.widget.FrameLayout.LayoutParams
-            ?: return
+        val params = subtitleView.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return
         val targetWidth = (w * 0.75f).toInt()
         if (params.width != targetWidth || params.gravity != android.view.Gravity.CENTER) {
             params.width = targetWidth
@@ -299,21 +296,23 @@ private class AdjustableSubtitleContainer(context: android.content.Context) : an
 
     private fun applyPainterGeometry() {
         runCatching {
-            val outputField = SubtitleView::class.java.getDeclaredField("output").apply { isAccessible = true }
-            val output = outputField.get(subtitleView) ?: return
-            val paintersField = output.javaClass.getDeclaredField("painters").apply { isAccessible = true }
-            val painters = paintersField.get(output) as? List<*> ?: return
-            val signature = "${outlineWidthDp}:${shadowRadiusDp}:${shadowDistanceDp}"
-            if (signature == lastSignature && painters.size == lastPainterCount) return
+            val output = SubtitleView::class.java.getDeclaredField("output").apply { isAccessible = true }.get(subtitleView) ?: return
+            val painters = output.javaClass.getDeclaredField("painters").apply { isAccessible = true }.get(output) as? List<*> ?: return
             val density = resources.displayMetrics.density
+            val radians = Math.toRadians(shadowAngleDegrees.toDouble())
+            val dx = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
+            val dy = kotlin.math.sin(radians).toFloat() * shadowDistanceDp * density
+            val radius = shadowRadiusDp * density
             painters.filterNotNull().forEach { painter ->
                 val painterClass = painter.javaClass
-                painterClass.getDeclaredField("outlineWidth").apply { isAccessible = true }.setFloat(painter, outlineWidthDp * density)
-                painterClass.getDeclaredField("shadowRadius").apply { isAccessible = true }.setFloat(painter, shadowRadiusDp * density)
-                painterClass.getDeclaredField("shadowOffset").apply { isAccessible = true }.setFloat(painter, shadowDistanceDp * density)
+                runCatching {
+                    painterClass.getDeclaredField("outlineWidth").apply { isAccessible = true }.setFloat(painter, outlineWidthDp * density)
+                }
+                val textPaint = runCatching {
+                    painterClass.getDeclaredField("textPaint").apply { isAccessible = true }.get(painter) as? android.text.TextPaint
+                }.getOrNull() ?: return@forEach
+                textPaint.setShadowLayer(radius, dx, dy, shadowColor)
             }
-            lastSignature = signature
-            lastPainterCount = painters.size
         }
     }
 }
@@ -491,6 +490,7 @@ fun VideoPlayer(
         FullscreenVideoBridge.subtitleShadowWidth.floatValue = PlayerPreferences.subtitleShadowWidth(context)
         FullscreenVideoBridge.subtitleShadowRadius.floatValue = PlayerPreferences.subtitleShadowRadius(context)
         FullscreenVideoBridge.subtitleShadowDistance.floatValue = PlayerPreferences.subtitleShadowDistance(context)
+        FullscreenVideoBridge.subtitleShadowAngle.floatValue = PlayerPreferences.subtitleShadowAngle(context)
         FullscreenVideoBridge.subtitleFontWeight.intValue = PlayerPreferences.subtitleFontWeight(context)
         FullscreenVideoBridge.subtitleShadowSpread.floatValue = PlayerPreferences.subtitleShadowSpread(context)
     }
@@ -1646,16 +1646,12 @@ internal fun PlayerSurface(
                 val opacity = FullscreenVideoBridge.subtitleOpacity.floatValue.coerceIn(0f, 1f)
                 val edgeOpacity = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue.coerceIn(0f, 1f)
                 val textBase = FullscreenVideoBridge.subtitleTextColor.intValue
-                val edgeBase = if (FullscreenVideoBridge.subtitleEdgeMode.intValue == 2) FullscreenVideoBridge.subtitleShadowColor.intValue else FullscreenVideoBridge.subtitleEdgeColor.intValue
+                val edgeBase = FullscreenVideoBridge.subtitleEdgeColor.intValue
                 val bgBase = FullscreenVideoBridge.subtitleBackgroundColor.intValue
                 val foreground = android.graphics.Color.argb((opacity * android.graphics.Color.alpha(textBase)).toInt(), android.graphics.Color.red(textBase), android.graphics.Color.green(textBase), android.graphics.Color.blue(textBase))
                 val edge = android.graphics.Color.argb((edgeOpacity * android.graphics.Color.alpha(edgeBase)).toInt(), android.graphics.Color.red(edgeBase), android.graphics.Color.green(edgeBase), android.graphics.Color.blue(edgeBase))
                 val background = android.graphics.Color.argb((FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue.coerceIn(0f, 1f) * 255).toInt(), android.graphics.Color.red(bgBase), android.graphics.Color.green(bgBase), android.graphics.Color.blue(bgBase))
-                val edgeType = when (FullscreenVideoBridge.subtitleEdgeMode.intValue) {
-                    1 -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
-                    2 -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
-                    else -> CaptionStyleCompat.EDGE_TYPE_NONE
-                }
+                val edgeType = CaptionStyleCompat.EDGE_TYPE_OUTLINE
                 val fontWeight = FullscreenVideoBridge.subtitleFontWeight.intValue
                 val typeface = Typeface.create(
                     Typeface.create(FullscreenVideoBridge.subtitleFont.value, Typeface.NORMAL),
@@ -1667,6 +1663,8 @@ internal fun PlayerSurface(
                 // Fold the extra shadow-thickness control into the effective radius so every slider remains functional.
                 view.shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue + FullscreenVideoBridge.subtitleShadowSpread.floatValue + (FullscreenVideoBridge.subtitleShadowWidth.floatValue * 0.25f)
                 view.shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue
+                view.shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue
+                view.shadowColor = FullscreenVideoBridge.subtitleShadowColor.intValue
                 val captions = view.subtitleView
                 captions.setStyle(CaptionStyleCompat(foreground, background, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
                 captions.setFractionalTextSize((FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(0.025f, 0.09f))
@@ -2611,17 +2609,8 @@ internal fun VideoControlsOverlay(
                                         FullscreenVideoBridge.subtitleOutlineWidth.floatValue = it; PlayerPreferences.setSubtitleOutlineWidth(context, it); poke()
                                     }
                                     SubtitleStyleColorRow("Warna Garis Tepi", Color(FullscreenVideoBridge.subtitleEdgeColor.intValue)) { openColor("outline") }
-                                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
-                                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text("Gaya Garis Tepi", color = Color.White)
-                                            listOf(0 to "Mati", 1 to "Outline", 2 to "Bayangan").forEach { (mode, label) ->
-                                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) accent.copy(alpha = 0.16f) else Color.Transparent)
-                                                    .clickable { FullscreenVideoBridge.subtitleEdgeMode.intValue = mode; PlayerPreferences.setSubtitleEdgeMode(context, mode); poke() }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(label, Modifier.weight(1f), color = Color.White)
-                                                    if (FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) Text("✓", color = accent)
-                                                }
-                                            }
-                                        }
+                                    SubtitleStyleStepper("Sudut Bayangan", FullscreenVideoBridge.subtitleShadowAngle.floatValue, 0f, 360f, 15f, "%.0f°".format(FullscreenVideoBridge.subtitleShadowAngle.floatValue)) {
+                                        FullscreenVideoBridge.subtitleShadowAngle.floatValue = it; PlayerPreferences.setSubtitleShadowAngle(context, it); poke()
                                     }
                                     SubtitleStyleStepper("Ketebalan Bayangan", FullscreenVideoBridge.subtitleShadowWidth.floatValue, 0f, 8f, 0.25f, "%.2f px".format(FullscreenVideoBridge.subtitleShadowWidth.floatValue)) {
                                         FullscreenVideoBridge.subtitleShadowWidth.floatValue = it; PlayerPreferences.setSubtitleShadowWidth(context, it); poke()
