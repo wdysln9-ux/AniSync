@@ -60,25 +60,28 @@ fun CloudStreamSettingsScreen(onBackClick: () -> Unit) {
                 }.mapNotNull { it["name"]?.toString()?.takeIf(String::isNotBlank) }.distinct()
             }
             val rawOrder = priorityPrefs.getString("order", "").orEmpty()
-            // Read both the old literal "\\u001F" separator and the actual unit separator.
+            // Accept legacy separators, then canonicalize against providers that are
+            // actually registered right now. Persist the cleaned order so removed
+            // extension providers cannot poison later reorder operations.
             val saved = when {
                 rawOrder.contains('\u001F') -> rawOrder.split('\u001F')
                 rawOrder.contains("\\u001F") -> rawOrder.split("\\u001F")
                 rawOrder.isBlank() -> emptyList()
                 else -> listOf(rawOrder)
-            }.filter(String::isNotBlank)
-            priorityProviders = saved.filter { it in available } + available.filterNot { it in saved }
+            }.filter(String::isNotBlank).distinct()
+            val cleaned = saved.filter { it in available } + available.filterNot { it in saved }
+            priorityPrefs.edit().putString("order", cleaned.joinToString("\u001F")).apply()
+            priorityProviders = cleaned
         }
     }
     fun moveProvider(name: String, direction: Int) {
-        val rawOrder = priorityPrefs.getString("order", "").orEmpty()
-        val current = (if (rawOrder.contains('\u001F')) rawOrder.split('\u001F')
-            else if (rawOrder.contains("\\u001F")) rawOrder.split("\\u001F")
-            else emptyList()).filter(String::isNotBlank).toMutableList()
-            .ifEmpty { priorityProviders.toMutableList() }
+        // Reorder only the current, already-synchronized list. Never reread stale
+        // preference entries here: they may refer to an extension that was removed.
+        val current = priorityProviders.toMutableList()
         val from = current.indexOf(name)
+        if (from < 0 || current.isEmpty()) return
         val to = (from + direction).coerceIn(0, current.lastIndex)
-        if (from < 0 || from == to) return
+        if (from == to) return
         val item = current.removeAt(from)
         current.add(to, item)
         priorityProviders = current
