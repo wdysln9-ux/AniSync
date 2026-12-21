@@ -1875,6 +1875,9 @@ internal fun VideoControlsOverlay(
     var levelHud by remember { mutableStateOf<String?>(null) }
     var levelHudRevision by remember { mutableIntStateOf(0) }
     var controlsVisible by remember { mutableStateOf(true) }
+    // Subtitle language tags are not unique: providers often expose several tracks as FRA/und.
+    // Track the selected URL so the checkmark belongs to one exact provider track only.
+    var selectedSubtitleTrackUrl by remember(subtitleTracks) { mutableStateOf<String?>(null) }
     var suppressPauseReveal by remember { mutableStateOf(false) }
     var lastControlsTransitionKey by remember { mutableStateOf(controlsTransitionKey) }
     // Bumped on every interaction to restart the auto-hide countdown.
@@ -2339,7 +2342,7 @@ internal fun VideoControlsOverlay(
                                             modifier = Modifier.fillMaxWidth()
                                                 .clip(RoundedCornerShape(12.dp))
                                                 .background(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                                                .clickable { onSelectSubtitle(null); poke() }
+                                                .clickable { selectedSubtitleTrackUrl = null; onSelectSubtitle(null); poke() }
                                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
@@ -2354,12 +2357,14 @@ internal fun VideoControlsOverlay(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                val selected = FullscreenVideoBridge.selectedSubtitleLanguage.value == language
+                                                val matchingLanguageCount = availableTracks.count { it.first == language }
+                                                val selected = selectedSubtitleTrackUrl?.let { it == subtitleUrl }
+                                                    ?: (matchingLanguageCount == 1 && FullscreenVideoBridge.selectedSubtitleLanguage.value == language)
                                                 Row(
                                                     modifier = Modifier.weight(1f)
                                                         .clip(RoundedCornerShape(12.dp))
                                                         .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                                                        .clickable { onSelectSubtitle(language); poke() }
+                                                        .clickable { selectedSubtitleTrackUrl = subtitleUrl; onSelectSubtitle(language); poke() }
                                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
