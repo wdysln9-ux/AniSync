@@ -700,16 +700,22 @@ fun VideoPlayer(
                     val wasPlaying = exoPlayer.playWhenReady
                     val resumePosition = exoPlayer.currentPosition.coerceAtLeast(0L)
                     val existingConfigurations = currentItem.localConfiguration?.subtitleConfigurations.orEmpty()
-                    val naturalizedConfiguration = MediaItem.SubtitleConfiguration.Builder(
-                        android.net.Uri.fromFile(naturalizedFile)
-                    )
-                        .setMimeType(if (nativeExtension == "vtt") "text/vtt" else "application/x-subrip")
-                        .setLanguage("id-naturalized")
-                        .setLabel("Indonesia (dinaturalisasi)")
-                        .setSelectionFlags(0)
-                        .build()
+                    // Replace the existing Indonesian track in-place. Keep its language code and
+                    // label so the subtitle menu still shows exactly one Indonesian option.
+                    val naturalizedConfigurations = existingConfigurations.map { configuration ->
+                        if (configuration.language == "id") {
+                            MediaItem.SubtitleConfiguration.Builder(android.net.Uri.fromFile(naturalizedFile))
+                                .setMimeType(if (nativeExtension == "vtt") "text/vtt" else "application/x-subrip")
+                                .setLanguage("id")
+                                .setLabel(configuration.label ?: "Indonesia")
+                                .setSelectionFlags(configuration.selectionFlags)
+                                .build()
+                        } else {
+                            configuration
+                        }
+                    }
                     val updatedItem = currentItem.buildUpon()
-                        .setSubtitleConfigurations(existingConfigurations + naturalizedConfiguration)
+                        .setSubtitleConfigurations(naturalizedConfigurations)
                         .build()
                     exoPlayer.setMediaItem(updatedItem, resumePosition)
                     exoPlayer.prepare()
@@ -717,9 +723,8 @@ fun VideoPlayer(
                     if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id") {
                         exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
                             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                            .setPreferredTextLanguage("id-naturalized")
+                            .setPreferredTextLanguage("id")
                             .build()
-                        FullscreenVideoBridge.selectedSubtitleLanguage.value = "id-naturalized"
                     }
                     FullscreenVideoBridge.naturalizedSubtitleAvailable.value = true
                 }
@@ -2372,19 +2377,6 @@ internal fun VideoControlsOverlay(
                                             }
                                         }
 
-                                        if (FullscreenVideoBridge.naturalizedSubtitleAvailable.value) {
-                                            val selected = FullscreenVideoBridge.selectedSubtitleLanguage.value == "id-naturalized"
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth()
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                                                    .clickable { onSelectSubtitle("id-naturalized"); poke() }
-                                                    .padding(horizontal = 14.dp, vertical = 12.dp)
-                                            ) {
-                                                Text("Indonesia (dinaturalisasi)", modifier = Modifier.weight(1f))
-                                                if (selected) Text("✓", color = MaterialTheme.colorScheme.primary)
-                                            }
-                                        }
                                         if (FullscreenVideoBridge.translatedSubtitleAvailable.value) {
                                             val selected = FullscreenVideoBridge.selectedSubtitleLanguage.value == "id-translated"
                                             Row(
