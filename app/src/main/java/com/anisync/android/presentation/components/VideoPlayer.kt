@@ -791,6 +791,16 @@ fun VideoPlayer(
         exoPlayer.addListener(listener)
 
         onDispose {
+            // Capture the actual Media3 playhead before this player is detached or released.
+            // The periodic 250 ms reporter can be between ticks when the episode sheet closes.
+            val disposedMediaUrl = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+            if (disposedMediaUrl == url) {
+                val finalPosition = exoPlayer.currentPosition.coerceAtLeast(0L)
+                val finalDuration = exoPlayer.duration.takeIf { it > 0L } ?: durationMs
+                if (finalPosition > 0L) {
+                    currentOnPlaybackPositionChange(finalPosition, finalDuration)
+                }
+            }
             exoPlayer.removeListener(listener)
             // This composable owns self-managed episode players. If its episode sheet is removed
             // during a rotation, a fullscreen dialog hosted inside that sheet is removed too;
