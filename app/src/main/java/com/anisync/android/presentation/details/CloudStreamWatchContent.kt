@@ -146,7 +146,7 @@ private fun cloudStreamSeasonOptions(
         val name = metadata?.get("name")?.toString()?.takeIf(String::isNotBlank)
         val label = when {
             name == null -> "Season $displaySeason"
-            metadata["displaySeason"] != null -> "Season $displaySeason $name"
+            metadata?.get("displaySeason") != null -> "Season $displaySeason $name"
             else -> name
         }
         CloudStreamSeasonOption(season, label)
