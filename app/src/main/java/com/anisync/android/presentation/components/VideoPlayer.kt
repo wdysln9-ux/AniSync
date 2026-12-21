@@ -1663,16 +1663,30 @@ internal fun PlayerSurface(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = maxHeight * subtitlePosition.coerceIn(0.02f, 0.35f))
                     .fillMaxWidth(0.94f)
-                    .height(112.dp)
+                    .height(140.dp)
+                    // Visible touch frame: drag with one finger, pinch with two fingers.
+                    .background(Color.Black.copy(alpha = 0.06f), RoundedCornerShape(10.dp))
+                    .border(
+                        width = 1.dp,
+                        color = Color(0xFFFF710D).copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(10.dp)
+                    )
                     .pointerInput(subtitleAnimeId) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            val rawPosition = (
-                                FullscreenVideoBridge.subtitlePosition.floatValue -
-                                    dragAmount.y / size.height.coerceAtLeast(1).toFloat() * 0.22f
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            if (pan.y != 0f) {
+                                val currentPosition = FullscreenVideoBridge.subtitlePosition.floatValue
+                                val movedPosition = (
+                                    currentPosition - pan.y / maxHeight.toPx().coerceAtLeast(1f)
                                 ).coerceIn(0.02f, 0.35f)
-                            FullscreenVideoBridge.subtitlePosition.floatValue = rawPosition
-                            PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, rawPosition)
+                                FullscreenVideoBridge.subtitlePosition.floatValue = movedPosition
+                                PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, movedPosition)
+                            }
+                            if (zoom != 1f) {
+                                val currentSize = FullscreenVideoBridge.subtitleSize.floatValue
+                                val resized = (currentSize * zoom).coerceIn(2.5f, 9f)
+                                FullscreenVideoBridge.subtitleSize.floatValue = resized
+                                PlayerPreferences.setSubtitleSize(context, resized)
+                            }
                         }
                     },
                 contentAlignment = Alignment.Center
