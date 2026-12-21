@@ -576,6 +576,10 @@ fun VideoPlayer(
     val currentOnAutoNextChange by rememberUpdatedState(onAutoNextChange)
     val currentOnBufferComplete by rememberUpdatedState(onBufferComplete)
     val currentOnPlaybackPositionChange by rememberUpdatedState(onPlaybackPositionChange)
+    // Auto Next replaces the media item without recreating this player effect.
+    // Read the latest URL when disposing so the final playhead is not compared to
+    // the first episode URL captured when the listener was installed.
+    val currentPlaybackUrl by rememberUpdatedState(url)
     var bufferCompletionNotified by remember(url) { mutableStateOf(false) }
     var previousVideoUrl by remember { mutableStateOf(url) }
     var inlineMediaTransitionKey by remember { mutableIntStateOf(0) }
@@ -925,7 +929,7 @@ fun VideoPlayer(
             // Capture the actual Media3 playhead before this player is detached or released.
             // The periodic 250 ms reporter can be between ticks when the episode sheet closes.
             val disposedMediaUrl = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
-            if (disposedMediaUrl == url) {
+            if (disposedMediaUrl == currentPlaybackUrl) {
                 val finalPosition = exoPlayer.currentPosition.coerceAtLeast(0L)
                 val finalDuration = exoPlayer.duration.takeIf { it > 0L } ?: durationMs
                 if (finalPosition > 0L) {
