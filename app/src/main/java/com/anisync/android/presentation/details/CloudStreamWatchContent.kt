@@ -543,7 +543,8 @@ internal fun CloudStreamWatchContent(
         chosen: Map<String, Any?>,
         preferredServerName: String? = null,
         preloadedSource: Map<String, Any?>? = null,
-        keepCurrentPlayer: Boolean = false
+        keepCurrentPlayer: Boolean = false,
+        forceStartFromBeginning: Boolean = false
     ) {
         preloadRequestId++
         val resolveRequestId = ++episodeResolveRequestId
@@ -551,10 +552,14 @@ internal fun CloudStreamWatchContent(
         episode = chosen
         val rememberPlayback = PlayerPreferences.rememberPlaybackState(context)
         val savedProgress = if (rememberPlayback) savedPlaybackProgress(chosen) else 0f
-        // Preserve the saved completion/progress state for episode cards, but replay a
-        // completed episode from 00:00 whenever the user opens it again.
+        // Preserve saved progress for the episode card, but Auto Next must never inherit
+        // a previous/saved playhead: every automatically opened episode starts at 00:00.
         val episodeAlreadyFinished = rememberPlayback && savedProgress >= 0.95f
-        activePlaybackPosition = if (rememberPlayback && !episodeAlreadyFinished) savedPlaybackPosition(chosen) else 0L
+        activePlaybackPosition = if (!forceStartFromBeginning && rememberPlayback && !episodeAlreadyFinished) {
+            savedPlaybackPosition(chosen)
+        } else {
+            0L
+        }
         activePlaybackDuration = 0L
         activePlaybackQuality = playbackStatePrefs.getInt("youtube_global_quality", 0).takeIf { it > 0 } ?: if (rememberPlayback) savedPlaybackQuality(chosen) ?: 0 else 0
         val restoreServer = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackServer(chosen) else null
@@ -1078,7 +1083,8 @@ internal fun CloudStreamWatchContent(
                                         next,
                                         preferredServerName,
                                         readyNextSource,
-                                        keepCurrentPlayer = readyNextSource == null
+                                        keepCurrentPlayer = readyNextSource == null,
+                                        forceStartFromBeginning = true
                                     )
                                 }
                             }
