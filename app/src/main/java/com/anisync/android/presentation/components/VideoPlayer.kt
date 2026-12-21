@@ -280,13 +280,26 @@ internal fun normalizeSubtitleLanguage(value: String?): String {
     }
 }
 
-private fun preferredSubtitleLanguage(tracks: List<Map<String, Any?>>): String? {
-    val available = tracks.mapNotNull { track ->
-        val url = (track["url"] ?: track["file"] ?: track["src"])?.toString()
-        if (url.isNullOrBlank()) null else normalizeSubtitleLanguage(
-            (track["lang"] ?: track["language"] ?: track["label"])?.toString()
-        )
+/** Detect Indonesian from provider language codes and human-readable subtitle names. */
+private fun subtitleTrackLanguage(track: Map<String, Any?>): String {
+    val candidates = listOf("lang", "language", "label", "name", "title")
+        .mapNotNull { key -> track[key]?.toString()?.trim()?.takeIf(String::isNotBlank) }
+    val looksIndonesian = candidates.any { value ->
+        val lower = value.lowercase()
+        lower.contains("indo") || lower.contains("indonesia") ||
+            Regex("(^|[^a-z])id([^a-z]|$)", RegexOption.IGNORE_CASE).containsMatchIn(value)
     }
+    if (looksIndonesian) return "id"
+    return candidates.firstNotNullOfOrNull { value ->
+        normalizeSubtitleLanguage(value).takeIf { it != "und" }
+    } ?: "und"
+}
+
+private fun preferredSubtitleLanguage(tracks: List<Map<String, Any?>>): String? {
+    val available = tracks.filter { track ->
+        val url = (track["url"] ?: track["file"] ?: track["src"])?.toString()
+        !url.isNullOrBlank()
+    }.map { subtitleTrackLanguage(it) }
     return when {
         "id" in available -> "id"
         "en" in available -> "en"
@@ -607,8 +620,8 @@ fun VideoPlayer(
             playerState = PlayerState.Loading
             val subtitleConfigurations = subtitleTracks.mapNotNull { subtitle ->
                 val subtitleUrl = (subtitle["url"] ?: subtitle["file"] ?: subtitle["src"])?.toString()?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: return@mapNotNull null
-                val rawLanguage = (subtitle["lang"] ?: subtitle["language"] ?: subtitle["label"])?.toString()?.takeIf(String::isNotBlank) ?: "und"
-                val language = normalizeSubtitleLanguage(rawLanguage)
+                val rawLanguage = (subtitle["label"] ?: subtitle["name"] ?: subtitle["lang"] ?: subtitle["language"] ?: subtitle["title"])?.toString()?.takeIf(String::isNotBlank) ?: "und"
+                val language = subtitleTrackLanguage(subtitle)
                 val lowerUrl = subtitleUrl.substringBefore('?').lowercase()
                 val subtitleMime = when {
                     lowerUrl.endsWith(".vtt") -> "text/vtt"
@@ -2312,11 +2325,9 @@ internal fun VideoControlsOverlay(
                                             val subtitleUrl = (sub["url"] ?: sub["file"] ?: sub["src"])?.toString()
                                                 ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
                                                 ?: return@mapIndexedNotNull null
-                                            val rawLanguage = (sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()
-                                                ?.takeIf(String::isNotBlank)
-                                            val label = (sub["label"] ?: sub["lang"] ?: sub["language"])?.toString()
+                                            val label = (sub["label"] ?: sub["name"] ?: sub["lang"] ?: sub["language"] ?: sub["title"])?.toString()
                                                 ?.takeIf(String::isNotBlank) ?: "Subtitle ${index + 1}"
-                                            Triple(normalizeSubtitleLanguage(rawLanguage), label, subtitleUrl)
+                                            Triple(subtitleTrackLanguage(sub), label, subtitleUrl)
                                         }
 
                                         Row(
