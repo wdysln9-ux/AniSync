@@ -117,6 +117,42 @@ private fun EpisodeSkeletonCard() {
 }
 
 private data class ResolveHit(val provider: String, val item: Map<String, Any?>, val score: Int)
+private data class CloudStreamSeasonOption(val season: Int, val label: String)
+
+private fun cloudStreamSeasonOptions(
+    anime: Map<String, Any?>,
+    episodes: List<Map<String, Any?>>,
+): List<CloudStreamSeasonOption> {
+    val seasonIds = episodes.mapNotNull { item ->
+        (item["season"] as? Number)?.toInt()
+            ?: item["season"]?.toString()?.toIntOrNull()
+    }.distinct().sorted()
+    if (seasonIds.size <= 1) return emptyList()
+
+    val seasonMetadata = (anime["seasonNames"] as? List<*>)
+        .orEmpty()
+        .filterIsInstance<Map<*, *>>()
+        .mapNotNull { row ->
+            val id = (row["season"] as? Number)?.toInt()
+                ?: row["season"]?.toString()?.toIntOrNull()
+            id?.let { it to row }
+        }.toMap()
+
+    return seasonIds.map { season ->
+        val metadata = seasonMetadata[season]
+        val displaySeason = (metadata?.get("displaySeason") as? Number)?.toInt()
+            ?: metadata?.get("displaySeason")?.toString()?.toIntOrNull()
+            ?: season
+        val name = metadata?.get("name")?.toString()?.takeIf(String::isNotBlank)
+        val label = when {
+            name == null -> "Season $displaySeason"
+            metadata["displaySeason"] != null -> "Season $displaySeason $name"
+            else -> name
+        }
+        CloudStreamSeasonOption(season, label)
+    }
+}
+
 private data class AniZipEpisode(val title: String?, val summary: String?, val image: String?, val releaseDate: String? = null)
 private object CloudStreamWatchCache { val anime = mutableMapOf<Int, Triple<ResolveHit, Map<String, Any?>, List<Map<String, Any?>>>>(); val streams = mutableMapOf<String, Pair<List<Map<String, Any?>>, List<Map<String, Any?>>>>() }
 
@@ -739,13 +775,35 @@ internal fun CloudStreamWatchContent(
         }
         if (anime != null && episodes.isNotEmpty()) {
             var newestFirst by rememberSaveable(mediaId) { mutableStateOf(false) }
-            // Resolve the default only after the provider episode list is available.
+            val selectedProviderKey = selected?.let {
+                it.provider + "|" + it.item["url"]?.toString().orEmpty()
+            }.orEmpty()
+            // Keep the season choice scoped to this exact provider entry. A provider
+            // without multi-season data never gets a selector or a synthetic season.
+            var selectedSeason by rememberSaveable(mediaId, selectedProviderKey) {
+                mutableIntStateOf(Int.MIN_VALUE)
+            }
+            val seasonOptions = remember(anime, episodes) {
+                cloudStreamSeasonOptions(anime.orEmpty(), episodes)
+            }
+            val effectiveSeason = seasonOptions.firstOrNull { it.season == selectedSeason }?.season
+                ?: seasonOptions.firstOrNull()?.season
+            val seasonEpisodes = remember(episodes, effectiveSeason, seasonOptions) {
+                if (seasonOptions.isEmpty() || effectiveSeason == null) episodes
+                else episodes.filter { item ->
+                    val itemSeason = (item["season"] as? Number)?.toInt()
+                        ?: item["season"]?.toString()?.toIntOrNull()
+                    itemSeason == effectiveSeason
+                }
+            }
             // The sentinel also lets a user-selected range persist without being reset.
-            var selectedEpisodeRange by rememberSaveable(mediaId) { mutableIntStateOf(Int.MIN_VALUE) }
-            val maxEpisodeNumber = remember(episodes) {
+            var selectedEpisodeRange by rememberSaveable(mediaId, selectedProviderKey) {
+                mutableIntStateOf(Int.MIN_VALUE)
+            }
+            val maxEpisodeNumber = remember(seasonEpisodes) {
                 maxOf(
-                    episodes.mapNotNull { episodeNumber(it)?.toInt() }.maxOrNull() ?: 0,
-                    episodes.size
+                    seasonEpisodes.mapNotNull { episodeNumber(it)?.toInt() }.maxOrNull() ?: 0,
+                    seasonEpisodes.size
                 )
             }
             val episodeRanges = remember(maxEpisodeNumber) {
@@ -768,8 +826,8 @@ internal fun CloudStreamWatchContent(
                 selectedEpisodeRange
             }
             val activeEpisodeRange = episodeRanges.firstOrNull { it.first == effectiveEpisodeRange }
-            val displayedEpisodes = remember(episodes, newestFirst, activeEpisodeRange) {
-                val numberedEpisodes = episodes.mapIndexed { index, item ->
+            val displayedEpisodes = remember(seasonEpisodes, newestFirst, activeEpisodeRange) {
+                val numberedEpisodes = seasonEpisodes.mapIndexed { index, item ->
                     item to (episodeNumber(item)?.toInt() ?: index + 1)
                 }
                 val inRange = numberedEpisodes.filter { (_, number) ->
@@ -782,8 +840,25 @@ internal fun CloudStreamWatchContent(
                 }
                 ordered.map { it.first }
             }
+            if (seasonOptions.size > 1) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp)
+                ) {
+                    items(seasonOptions, key = { it.season }) { option ->
+                        FilterChip(
+                            selected = effectiveSeason == option.season,
+                            onClick = {
+                                selectedSeason = option.season
+                                selectedEpisodeRange = Int.MIN_VALUE
+                            },
+                            label = { Text(option.label) }
+                        )
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${episodes.size} episode", style = MaterialTheme.typography.titleMedium)
+                Text("${seasonEpisodes.size} episode", style = MaterialTheme.typography.titleMedium)
                 Surface(onClick = { newestFirst = !newestFirst }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     SortIcon(isAscending = !newestFirst, modifier = Modifier.padding(9.dp).size(24.dp))
                 }
