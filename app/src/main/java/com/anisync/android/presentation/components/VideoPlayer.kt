@@ -1613,7 +1613,7 @@ internal fun PlayerSurface(
     }
 
     BoxWithConstraints(modifier) {
-        val subtitleContainerHeight = maxHeight
+        val subtitleContainerHeightPx = with(LocalDensity.current) { maxHeight.toPx() }
         if (cinematicActive) {
             // Keep all cinematic color overlays inside the duplicated backdrop layer.
             // The foreground TextureView below must remain completely untouched.
@@ -1724,7 +1724,7 @@ internal fun PlayerSurface(
                             if (pan.y != 0f) {
                                 val currentPosition = FullscreenVideoBridge.subtitlePosition.floatValue
                                 val movedPosition = (
-                                    currentPosition - pan.y / subtitleContainerHeight.toPx().coerceAtLeast(1f)
+                                    currentPosition - pan.y / subtitleContainerHeightPx.coerceAtLeast(1f)
                                 ).coerceIn(0.02f, 0.35f)
                                 FullscreenVideoBridge.subtitlePosition.floatValue = movedPosition
                                 PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, movedPosition)
