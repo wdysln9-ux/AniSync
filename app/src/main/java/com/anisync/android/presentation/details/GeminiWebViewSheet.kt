@@ -32,6 +32,7 @@ internal fun GeminiWebViewSheet(
         onDismissRequest = onDismissRequest,
         modifier = Modifier.fillMaxHeight(),
         sheetState = sheetState,
+        sheetGesturesEnabled = false,
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
