@@ -260,6 +260,55 @@ private fun SubtitleStyleColorRow(label: String, color: Color, onClick: () -> Un
     }
 }
 
+
+@Composable
+private fun SubtitleStylePreviewText(
+    text: String, font: String, sizeSp: Float, weight: Int, italic: Boolean,
+    textColor: Int, textOpacity: Float, outlineColor: Int, outlineOpacity: Float,
+    outlineWidthDp: Float, shadowColor: Int, shadowRadiusDp: Float,
+    shadowDistanceDp: Float, shadowAngleDegrees: Float,
+    backgroundColor: Int, backgroundOpacity: Float
+) {
+    val density = LocalContext.current.resources.displayMetrics.density
+    val radians = Math.toRadians(shadowAngleDegrees.toDouble())
+    val dx = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
+    val dy = kotlin.math.sin(radians).toFloat() * shadowDistanceDp * density
+    val face = Typeface.create(Typeface.create(font, Typeface.NORMAL), weight.coerceIn(100, 900), italic)
+    fun withOpacity(color: Int, opacity: Float) = android.graphics.Color.argb(
+        (opacity.coerceIn(0f, 1f) * android.graphics.Color.alpha(color)).toInt(),
+        android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color)
+    )
+    Box(Modifier.fillMaxWidth().background(Color(backgroundColor).copy(alpha = backgroundOpacity.coerceIn(0f, 1f))).padding(horizontal = 4.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+        if (outlineWidthDp > 0f && android.graphics.Color.alpha(withOpacity(outlineColor, outlineOpacity)) > 0) {
+            AndroidView(factory = { ctx -> android.widget.TextView(ctx).apply {
+                gravity = android.view.Gravity.CENTER; includeFontPadding = false
+                setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
+            } }, update = { view ->
+                view.text = text
+                view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
+                view.typeface = face
+                view.setTextColor(withOpacity(outlineColor, outlineOpacity))
+                view.paint.style = android.graphics.Paint.Style.STROKE
+                view.paint.strokeJoin = android.graphics.Paint.Join.ROUND
+                view.paint.strokeWidth = outlineWidthDp * density
+                view.paint.clearShadowLayer()
+            }, modifier = Modifier.fillMaxWidth())
+        }
+        AndroidView(factory = { ctx -> android.widget.TextView(ctx).apply {
+            gravity = android.view.Gravity.CENTER; includeFontPadding = false
+            setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
+        } }, update = { view ->
+            view.text = text
+            view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
+            view.typeface = face
+            view.setTextColor(withOpacity(textColor, textOpacity))
+            view.paint.style = android.graphics.Paint.Style.FILL
+            view.paint.clearShadowLayer()
+            if (shadowRadiusDp > 0f || shadowDistanceDp > 0f) view.paint.setShadowLayer(shadowRadiusDp * density, dx, dy, shadowColor)
+        }, modifier = Modifier.fillMaxWidth())
+    }
+}
+
 /**
  * Media3's public CaptionStyleCompat exposes edge type and color, but not the edge geometry.
  * Adjust the CanvasSubtitleOutput painters so the thickness/blur/distance controls change the
@@ -308,10 +357,19 @@ private class AdjustableSubtitleContainer(context: android.content.Context) : an
                 runCatching {
                     painterClass.getDeclaredField("outlineWidth").apply { isAccessible = true }.setFloat(painter, outlineWidthDp * density)
                 }
+                val edgePaint = runCatching {
+                    painterClass.getDeclaredField("edgePaint").apply { isAccessible = true }.get(painter) as? android.graphics.Paint
+                }.getOrNull()
+                edgePaint?.let { paint ->
+                    paint.style = android.graphics.Paint.Style.STROKE
+                    paint.strokeJoin = android.graphics.Paint.Join.ROUND
+                    paint.strokeWidth = outlineWidthDp * density
+                }
                 val textPaint = runCatching {
                     painterClass.getDeclaredField("textPaint").apply { isAccessible = true }.get(painter) as? android.text.TextPaint
                 }.getOrNull() ?: return@forEach
-                textPaint.setShadowLayer(radius, dx, dy, shadowColor)
+                textPaint.clearShadowLayer()
+                if (radius > 0f || shadowDistanceDp > 0f) textPaint.setShadowLayer(radius, dx, dy, shadowColor)
             }
         }
     }
@@ -2581,9 +2639,43 @@ internal fun VideoControlsOverlay(
                                         ) {
                                             Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                 Text("Subtitle Non Dialogue", color = Color.White, fontSize = 11.sp, modifier = Modifier.background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp))
-                                                Text("Love AniSync!!!", color = Color(FullscreenVideoBridge.subtitleTextColor.intValue), fontSize = (screenHeight * FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(10f, 34f).sp, fontWeight = FontWeight(FullscreenVideoBridge.subtitleFontWeight.intValue), fontStyle = if (FullscreenVideoBridge.subtitleItalic.value) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal)
+                                                SubtitleStylePreviewText(
+                                                    text = "Love AniSync!!!",
+                                                    font = FullscreenVideoBridge.subtitleFont.value,
+                                                    sizeSp = (screenHeight * FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(10f, 34f),
+                                                    weight = FullscreenVideoBridge.subtitleFontWeight.intValue,
+                                                    italic = FullscreenVideoBridge.subtitleItalic.value,
+                                                    textColor = FullscreenVideoBridge.subtitleTextColor.intValue,
+                                                    textOpacity = FullscreenVideoBridge.subtitleOpacity.floatValue,
+                                                    outlineColor = FullscreenVideoBridge.subtitleEdgeColor.intValue,
+                                                    outlineOpacity = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue,
+                                                    outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue,
+                                                    shadowColor = FullscreenVideoBridge.subtitleShadowColor.intValue,
+                                                    shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue + FullscreenVideoBridge.subtitleShadowSpread.floatValue + FullscreenVideoBridge.subtitleShadowWidth.floatValue * 0.25f,
+                                                    shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue,
+                                                    shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue,
+                                                    backgroundColor = FullscreenVideoBridge.subtitleBackgroundColor.intValue,
+                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue
+                                                )
                                                 Text("Subtitle Dialogue", color = Color.White, fontSize = 11.sp, modifier = Modifier.background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp))
-                                                Text("Ini contoh subtitle dialog.", color = Color(FullscreenVideoBridge.subtitleTextColor.intValue), fontSize = (screenHeight * FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(10f, 34f).sp, fontWeight = FontWeight(FullscreenVideoBridge.subtitleFontWeight.intValue), fontStyle = if (FullscreenVideoBridge.subtitleItalic.value) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal)
+                                                SubtitleStylePreviewText(
+                                                    text = "Ini contoh subtitle dialog.",
+                                                    font = FullscreenVideoBridge.subtitleFont.value,
+                                                    sizeSp = (screenHeight * FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(10f, 34f),
+                                                    weight = FullscreenVideoBridge.subtitleFontWeight.intValue,
+                                                    italic = FullscreenVideoBridge.subtitleItalic.value,
+                                                    textColor = FullscreenVideoBridge.subtitleTextColor.intValue,
+                                                    textOpacity = FullscreenVideoBridge.subtitleOpacity.floatValue,
+                                                    outlineColor = FullscreenVideoBridge.subtitleEdgeColor.intValue,
+                                                    outlineOpacity = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue,
+                                                    outlineWidthDp = FullscreenVideoBridge.subtitleOutlineWidth.floatValue,
+                                                    shadowColor = FullscreenVideoBridge.subtitleShadowColor.intValue,
+                                                    shadowRadiusDp = FullscreenVideoBridge.subtitleShadowRadius.floatValue + FullscreenVideoBridge.subtitleShadowSpread.floatValue + FullscreenVideoBridge.subtitleShadowWidth.floatValue * 0.25f,
+                                                    shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue,
+                                                    shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue,
+                                                    backgroundColor = FullscreenVideoBridge.subtitleBackgroundColor.intValue,
+                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue
+                                                )
                                             }
                                         }
                                     }
