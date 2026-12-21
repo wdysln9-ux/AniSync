@@ -794,7 +794,7 @@ fun VideoPlayer(
         val nativeSubtitleUrl = (nativeIndonesian?.get("url") ?: nativeIndonesian?.get("file") ?: nativeIndonesian?.get("src"))
             ?.toString()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
         val nativeExtension = nativeSubtitleUrl?.substringBefore('?')?.substringAfterLast('.')?.lowercase()
-        if (nativeSubtitleUrl != null && nativeExtension in setOf("srt", "vtt")) {
+        if (nativeSubtitleUrl != null) {
             val existingItem = exoPlayer.currentMediaItem
             val alreadyAdded = existingItem?.localConfiguration?.subtitleConfigurations
                 ?.any { it.language == "id-naturalized" } == true
@@ -822,7 +822,7 @@ fun VideoPlayer(
                     val naturalizedConfigurations = existingConfigurations.map { configuration ->
                         if (configuration.language == "id") {
                             MediaItem.SubtitleConfiguration.Builder(android.net.Uri.fromFile(naturalizedFile))
-                                .setMimeType(if (nativeExtension == "vtt") "text/vtt" else "application/x-subrip")
+                                .setMimeType(if (naturalizedFile.extension.equals("vtt", true)) "text/vtt" else "application/x-subrip")
                                 .setLanguage("id")
                                 .setLabel(configuration.label ?: "Indonesia")
                                 .setSelectionFlags(configuration.selectionFlags)
