@@ -120,6 +120,7 @@ class CloudStreamRepositoryManager(context: Context) {
                         val markedAdult = item.optBoolean("adult") || item.optBoolean("isAdult") ||
                             types.any { type -> type.contains("adult", true) || type.contains("hentai", true) } ||
                             listOf("adult", "hentai", "xxx", "porn", "erotic").any(metadata::contains)
+                        // Keep every non-adult tvType; extension repositories may contain movies and series too.
                         if (markedAdult) continue
                         add(
                             CloudStreamPlugin(
