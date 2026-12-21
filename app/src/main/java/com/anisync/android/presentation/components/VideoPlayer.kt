@@ -79,6 +79,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -121,6 +122,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -217,6 +219,45 @@ private fun SubtitleChoiceChip(
         onClick = onClick,
         label = { Text(label) }
     )
+}
+
+@Composable
+private fun SubtitleStyleStepper(
+    label: String, value: Float, minimum: Float, maximum: Float, step: Float,
+    valueLabel: String, onValueChange: (Float) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(15.dp),
+        color = Color(0xFF211914),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF35271E))
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+            TextButton(enabled = value > minimum, onClick = { onValueChange((value - step).coerceAtLeast(minimum)) }) {
+                Text("−", color = Color(0xFF82958A), fontSize = 22.sp)
+            }
+            Text(valueLabel, color = Color.White)
+            TextButton(enabled = value < maximum, onClick = { onValueChange((value + step).coerceAtMost(maximum)) }) {
+                Text("+", color = Color(0xFFFF710D), fontSize = 22.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubtitleStyleColorRow(label: String, color: Color, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(15.dp),
+        color = Color(0xFF211914),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF35271E))
+    ) {
+        Row(Modifier.padding(horizontal = 15.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+            Box(Modifier.size(27.dp).clip(CircleShape).background(color).border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape))
+        }
+    }
 }
 
 /**
@@ -1903,6 +1944,7 @@ internal fun VideoControlsOverlay(
     var accumulatedSeekMs by remember { mutableLongStateOf(0L) }
     var quickSettingsExpanded by remember { mutableStateOf(false) }
     var subtitleSettingsExpanded by remember { mutableStateOf(false) }
+    var subtitleStyleExpanded by remember { mutableStateOf(false) }
     var selectedSpeed by remember { mutableFloatStateOf(playbackSpeedOverride ?: PlayerPreferences.playbackSpeed(context)) }
     var temporarySpeedActive by remember { mutableStateOf(false) }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
@@ -2417,162 +2459,256 @@ internal fun VideoControlsOverlay(
                                         }
                                     }
 
-                                    SubtitleSettingsSection("Teks") {
-                                        SubtitleSliderSetting(
-                                            "Ukuran teks",
-                                            FullscreenVideoBridge.subtitleSize.floatValue,
-                                            3f..9f,
-                                            { FullscreenVideoBridge.subtitleSize.floatValue = it; PlayerPreferences.setSubtitleSizeForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, it) },
-                                            suffix = "%"
-                                        )
-                                        SubtitleSliderSetting(
-                                            "Posisi vertikal",
-                                            FullscreenVideoBridge.subtitlePosition.floatValue * 100f,
-                                            2f..35f,
-                                            { val v = it / 100f; FullscreenVideoBridge.subtitlePosition.floatValue = v; PlayerPreferences.setSubtitlePositionForAnime(context, FullscreenVideoBridge.stretchAnimeId.value, v) },
-                                            suffix = "%"
-                                        )
-                                        Text("Jenis font", style = MaterialTheme.typography.bodyMedium)
-                                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            listOf("sans-serif" to "Default", "sans-serif-condensed" to "Condensed", "serif" to "Serif", "monospace" to "Mono", "casual" to "Casual").forEach { (font, label) ->
-                                                SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleFont.value == font) {
-                                                    FullscreenVideoBridge.subtitleFont.value = font
-                                                    PlayerPreferences.setSubtitleFont(context, font)
-                                                }
-                                            }
-                                        }
-                                        SubtitleSliderSetting(
-                                            "Ketebalan font",
-                                            FullscreenVideoBridge.subtitleFontWeight.intValue.toFloat(),
-                                            100f..900f,
-                                            {
-                                                val weight = (it / 100f).toInt() * 100
-                                                FullscreenVideoBridge.subtitleFontWeight.intValue = weight
-                                                PlayerPreferences.setSubtitleFontWeight(context, weight)
-                                                FullscreenVideoBridge.subtitleBold.value = weight >= 600
-                                                PlayerPreferences.setSubtitleBold(context, weight >= 600)
-                                            },
-                                            steps = 7,
-                                            suffix = ""
-                                        )
-                                        Text("Warna teks", style = MaterialTheme.typography.bodyMedium)
-                                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            listOf("Putih" to android.graphics.Color.WHITE, "Kuning" to android.graphics.Color.YELLOW, "Cyan" to android.graphics.Color.CYAN, "Hijau" to android.graphics.Color.GREEN, "Magenta" to android.graphics.Color.MAGENTA).forEach { (label, color) ->
-                                                SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleTextColor.intValue == color) {
-                                                    FullscreenVideoBridge.subtitleTextColor.intValue = color
-                                                    PlayerPreferences.setSubtitleTextColor(context, color)
-                                                }
-                                            }
-                                        }
-                                        SubtitleSliderSetting(
-                                            "Transparansi teks",
-                                            FullscreenVideoBridge.subtitleOpacity.floatValue * 100f,
-                                            0f..100f,
-                                            { FullscreenVideoBridge.subtitleOpacity.floatValue = it / 100f; PlayerPreferences.setSubtitleOpacity(context, it / 100f) },
-                                            suffix = "%"
-                                        )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                    FilledTonalButton(
+                                        onClick = { subtitleStyleExpanded = true; poke() },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text("Kustomisasi Subtitle") }
+                                    Text(
+                                        "Atur font, ukuran, warna, outline, bayangan, transparansi, dan posisi subtitle.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (subtitleStyleExpanded) {
+                    Dialog(
+                        onDismissRequest = { subtitleStyleExpanded = false },
+                        properties = DialogProperties(usePlatformDefaultWidth = false)
+                    ) {
+                        val screenHeight = LocalConfiguration.current.screenHeightDp.toFloat().coerceAtLeast(1f)
+                        val accent = Color(0xFFFF710D)
+                        val bg = Color(0xFF17110D)
+                        val card = Color(0xFF211914)
+                        val line = Color(0xFF35271E)
+                        var colorTarget by remember { mutableStateOf<String?>(null) }
+                        var colorHex by remember { mutableStateOf("FFFFFF") }
+                        var hue by remember { mutableFloatStateOf(0f) }
+                        var saturation by remember { mutableFloatStateOf(0f) }
+                        var brightness by remember { mutableFloatStateOf(1f) }
+
+                        fun currentColor(target: String): Int = when (target) {
+                            "outline" -> FullscreenVideoBridge.subtitleEdgeColor.intValue
+                            "shadow" -> FullscreenVideoBridge.subtitleShadowColor.intValue
+                            "background" -> FullscreenVideoBridge.subtitleBackgroundColor.intValue
+                            else -> FullscreenVideoBridge.subtitleTextColor.intValue
+                        }
+                        fun openColor(target: String) {
+                            colorTarget = target
+                            val hsv = FloatArray(3)
+                            android.graphics.Color.colorToHSV(currentColor(target), hsv)
+                            hue = hsv[0]; saturation = hsv[1]; brightness = hsv[2]
+                            colorHex = "%06X".format(currentColor(target) and 0x00FFFFFF)
+                        }
+                        fun saveColor(target: String, value: Int) {
+                            when (target) {
+                                "outline" -> { FullscreenVideoBridge.subtitleEdgeColor.intValue = value; PlayerPreferences.setSubtitleEdgeColor(context, value) }
+                                "shadow" -> { FullscreenVideoBridge.subtitleShadowColor.intValue = value; PlayerPreferences.setSubtitleShadowColor(context, value) }
+                                "background" -> { FullscreenVideoBridge.subtitleBackgroundColor.intValue = value; PlayerPreferences.setSubtitleBackgroundColor(context, value) }
+                                else -> { FullscreenVideoBridge.subtitleTextColor.intValue = value; PlayerPreferences.setSubtitleTextColor(context, value) }
+                            }
+                        }
+
+                        Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(18.dp), color = bg) {
+                            Column(Modifier.fillMaxSize()) {
+                                Row(
+                                    Modifier.fillMaxWidth().statusBarsPadding().padding(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Kustomisasi Subtitle", Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
+                                    TextButton(onClick = {
+                                        FullscreenVideoBridge.subtitleSize.floatValue = 5.5f
+                                        FullscreenVideoBridge.subtitlePosition.floatValue = 0.08f
+                                        FullscreenVideoBridge.subtitleFont.value = "sans-serif"
+                                        FullscreenVideoBridge.subtitleFontWeight.intValue = 400
+                                        FullscreenVideoBridge.subtitleBold.value = false
+                                        FullscreenVideoBridge.subtitleItalic.value = false
+                                        FullscreenVideoBridge.subtitleTextColor.intValue = android.graphics.Color.WHITE
+                                        FullscreenVideoBridge.subtitleEdgeColor.intValue = android.graphics.Color.BLACK
+                                        FullscreenVideoBridge.subtitleShadowColor.intValue = android.graphics.Color.BLACK
+                                        FullscreenVideoBridge.subtitleBackgroundColor.intValue = android.graphics.Color.BLACK
+                                        FullscreenVideoBridge.subtitleEdgeMode.intValue = 1
+                                        FullscreenVideoBridge.subtitleOpacity.floatValue = 1f
+                                        FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = 1f
+                                        FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = 0f
+                                        FullscreenVideoBridge.subtitleOutlineWidth.floatValue = 2.5f
+                                        FullscreenVideoBridge.subtitleShadowWidth.floatValue = 2.5f
+                                        FullscreenVideoBridge.subtitleShadowDistance.floatValue = 2.5f
+                                        FullscreenVideoBridge.subtitleShadowRadius.floatValue = 2.5f
+                                        FullscreenVideoBridge.subtitleShadowSpread.floatValue = 2.5f
+                                        PlayerPreferences.setSubtitleSize(context, 5.5f)
+                                        PlayerPreferences.setSubtitlePosition(context, 0.08f)
+                                        PlayerPreferences.setSubtitleFont(context, "sans-serif")
+                                        PlayerPreferences.setSubtitleFontWeight(context, 400)
+                                        PlayerPreferences.setSubtitleBold(context, false)
+                                        PlayerPreferences.setSubtitleItalic(context, false)
+                                        PlayerPreferences.setSubtitleTextColor(context, android.graphics.Color.WHITE)
+                                        PlayerPreferences.setSubtitleEdgeColor(context, android.graphics.Color.BLACK)
+                                        PlayerPreferences.setSubtitleShadowColor(context, android.graphics.Color.BLACK)
+                                        PlayerPreferences.setSubtitleBackgroundColor(context, android.graphics.Color.BLACK)
+                                        PlayerPreferences.setSubtitleEdgeMode(context, 1)
+                                        PlayerPreferences.setSubtitleOpacity(context, 1f)
+                                        PlayerPreferences.setSubtitleOutlineOpacity(context, 1f)
+                                        PlayerPreferences.setSubtitleBackgroundOpacity(context, 0f)
+                                        PlayerPreferences.setSubtitleOutlineWidth(context, 2.5f)
+                                        PlayerPreferences.setSubtitleShadowWidth(context, 2.5f)
+                                        PlayerPreferences.setSubtitleShadowDistance(context, 2.5f)
+                                        PlayerPreferences.setSubtitleShadowRadius(context, 2.5f)
+                                        PlayerPreferences.setSubtitleShadowSpread(context, 2.5f)
+                                        poke()
+                                    }) { Text("Reset", color = accent) }
+                                    IconButton(onClick = { subtitleStyleExpanded = false }) {
+                                        Icon(Icons.Default.Refresh, contentDescription = "Tutup", tint = Color.White)
+                                    }
+                                }
+                                Column(
+                                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                                ) {
+                                    Surface(Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(16.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
+                                        Box(
+                                            Modifier.fillMaxWidth().padding(12.dp).height(174.dp).clip(RoundedCornerShape(12.dp))
+                                                .background(Brush.linearGradient(listOf(Color(0xFF5A4A48), Color(0xFFB87972), Color(0xFF463B3B)))),
+                                            contentAlignment = Alignment.BottomCenter
                                         ) {
-                                            Text("Teks miring")
-                                            androidx.compose.material3.Switch(
-                                                checked = FullscreenVideoBridge.subtitleItalic.value,
-                                                onCheckedChange = { FullscreenVideoBridge.subtitleItalic.value = it; PlayerPreferences.setSubtitleItalic(context, it) }
-                                            )
+                                            Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                Text("Subtitle Non Dialogue", color = Color.White, fontSize = 11.sp, modifier = Modifier.background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp))
+                                                Text("Love AniSync!!!", color = Color(FullscreenVideoBridge.subtitleTextColor.intValue), fontSize = (screenHeight * FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(10f, 34f).sp, fontWeight = FontWeight(FullscreenVideoBridge.subtitleFontWeight.intValue), fontStyle = if (FullscreenVideoBridge.subtitleItalic.value) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal)
+                                                Text("Subtitle Dialogue", color = Color.White, fontSize = 11.sp, modifier = Modifier.background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp))
+                                                Text("Ini contoh subtitle dialog.", color = Color(FullscreenVideoBridge.subtitleTextColor.intValue), fontSize = (screenHeight * FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(10f, 34f).sp, fontWeight = FontWeight(FullscreenVideoBridge.subtitleFontWeight.intValue), fontStyle = if (FullscreenVideoBridge.subtitleItalic.value) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal)
+                                            }
                                         }
                                     }
 
-                                    SubtitleSettingsSection("Garis tepi dan bayangan") {
-                                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
+                                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text("Gaya Font", color = Color.White)
+                                            listOf("sans-serif" to "Default", "sans-serif-condensed" to "Condensed", "serif" to "Serif", "monospace" to "Mono", "casual" to "Casual").forEach { (font, label) ->
+                                                Row(
+                                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (FullscreenVideoBridge.subtitleFont.value == font) accent.copy(alpha = 0.16f) else Color.Transparent)
+                                                        .clickable { FullscreenVideoBridge.subtitleFont.value = font; PlayerPreferences.setSubtitleFont(context, font); poke() }.padding(horizontal = 12.dp, vertical = 9.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(label, Modifier.weight(1f), color = Color.White)
+                                                    if (FullscreenVideoBridge.subtitleFont.value == font) Text("✓", color = accent)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    SubtitleStyleStepper("Ukuran Font", FullscreenVideoBridge.subtitleSize.floatValue, 2.5f, 9f, 0.25f * 100f / screenHeight, "%.1f px".format(screenHeight * FullscreenVideoBridge.subtitleSize.floatValue / 100f)) {
+                                        FullscreenVideoBridge.subtitleSize.floatValue = it; PlayerPreferences.setSubtitleSize(context, it); poke()
+                                    }
+                                    SubtitleStyleStepper("Ketebalan Font", FullscreenVideoBridge.subtitleFontWeight.intValue.toFloat(), 100f, 900f, 100f, FullscreenVideoBridge.subtitleFontWeight.intValue.toString()) {
+                                        val weight = it.roundToInt(); FullscreenVideoBridge.subtitleFontWeight.intValue = weight; FullscreenVideoBridge.subtitleBold.value = weight >= 600
+                                        PlayerPreferences.setSubtitleFontWeight(context, weight); PlayerPreferences.setSubtitleBold(context, weight >= 600); poke()
+                                    }
+                                    SubtitleStyleColorRow("Warna Font", Color(FullscreenVideoBridge.subtitleTextColor.intValue)) { openColor("text") }
+                                    SubtitleStyleStepper("Ketebalan Garis Tepi", FullscreenVideoBridge.subtitleOutlineWidth.floatValue, 0f, 8f, 0.25f, "%.2f px".format(FullscreenVideoBridge.subtitleOutlineWidth.floatValue)) {
+                                        FullscreenVideoBridge.subtitleOutlineWidth.floatValue = it; PlayerPreferences.setSubtitleOutlineWidth(context, it); poke()
+                                    }
+                                    SubtitleStyleColorRow("Warna Garis Tepi", Color(FullscreenVideoBridge.subtitleEdgeColor.intValue)) { openColor("outline") }
+                                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
+                                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text("Gaya Garis Tepi", color = Color.White)
                                             listOf(0 to "Mati", 1 to "Outline", 2 to "Bayangan").forEach { (mode, label) ->
-                                                SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) {
-                                                    FullscreenVideoBridge.subtitleEdgeMode.intValue = mode
-                                                    PlayerPreferences.setSubtitleEdgeMode(context, mode)
+                                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) accent.copy(alpha = 0.16f) else Color.Transparent)
+                                                    .clickable { FullscreenVideoBridge.subtitleEdgeMode.intValue = mode; PlayerPreferences.setSubtitleEdgeMode(context, mode); poke() }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(label, Modifier.weight(1f), color = Color.White)
+                                                    if (FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) Text("✓", color = accent)
                                                 }
                                             }
                                         }
-                                        if (FullscreenVideoBridge.subtitleEdgeMode.intValue == 1) {
-                                            SubtitleSliderSetting(
-                                                "Ketebalan outline",
-                                                FullscreenVideoBridge.subtitleOutlineWidth.floatValue,
-                                                0.5f..8f,
-                                                { FullscreenVideoBridge.subtitleOutlineWidth.floatValue = it; PlayerPreferences.setSubtitleOutlineWidth(context, it) }
-                                            )
-                                            Text("Warna outline", style = MaterialTheme.typography.bodyMedium)
-                                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                listOf("Hitam" to android.graphics.Color.BLACK, "Putih" to android.graphics.Color.WHITE, "Biru" to android.graphics.Color.BLUE, "Merah" to android.graphics.Color.RED).forEach { (label, color) ->
-                                                    SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleEdgeColor.intValue == color) {
-                                                        FullscreenVideoBridge.subtitleEdgeColor.intValue = color
-                                                        PlayerPreferences.setSubtitleEdgeColor(context, color)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        if (FullscreenVideoBridge.subtitleEdgeMode.intValue == 2) {
-                                            SubtitleSliderSetting(
-                                                "Ketebalan bayangan",
-                                                FullscreenVideoBridge.subtitleShadowWidth.floatValue,
-                                                0f..8f,
-                                                { FullscreenVideoBridge.subtitleShadowWidth.floatValue = it; PlayerPreferences.setSubtitleShadowWidth(context, it) }
-                                            )
-                                            SubtitleSliderSetting(
-                                                "Jarak bayangan",
-                                                FullscreenVideoBridge.subtitleShadowDistance.floatValue,
-                                                0f..12f,
-                                                { FullscreenVideoBridge.subtitleShadowDistance.floatValue = it; PlayerPreferences.setSubtitleShadowDistance(context, it) }
-                                            )
-                                            SubtitleSliderSetting(
-                                                "Ukuran sebaran bayangan",
-                                                FullscreenVideoBridge.subtitleShadowSpread.floatValue,
-                                                0f..8f,
-                                                { FullscreenVideoBridge.subtitleShadowSpread.floatValue = it; PlayerPreferences.setSubtitleShadowSpread(context, it) }
-                                            )
-                                            SubtitleSliderSetting(
-                                                "Blur bayangan",
-                                                FullscreenVideoBridge.subtitleShadowRadius.floatValue,
-                                                0f..12f,
-                                                { FullscreenVideoBridge.subtitleShadowRadius.floatValue = it; PlayerPreferences.setSubtitleShadowRadius(context, it) }
-                                            )
-                                            Text("Warna bayangan", style = MaterialTheme.typography.bodyMedium)
-                                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                listOf("Hitam" to android.graphics.Color.BLACK, "Putih" to android.graphics.Color.WHITE, "Biru" to android.graphics.Color.BLUE, "Merah" to android.graphics.Color.RED).forEach { (label, color) ->
-                                                    SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleShadowColor.intValue == color) {
-                                                        FullscreenVideoBridge.subtitleShadowColor.intValue = color
-                                                        PlayerPreferences.setSubtitleShadowColor(context, color)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        SubtitleSliderSetting(
-                                            "Opasitas efek",
-                                            FullscreenVideoBridge.subtitleOutlineOpacity.floatValue * 100f,
-                                            0f..100f,
-                                            { FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = it / 100f; PlayerPreferences.setSubtitleOutlineOpacity(context, it / 100f) },
-                                            suffix = "%"
-                                        )
                                     }
-
-                                    SubtitleSettingsSection("Latar subtitle") {
-                                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            listOf("Hitam" to android.graphics.Color.BLACK, "Biru" to android.graphics.Color.BLUE, "Putih" to android.graphics.Color.WHITE).forEach { (label, color) ->
-                                                SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleBackgroundColor.intValue == color) {
-                                                    FullscreenVideoBridge.subtitleBackgroundColor.intValue = color
-                                                    PlayerPreferences.setSubtitleBackgroundColor(context, color)
-                                                }
-                                            }
+                                    SubtitleStyleStepper("Ketebalan Bayangan", FullscreenVideoBridge.subtitleShadowWidth.floatValue, 0f, 8f, 0.25f, "%.2f px".format(FullscreenVideoBridge.subtitleShadowWidth.floatValue)) {
+                                        FullscreenVideoBridge.subtitleShadowWidth.floatValue = it; PlayerPreferences.setSubtitleShadowWidth(context, it); poke()
+                                    }
+                                    SubtitleStyleStepper("Jarak Bayangan", FullscreenVideoBridge.subtitleShadowDistance.floatValue, 0f, 12f, 0.25f, "%.2f px".format(FullscreenVideoBridge.subtitleShadowDistance.floatValue)) {
+                                        FullscreenVideoBridge.subtitleShadowDistance.floatValue = it; PlayerPreferences.setSubtitleShadowDistance(context, it); poke()
+                                    }
+                                    SubtitleStyleStepper("Ukuran Sebaran Bayangan", FullscreenVideoBridge.subtitleShadowRadius.floatValue, 0f, 12f, 0.25f, "%.2f px".format(FullscreenVideoBridge.subtitleShadowRadius.floatValue)) {
+                                        FullscreenVideoBridge.subtitleShadowRadius.floatValue = it; PlayerPreferences.setSubtitleShadowRadius(context, it); poke()
+                                    }
+                                    SubtitleStyleColorRow("Warna Bayangan", Color(FullscreenVideoBridge.subtitleShadowColor.intValue)) { openColor("shadow") }
+                                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
+                                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text("Transparansi Subtitle", color = Color.White)
+                                            Text((FullscreenVideoBridge.subtitleOpacity.floatValue * 100).roundToInt().toString() + "%", color = Color(0xFF82958A))
+                                            Slider(value = FullscreenVideoBridge.subtitleOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOpacity.floatValue = it; PlayerPreferences.setSubtitleOpacity(context, it); poke() }, valueRange = 0f..1f)
                                         }
-                                        SubtitleSliderSetting(
-                                            "Transparansi latar",
-                                            FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue * 100f,
-                                            0f..100f,
-                                            { FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = it / 100f; PlayerPreferences.setSubtitleBackgroundOpacity(context, it / 100f) },
-                                            suffix = "%"
-                                        )
+                                    }
+                                    SubtitleStyleColorRow("Warna Latar", Color(FullscreenVideoBridge.subtitleBackgroundColor.intValue)) { openColor("background") }
+                                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
+                                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text("Transparansi Latar", color = Color.White)
+                                            Text((FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue * 100).roundToInt().toString() + "%", color = Color(0xFF82958A))
+                                            Slider(value = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = it; PlayerPreferences.setSubtitleBackgroundOpacity(context, it); poke() }, valueRange = 0f..1f)
+                                        }
+                                    }
+                                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
+                                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text("Posisi Subtitle", color = Color.White)
+                                            Text((FullscreenVideoBridge.subtitlePosition.floatValue * 100).roundToInt().toString() + "%", color = Color(0xFF82958A))
+                                            Slider(value = FullscreenVideoBridge.subtitlePosition.floatValue, onValueChange = { FullscreenVideoBridge.subtitlePosition.floatValue = it; PlayerPreferences.setSubtitlePosition(context, it); poke() }, valueRange = 0.02f..0.35f)
+                                        }
+                                    }
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Teks Miring", color = Color.White)
+                                        androidx.compose.material3.Switch(checked = FullscreenVideoBridge.subtitleItalic.value, onCheckedChange = { FullscreenVideoBridge.subtitleItalic.value = it; PlayerPreferences.setSubtitleItalic(context, it); poke() })
+                                    }
+                                    Spacer(Modifier.height(12.dp))
+                                }
+                                Surface(color = bg) {
+                                    TextButton(onClick = { subtitleStyleExpanded = false }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                        Text("Simpan", color = accent, modifier = Modifier.padding(vertical = 8.dp))
                                     }
                                 }
                             }
+                        }
+
+                        if (colorTarget != null) {
+                            val target = colorTarget!!
+                            val selectedColor = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness))
+                            AlertDialog(
+                                onDismissRequest = { colorTarget = null },
+                                title = { Text(when (target) { "outline" -> "Warna Garis Tepi"; "shadow" -> "Warna Bayangan"; "background" -> "Warna Latar"; else -> "Warna Font" }) },
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Box(Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(9.dp)).background(Color(selectedColor)))
+                                        Text("Warna")
+                                        Slider(value = hue.coerceIn(0f, 360f), onValueChange = { hue = it }, valueRange = 0f..360f)
+                                        Text("Saturasi")
+                                        Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f)
+                                        Text("Kecerahan")
+                                        Slider(value = brightness, onValueChange = { brightness = it }, valueRange = 0f..1f)
+                                        OutlinedTextField(
+                                            value = colorHex,
+                                            onValueChange = { value ->
+                                                val normalized = value.filter { it.isDigit() || it.uppercaseChar() in 'A'..'F' }.take(6).uppercase()
+                                                colorHex = normalized
+                                                if (normalized.length == 6) runCatching {
+                                                    val parsed = android.graphics.Color.parseColor("#$normalized")
+                                                    val hsv = FloatArray(3); android.graphics.Color.colorToHSV(parsed, hsv)
+                                                    hue = hsv[0]; saturation = hsv[1]; brightness = hsv[2]
+                                                }
+                                            },
+                                            label = { Text("Kode warna") },
+                                            prefix = { Text("#") },
+                                            singleLine = true
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        saveColor(target, android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness)))
+                                        colorTarget = null; poke()
+                                    }) { Text("Pilih", color = accent) }
+                                },
+                                dismissButton = { TextButton(onClick = { colorTarget = null }) { Text("Batal") } }
+                            )
                         }
                     }
                 }
