@@ -161,21 +161,15 @@ internal object PlayerPreferences {
     fun setSubtitleSize(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SIZE, value.coerceIn(2.5f, 9f)).apply() }
     fun subtitlePosition(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_POSITION, 0.08f).coerceIn(0.02f, 0.35f)
     fun setSubtitlePosition(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_POSITION, value.coerceIn(0.02f, 0.35f)).apply() }
-    private fun animeSubtitleSizeKey(animeId: Int) = "${SUBTITLE_SIZE}_anime_${animeId}"
-    private fun animeSubtitlePositionKey(animeId: Int) = "${SUBTITLE_POSITION}_anime_${animeId}"
-    fun subtitleSizeForAnime(context: android.content.Context, animeId: Int?) =
-        if (animeId == null) subtitleSize(context) else prefs(context).getFloat(animeSubtitleSizeKey(animeId), subtitleSize(context)).coerceIn(2.5f, 9f)
+    // Compatibility wrappers: subtitle appearance is global and shared by every anime.
+    // Keep the existing call signatures so player entry points do not need anime-specific logic.
+    fun subtitleSizeForAnime(context: android.content.Context, animeId: Int?) = subtitleSize(context)
     fun setSubtitleSizeForAnime(context: android.content.Context, animeId: Int?, value: Float) {
-        val safe = value.coerceIn(2.5f, 9f)
-        if (animeId == null) setSubtitleSize(context, safe)
-        else prefs(context).edit().putFloat(animeSubtitleSizeKey(animeId), safe).apply()
+        setSubtitleSize(context, value)
     }
-    fun subtitlePositionForAnime(context: android.content.Context, animeId: Int?) =
-        if (animeId == null) subtitlePosition(context) else prefs(context).getFloat(animeSubtitlePositionKey(animeId), subtitlePosition(context)).coerceIn(0.02f, 0.35f)
+    fun subtitlePositionForAnime(context: android.content.Context, animeId: Int?) = subtitlePosition(context)
     fun setSubtitlePositionForAnime(context: android.content.Context, animeId: Int?, value: Float) {
-        val safe = value.coerceIn(0.02f, 0.35f)
-        if (animeId == null) setSubtitlePosition(context, safe)
-        else prefs(context).edit().putFloat(animeSubtitlePositionKey(animeId), safe).apply()
+        setSubtitlePosition(context, value)
     }
     fun subtitleOutline(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE, 2f).coerceIn(0f, 4f)
     fun setSubtitleOutline(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE, value.coerceIn(0f, 4f)).apply() }
