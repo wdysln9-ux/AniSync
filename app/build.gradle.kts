@@ -74,8 +74,8 @@ android {
         }
         targetSdk = 37
         // Bump versionCode by 1 and the patch component of versionName for every app update.
-        versionCode = 153
-        versionName = "3.5.30"
+        versionCode = 154
+        versionName = "3.5.31"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
