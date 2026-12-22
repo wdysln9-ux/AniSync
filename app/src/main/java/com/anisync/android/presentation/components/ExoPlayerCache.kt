@@ -1,9 +1,9 @@
 package com.anisync.android.presentation.components
 
 import android.content.Context
-import android.os.HandlerThread
 import android.util.Log
 import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import java.io.File
 import androidx.annotation.OptIn
@@ -13,10 +13,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
-import androidx.media3.common.C
-import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.preload.PreCacheHelper
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -47,15 +44,6 @@ import java.util.concurrent.ConcurrentHashMap
  * and release its own ExoPlayer instance (original behavior).
  */
 val LocalExoPlayerCache = compositionLocalOf<ExoPlayerCache?> { null }
-
-/** Disk-only cache allocation targets. RAM sample queues remain separately bounded. */
-internal object VideoDiskCacheBudget {
-    const val FORWARD_BYTES = 500L * 1024L * 1024L
-    const val BACKWARD_BYTES = 350L * 1024L * 1024L
-    const val NEXT_EPISODE_BYTES = 150L * 1024L * 1024L
-    const val TOTAL_BYTES = FORWARD_BYTES + BACKWARD_BYTES + NEXT_EPISODE_BYTES
-    const val MAX_DISK_BYTES = 1_024L * 1024L * 1024L
-}
 
 /**
  * A scoped cache of [ExoPlayer] instances keyed by video URL.
@@ -215,158 +203,14 @@ internal fun buildVideoExoPlayer(
 }
 
 /**
- * Disk pre-cache for the next episode. Media3's PreCacheHelper resolves progressive,
- * HLS, DASH and SmoothStreaming media into the same shared cache used by playback.
- * The byte limit is independent of ExoPlayer's RAM sample queue.
- */
-@OptIn(UnstableApi::class)
-internal fun startNextEpisodeDiskPreCache(
-    context: Context,
-    url: String,
-    headers: Map<String, String> = emptyMap(),
-    mimeType: String? = null,
-    trackSelectionParameters: TrackSelectionParameters? = null,
-    maxBytes: Long = VideoDiskCacheBudget.NEXT_EPISODE_BYTES
-): AutoCloseable {
-    val appContext = context.applicationContext
-    val thread = HandlerThread("AniSync-NextEpisode-PreCache").apply { start() }
-    var preCacheHelper: PreCacheHelper? = null
-    val upstream = OkHttpDataSource.Factory(MediaHttp.videoClient)
-        .setUserAgent(MediaHttp.USER_AGENT)
-        .setDefaultRequestProperties(headers)
-    val helper = PreCacheHelper.Factory(
-        appContext,
-        SharedVideoDiskCache.get(appContext),
-        upstream,
-        thread.looper
-    )
-        .apply {
-            if (trackSelectionParameters != null) {
-                setTrackSelectionParameters(trackSelectionParameters)
-            }
-        }
-        .setListener(object : PreCacheHelper.Listener {
-            override fun onPreCacheProgress(
-                mediaItem: MediaItem,
-                contentLength: Long,
-                bytesDownloaded: Long,
-                percentageDownloaded: Float
-            ) {
-                if (bytesDownloaded >= maxBytes) {
-                    Log.d("VideoCache", "Next episode pre-cache reached its ${maxBytes / (1024L * 1024L)} MiB disk budget.")
-                    preCacheHelper?.stop()
-                }
-            }
-
-            override fun onPreCacheCompleted(mediaItem: MediaItem) {
-                Log.d("VideoCache", "Next episode disk pre-cache completed.")
-            }
-
-            override fun onDownloadError(mediaItem: MediaItem, error: java.io.IOException) {
-                Log.w("VideoCache", "Next episode disk pre-cache failed.", error)
-            }
-
-            override fun onPrepareError(mediaItem: MediaItem, error: java.io.IOException) {
-                Log.w("VideoCache", "Next episode media preparation failed.", error)
-            }
-        })
-        .create(
-            MediaItem.Builder()
-                .setUri(url)
-                .setMimeType(mimeType)
-                .build()
-        )
-    preCacheHelper = helper
-    helper.preCache(0L, C.TIME_UNSET)
-
-    return AutoCloseable {
-        helper.release(false)
-        thread.quitSafely()
-    }
-}
-
-/**
- * Fills the shared disk cache ahead of the active playhead. The cap is measured in
- * downloaded bytes and does not change ExoPlayer's in-memory sample queue.
- */
-@OptIn(UnstableApi::class)
-internal fun startForwardDiskCache(
-    context: Context,
-    url: String,
-    headers: Map<String, String> = emptyMap(),
-    startPositionMs: Long = 0L,
-    mimeType: String? = null,
-    trackSelectionParameters: TrackSelectionParameters? = null,
-    maxBytes: Long = VideoDiskCacheBudget.FORWARD_BYTES
-): AutoCloseable {
-    val appContext = context.applicationContext
-    val thread = HandlerThread("AniSync-Forward-Disk-Cache").apply { start() }
-    var preCacheHelper: PreCacheHelper? = null
-    val upstream = OkHttpDataSource.Factory(MediaHttp.videoClient)
-        .setUserAgent(MediaHttp.USER_AGENT)
-        .setDefaultRequestProperties(headers)
-    val mediaItem = MediaItem.Builder()
-        .setUri(url)
-        .setMimeType(mimeType)
-        .build()
-    val helper = PreCacheHelper.Factory(
-        appContext,
-        SharedVideoDiskCache.get(appContext),
-        upstream,
-        thread.looper
-    )
-        .apply {
-            if (trackSelectionParameters != null) {
-                setTrackSelectionParameters(trackSelectionParameters)
-            }
-        }
-        .setListener(object : PreCacheHelper.Listener {
-            override fun onPreCacheProgress(
-                mediaItem: MediaItem,
-                contentLength: Long,
-                bytesDownloaded: Long,
-                percentageDownloaded: Float
-            ) {
-                if (bytesDownloaded >= maxBytes) {
-                    Log.d("VideoCache", "Forward disk cache reached its ${maxBytes / (1024L * 1024L)} MiB budget.")
-                    preCacheHelper?.stop()
-                }
-            }
-
-            override fun onPreCacheCompleted(mediaItem: MediaItem) {
-                Log.d("VideoCache", "Forward disk cache completed.")
-            }
-
-            override fun onDownloadError(mediaItem: MediaItem, error: java.io.IOException) {
-                Log.w("VideoCache", "Forward disk cache failed.", error)
-            }
-
-            override fun onPrepareError(mediaItem: MediaItem, error: java.io.IOException) {
-                Log.w("VideoCache", "Forward media preparation failed.", error)
-            }
-        })
-        .create(mediaItem)
-    preCacheHelper = helper
-    helper.preCache(startPositionMs.coerceAtLeast(0L), C.TIME_UNSET)
-
-    return AutoCloseable {
-        helper.release(false)
-        thread.quitSafely()
-    }
-}
-
-/**
- * LRU cache evictor with a 1 GiB hard disk-cache ceiling and a 1,000 MiB cleanup target.
- * Forward and next-episode prefetch operations have independent 500/150 MiB download caps.
- * The remaining 350 MiB is not a protected history partition: all spans still share this
- * LRU pool. Playback sample queues remain separately bounded by DefaultLoadControl.
+ * LRU cache evictor with a 1 GiB disk-cache budget. Once the shared cache reaches
+ * the budget, remove the oldest spans until it falls to 960 MiB. This is disk storage;
+ * the active player's sample queues remain separately bounded by DefaultLoadControl.
  */
 @OptIn(UnstableApi::class)
 private class HysteresisCacheEvictor : CacheEvictor {
-    // Let the cache grow to the full 1 GiB ceiling, then trim to the 1,000 MiB
-    // planned working set so writes do not trigger cleanup on every small span.
-    private val triggerBytes = VideoDiskCacheBudget.MAX_DISK_BYTES
-    private val targetBytes = VideoDiskCacheBudget.TOTAL_BYTES
+    private val triggerBytes = 1_024L * 1024L * 1024L
+    private val targetBytes = 960L * 1024L * 1024L
     private val leastRecentlyUsed = java.util.TreeSet<CacheSpan>(
         compareBy<CacheSpan> { it.lastTouchTimestamp }
             .thenBy { it.key }
@@ -410,13 +254,12 @@ private class HysteresisCacheEvictor : CacheEvictor {
 }
 
 /**
- * Shared persistent cache for streamed video. Disk cleanup targets 1,000 MiB and starts
- * at the 1,024 MiB ceiling. The 500/350/150 MiB figures are intended working-set shares,
- * not independently reserved partitions; the cache still uses one shared LRU pool.
+ * Shared persistent cache for streamed video. Its LRU budget is 1 GiB on disk.
  * Playback sample queues are independent and are not expanded to match this budget.
  */
 @OptIn(UnstableApi::class)
 internal object SharedVideoDiskCache {
+    private const val MAX_CACHE_BYTES = 1_024L * 1024L * 1024L
     @Volatile private var instance: SimpleCache? = null
 
     fun get(context: Context): Cache = instance ?: synchronized(this) {
