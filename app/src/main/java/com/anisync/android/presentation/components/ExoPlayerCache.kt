@@ -149,14 +149,14 @@ internal fun buildVideoExoPlayer(
     val loadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
             if (isPreloadPlayer) 5_000 else 15_000,
-            if (isPreloadPlayer) 15_000 else 3 * 60_000,
+            if (isPreloadPlayer) 3 * 60_000 else 10 * 60_000,
             1_000,
             2_000
         )
-        // The next-episode player only warms the opening segment; it does not need history.
-        .setBackBuffer(if (isPreloadPlayer) 0 else 30_000, !isPreloadPlayer)
-        // Respect Media3's byte target instead of allowing duration alone to grow sample queues.
-        .setTargetBufferBytes(if (isPreloadPlayer) 8 * 1024 * 1024 else 48 * 1024 * 1024)
+        // The next-episode player warms a few minutes ahead without retaining playback history.
+        .setBackBuffer(if (isPreloadPlayer) 0 else 60_000, !isPreloadPlayer)
+        // Keep sample queues bounded while allowing a less aggressive active-playback buffer.
+        .setTargetBufferBytes(if (isPreloadPlayer) 16 * 1024 * 1024 else 64 * 1024 * 1024)
         .setPrioritizeTimeOverSizeThresholds(false)
         .build()
 
