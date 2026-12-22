@@ -37,13 +37,11 @@ object DiagnosticLog {
                 if (!directory.exists()) directory.mkdirs()
                 val file = File(directory, "anisync.log")
                 val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
-                val safeMessage = redact(message)
                 val entry = buildString {
                     append(stamp).append(' ').append(level).append('/').append(tag)
-                    append(": ").append(safeMessage).append('\n')
-                    throwable?.let {
-                        append(redact(it.stackTraceToString())).append('\n')
-                    }
+                    append(" [").append(Thread.currentThread().name).append(']')
+                    append(": ").append(redact(message)).append('\n')
+                    throwable?.let { append(redact(it.stackTraceToString())).append('\n') }
                 }
                 file.appendText(entry)
                 if (file.length() > MAX_BYTES) {
@@ -60,19 +58,35 @@ object DiagnosticLog {
         }
     }
 
+    /** Lightweight heap snapshot at meaningful diagnostic checkpoints only. */
+    fun appendMemorySnapshot(reason: String) {
+        val runtime = Runtime.getRuntime()
+        val used = runtime.totalMemory() - runtime.freeMemory()
+        append("Memory", "I", "snapshot reason=${reason} heapUsed=${used / 1024}KB " +
+            "heapAllocated=${runtime.totalMemory() / 1024}KB heapMax=${runtime.maxMemory() / 1024}KB " +
+            "nativeHeap=${android.os.Debug.getNativeHeapAllocatedSize() / 1024}KB")
+    }
+
+    fun reportText(context: Context, extraStackTrace: String? = null): String {
+        val stored = File(context.filesDir, "diagnostics/anisync.log")
+        return buildString {
+            append("AniSync diagnostic report\n")
+            append(AppInfo.formatted()).append('\n')
+            append("Build type: ").append(if (BuildConfig.DEBUG) "debug" else "release").append('\n')
+            append("System logcat is not included; Android restricts it for release apps.\n")
+            if (!extraStackTrace.isNullOrBlank()) {
+                append("\n--- Crash stack trace ---\n")
+                append(redact(extraStackTrace)).append('\n')
+            }
+            append("\n--- AniSync event log ---\n")
+            append(stored.takeIf { it.exists() }?.readText() ?: "No app log entries yet.")
+        }
+    }
+
     fun share(context: Context): Boolean = runCatching {
         val directory = File(context.cacheDir, "diagnostic-logs").apply { mkdirs() }
         val export = File(directory, "anisync-logs.txt")
-        val stored = File(context.filesDir, "diagnostics/anisync.log")
-        export.writeText(
-            buildString {
-                append("AniSync diagnostic report\n")
-                append(AppInfo.formatted()).append('\n')
-                append("Build type: ").append(if (BuildConfig.DEBUG) "debug" else "release").append('\n')
-                append("System logcat is not included; Android restricts it for release apps.\n\n")
-                append(stored.takeIf { it.exists() }?.readText() ?: "No app log entries yet.")
-            }
-        )
+        export.writeText(reportText(context))
         val uri: Uri = FileProvider.getUriForFile(
             context,
             "${BuildConfig.APPLICATION_ID}.fileprovider",
