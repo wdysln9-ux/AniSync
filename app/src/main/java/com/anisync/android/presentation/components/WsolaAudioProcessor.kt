@@ -16,6 +16,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+import com.anisync.android.util.DiagnosticLog
 
 /**
  * WSOLA time-stretch processor for the CloudStream episode player.
@@ -51,7 +52,11 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
     private val outputAccumulator = ShortAccumulator()
 
     fun setPlaybackSpeed(speed: Float) {
-        requestedSpeed = speed.coerceIn(0.5f, 4f)
+        val next = speed.coerceIn(0.5f, 4f)
+        if (abs(next - requestedSpeed) > 0.001f) {
+            DiagnosticLog.append("WSOLA", "I", "requested speed changed old=$requestedSpeed new=$next")
+            requestedSpeed = next
+        }
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -68,6 +73,7 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
         // A 15 ms search is enough for nearby waveform alignment while keeping
         // the processor responsive on lower-end phones.
         searchFrames = max(1, (sampleRate * 0.015f).toInt())
+        DiagnosticLog.append("WSOLA", "I", "configured sampleRate=$sampleRate channels=$channelCount windowFrames=$windowFrames hopFrames=$hopFrames searchFrames=$searchFrames encoding=PCM16")
         return inputAudioFormat
     }
 
@@ -108,6 +114,7 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
 
         val speed = requestedSpeed
         if (abs(speed - appliedSpeed) > 0.001f) {
+            DiagnosticLog.append("WSOLA", "I", "applying speed old=$appliedSpeed new=$speed bufferedFrames=$inputFrames")
             clearState()
             appliedSpeed = speed
         }
@@ -155,7 +162,9 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
         if (input.size >= requiredSamples) return
         var capacity = max(channelCount * windowFrames * 4, input.size)
         while (capacity < requiredSamples) capacity = max(capacity * 2, requiredSamples)
+        val previousCapacity = input.size
         input = input.copyOf(capacity)
+        DiagnosticLog.append("WSOLA", "D", "input buffer expanded oldSamples=$previousCapacity newSamples=$capacity requiredSamples=$requiredSamples")
     }
 
     private fun emitInputAsIs() {
@@ -372,6 +381,9 @@ internal class WsolaAudioProcessorChain : AudioProcessorChain {
     override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {
         val speed = playbackParameters.speed.coerceIn(0.5f, 4f)
         val useSonic = kotlin.math.abs(speed - 2f) < 0.001f
+        if (useSonicFallback != useSonic) {
+            DiagnosticLog.append("AudioRenderer", "I", "renderer changed mode=" + (if (useSonic) "Sonic-2x" else "WSOLA") + " speed=$speed")
+        }
         useSonicFallback = useSonic
         if (useSonic) {
             processor.setPlaybackSpeed(1f)
