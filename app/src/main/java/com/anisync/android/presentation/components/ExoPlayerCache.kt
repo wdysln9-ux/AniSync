@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.HandlerThread
 import android.util.Log
 import androidx.media3.database.StandaloneDatabaseProvider
-import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import java.io.File
 import androidx.annotation.OptIn
@@ -55,6 +54,7 @@ internal object VideoDiskCacheBudget {
     const val BACKWARD_BYTES = 350L * 1024L * 1024L
     const val NEXT_EPISODE_BYTES = 150L * 1024L * 1024L
     const val TOTAL_BYTES = FORWARD_BYTES + BACKWARD_BYTES + NEXT_EPISODE_BYTES
+    const val MAX_DISK_BYTES = 1_024L * 1024L * 1024L
 }
 
 /**
@@ -356,15 +356,17 @@ internal fun startForwardDiskCache(
 }
 
 /**
- * LRU cache evictor with a 1 GiB disk-cache budget. The forward and next-episode
- * prefetchers have their own 500/150 MiB ceilings; the remaining approximately 350 MiB
- * is available to retain recently played data. LRU spans are aged out first. This is
- * disk storage; active-player sample queues remain separately bounded by DefaultLoadControl.
+ * LRU cache evictor with a 1 GiB hard disk-cache ceiling and a 1,000 MiB cleanup target.
+ * Forward and next-episode prefetch operations have independent 500/150 MiB download caps.
+ * The remaining 350 MiB is not a protected history partition: all spans still share this
+ * LRU pool. Playback sample queues remain separately bounded by DefaultLoadControl.
  */
 @OptIn(UnstableApi::class)
 private class HysteresisCacheEvictor : CacheEvictor {
-    private val triggerBytes = VideoDiskCacheBudget.TOTAL_BYTES
-    private val targetBytes = 1_000L * 1024L * 1024L
+    // Let the cache grow to the full 1 GiB ceiling, then trim to the 1,000 MiB
+    // planned working set so writes do not trigger cleanup on every small span.
+    private val triggerBytes = VideoDiskCacheBudget.MAX_DISK_BYTES
+    private val targetBytes = VideoDiskCacheBudget.TOTAL_BYTES
     private val leastRecentlyUsed = java.util.TreeSet<CacheSpan>(
         compareBy<CacheSpan> { it.lastTouchTimestamp }
             .thenBy { it.key }
@@ -408,14 +410,13 @@ private class HysteresisCacheEvictor : CacheEvictor {
 }
 
 /**
- * Shared persistent cache for streamed video. Its LRU budget is 1 GiB on disk:
- * 500 MiB forward, 350 MiB rolling history, and 150 MiB next-episode prefetch.
- * The rolling-history share is the remaining capacity, managed by the shared LRU evictor.
+ * Shared persistent cache for streamed video. Disk cleanup targets 1,000 MiB and starts
+ * at the 1,024 MiB ceiling. The 500/350/150 MiB figures are intended working-set shares,
+ * not independently reserved partitions; the cache still uses one shared LRU pool.
  * Playback sample queues are independent and are not expanded to match this budget.
  */
 @OptIn(UnstableApi::class)
 internal object SharedVideoDiskCache {
-    private const val MAX_CACHE_BYTES = 1_024L * 1024L * 1024L
     @Volatile private var instance: SimpleCache? = null
 
     fun get(context: Context): Cache = instance ?: synchronized(this) {
