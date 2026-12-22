@@ -46,6 +46,9 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
     // candidates, so reporting only the requested speed slowly desynchronizes the clock.
     private var totalMediaFramesAdvanced = 0L
     private var totalOutputFramesProduced = 0L
+    // Reuse this workspace between decoder buffers to avoid repeated 8 KiB allocations
+    // and a second full-size copy on every WSOLA processing pass.
+    private val outputAccumulator = ShortAccumulator()
 
     fun setPlaybackSpeed(speed: Float) {
         requestedSpeed = speed.coerceIn(0.5f, 4f)
@@ -70,6 +73,8 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         clearState()
+        input = ShortArray(0)
+        outputAccumulator.trimToInitialCapacity()
         totalMediaFramesAdvanced = 0L
         totalOutputFramesProduced = 0L
         appliedSpeed = requestedSpeed
@@ -95,6 +100,7 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
         searchFrames = 0
         input = ShortArray(0)
         tail = FloatArray(0)
+        outputAccumulator.trimToInitialCapacity()
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -174,7 +180,8 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
      */
     private fun processWsola(final: Boolean) {
         if (inputFrames <= 0) return
-        val outputSamples = ShortAccumulator()
+        outputAccumulator.clear()
+        val outputSamples = outputAccumulator
 
         if (!hasTail) {
             if (inputFrames < windowFrames && !final) return
@@ -246,13 +253,13 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
             hasTail = false
         }
 
-        emitSamples(outputSamples.toArray())
+        emitSamples(outputSamples)
     }
 
-    private fun emitSamples(samples: ShortArray) {
-        if (samples.isEmpty()) return
+    private fun emitSamples(samples: ShortAccumulator) {
+        if (samples.isEmpty) return
         val output = replaceOutputBuffer(samples.size * 2).order(ByteOrder.nativeOrder())
-        for (sample in samples) output.putShort(sample)
+        samples.writeTo(output)
         output.flip()
     }
 
@@ -326,14 +333,27 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
 
     private class ShortAccumulator {
         private var values = ShortArray(4096)
-        private var size = 0
+        private var count = 0
+        val size: Int get() = count
+        val isEmpty: Boolean get() = count == 0
 
-        fun add(value: Short) {
-            if (size == values.size) values = values.copyOf(values.size * 2)
-            values[size++] = value
+        fun clear() {
+            count = 0
         }
 
-        fun toArray(): ShortArray = values.copyOf(size)
+        fun add(value: Short) {
+            if (count == values.size) values = values.copyOf(values.size * 2)
+            values[count++] = value
+        }
+
+        fun writeTo(output: ByteBuffer) {
+            for (index in 0 until count) output.putShort(values[index])
+        }
+
+        fun trimToInitialCapacity() {
+            if (values.size > 4096) values = ShortArray(4096)
+            count = 0
+        }
     }
 }
 
