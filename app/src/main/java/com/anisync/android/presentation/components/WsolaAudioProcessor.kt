@@ -247,10 +247,7 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
             totalMediaFramesAdvanced += (candidate - lastCandidateStart).coerceAtLeast(0).toLong()
             totalOutputFramesProduced += hopFrames.toLong()
             lastCandidateStart = candidate
-            // Keep the nominal analysis timeline independent from the correlation offset.
-            // Folding each candidate's local alignment error into the next target compounds
-            // drift over time and can make exact speeds (notably 2x) run noticeably slow.
-            analysisPosition += appliedSpeed.toDouble() * hopFrames
+            analysisPosition = candidate + appliedSpeed.toDouble() * hopFrames
             if (!final) pruneOldInput()
         }
 
