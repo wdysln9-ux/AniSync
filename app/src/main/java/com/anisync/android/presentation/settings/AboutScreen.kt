@@ -91,6 +91,7 @@ import com.anisync.android.presentation.util.LocalAppSettings
 import com.anisync.android.presentation.util.rememberAniLinkRouter
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.util.AppInfo
+import com.anisync.android.util.DiagnosticLog
 import com.anisync.android.util.launchUrl
 import kotlin.math.PI
 import kotlin.math.cos
@@ -463,6 +464,16 @@ fun AboutScreen(
                 subtitle = stringResource(R.string.settings_copy_app_info_desc),
                 onClick = {
                     context.copyAppInfo()
+                }
+            )
+            SettingsDivider()
+            SettingsItem(
+                title = "Ekspor log diagnostik",
+                subtitle = "Simpan atau bagikan log untuk membantu mencari penyebab crash.",
+                onClick = {
+                    if (!DiagnosticLog.share(context)) {
+                        Toast.makeText(context, "Gagal mengekspor log.", Toast.LENGTH_SHORT).show()
+                    }
                 }
             )
         }
