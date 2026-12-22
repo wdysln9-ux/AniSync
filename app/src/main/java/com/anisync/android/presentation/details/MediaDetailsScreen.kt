@@ -163,8 +163,6 @@ import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.bannerChromeColors
 import com.anisync.android.presentation.components.bannerChromeContainer
 import com.anisync.android.presentation.components.bannerChromeTint
-import com.anisync.android.presentation.components.bannerScrimBrush
-import com.anisync.android.presentation.components.bannerScrimHeight
 import com.anisync.android.presentation.components.hiddenWhilePulled
 import com.anisync.android.presentation.components.shownWhilePulled
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
@@ -344,8 +342,8 @@ fun MediaDetailsScreen(
     }
 
     // How far the content has scrolled under the (pinned) app bar (0 = at rest, 1 = fully
-    // under), ramping over the bar height. Drives the status-bar scrim fade, the app bar
-    // container color and the title cross-fade. Measured from the list's own geometry —
+    // under), ramping over the bar height. Drives the app bar container color and title
+    // cross-fade. Measured from the list's own geometry —
     // the previous pinnedScrollBehavior bookkeeping also reacted to pull-to-refresh drag
     // deltas, so any pull surfaced the opaque app bar over the PTR indicator while the
     // list was still at rest at the top. Real positions can't lie about overlap.
@@ -932,15 +930,6 @@ fun MediaDetailsScreen(
                     }
                 }
 
-                // Play-Store-style scrim behind the transparent status bar so the system clock /
-                // battery / back arrow stay legible over a bright banner. Fades out as the opaque
-                // app bar scrolls in, and is suppressed on the error page (no banner there).
-                if (bannerVisible) {
-                    StatusBarScrim(
-                        alpha = 1f - overlappedFraction,
-                        modifier = Modifier.align(Alignment.TopCenter)
-                    )
-                }
             }
 
             if (showEditSheet) {
@@ -2377,23 +2366,6 @@ private fun BannerGradients(themeBackground: Color) {
                 .background(themeBackground)
         )
     }
-}
-
-/**
- * Dark top-to-transparent gradient over the status bar, mirroring the Google Play Store detail page.
- * Keeps the system icons (and the back arrow) readable over a bright banner while the app bar is
- * transparent; [alpha] is driven to 0 as the opaque app bar scrolls in.
- */
-@Composable
-private fun StatusBarScrim(alpha: Float, modifier: Modifier = Modifier) {
-    val scrimHeight = bannerScrimHeight()
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(scrimHeight)
-            .graphicsLayer { this.alpha = alpha }
-            .background(bannerScrimBrush(scrimHeight))
-    )
 }
 
 /**
