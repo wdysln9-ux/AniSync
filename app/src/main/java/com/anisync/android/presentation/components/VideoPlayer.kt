@@ -1727,10 +1727,7 @@ internal fun PlayerSurface(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = maxHeight * subtitlePosition.coerceIn(0.02f, 0.35f))
                     .fillMaxWidth(0.94f)
-                    .height(140.dp)
-                    // The touch area stays invisible; the topmost controls layer
-                    // routes subtitle gestures before its own playback gestures.
-
+                    .height(140.dp),
                 contentAlignment = Alignment.Center
             ) {
                 SubtitleStylePreviewText(
@@ -2166,9 +2163,10 @@ internal fun VideoControlsOverlay(
 
         // Single tap reveals/hides controls. Double tap: left/right seeks cumulatively,
         // while the centre pauses or resumes instead of seeking.
+        val subtitleTouchHeightPx = with(LocalDensity.current) { 140.dp.toPx() }
         fun isSubtitleTouch(offset: Offset, width: Float, height: Float): Boolean {
             val bottom = height - height * FullscreenVideoBridge.subtitlePosition.floatValue
-            val top = bottom - with(LocalDensity.current) { 140.dp.toPx() }
+            val top = bottom - subtitleTouchHeightPx
             return offset.x in (width * 0.03f)..(width * 0.97f) &&
                 offset.y in top..bottom &&
                 FullscreenVideoBridge.selectedSubtitleLanguage.value != null
@@ -2178,22 +2176,47 @@ internal fun VideoControlsOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(subtitleAnimeId) {
-                    detectTransformGestures { centroid, pan, zoom, _ ->
-                        if (isSubtitleTouch(centroid, size.width.toFloat(), size.height.toFloat())) {
-                            if (pan.y != 0f) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        if (!isSubtitleTouch(down.position, size.width.toFloat(), size.height.toFloat())) {
+                            return@awaitEachGesture
+                        }
+                        var previousCentroid = down.position
+                        var previousSpan = 0f
+                        do {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.isEmpty()) break
+                            val centroid = Offset(
+                                pressed.map { it.position.x }.average().toFloat(),
+                                pressed.map { it.position.y }.average().toFloat()
+                            )
+                            val panY = centroid.y - previousCentroid.y
+                            if (panY != 0f) {
                                 val current = FullscreenVideoBridge.subtitlePosition.floatValue
-                                val moved = (current - pan.y / size.height.coerceAtLeast(1).toFloat())
+                                val moved = (current - panY / size.height.coerceAtLeast(1).toFloat())
                                     .coerceIn(0.02f, 0.35f)
                                 FullscreenVideoBridge.subtitlePosition.floatValue = moved
                                 PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, moved)
                             }
-                            if (zoom != 1f) {
-                                val current = FullscreenVideoBridge.subtitleSize.floatValue
-                                val resized = (current * zoom).coerceIn(2.5f, 9f)
-                                FullscreenVideoBridge.subtitleSize.floatValue = resized
-                                PlayerPreferences.setSubtitleSize(context, resized)
+                            if (pressed.size >= 2) {
+                                val dx = pressed[0].position.x - pressed[1].position.x
+                                val dy = pressed[0].position.y - pressed[1].position.y
+                                val span = kotlin.math.hypot(dx, dy)
+                                if (previousSpan > 0f && span > 0f) {
+                                    val zoom = span / previousSpan
+                                    val current = FullscreenVideoBridge.subtitleSize.floatValue
+                                    val resized = (current * zoom).coerceIn(2.5f, 9f)
+                                    FullscreenVideoBridge.subtitleSize.floatValue = resized
+                                    PlayerPreferences.setSubtitleSize(context, resized)
+                                }
+                                previousSpan = span
+                            } else {
+                                previousSpan = 0f
                             }
-                        }
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                            previousCentroid = centroid
+                        } while (event.changes.any { it.pressed })
                     }
                 }
                 .pointerInput(Unit) {
