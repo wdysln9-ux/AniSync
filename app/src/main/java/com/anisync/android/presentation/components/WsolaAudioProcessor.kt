@@ -113,9 +113,22 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
 
         val speed = requestedSpeed
         if (abs(speed - appliedSpeed) > 0.001f) {
-            DiagnosticLog.appendAsync("WSOLA", "I", "applying speed old=$appliedSpeed new=$speed bufferedFrames=$inputFrames")
-            clearState()
-            appliedSpeed = speed
+            val previousSpeed = appliedSpeed
+            val canKeepOverlap = hasTail && abs(speed - 1f) > 0.001f
+            if (canKeepOverlap) {
+                // Keep the current WSOLA overlap when changing between stretched speeds.
+                // Resetting it forced the next block through the startup path, which emits
+                // one hop at normal speed before the requested speed became audible.
+                analysisPosition = lastCandidateStart + speed.toDouble() * hopFrames
+                appliedSpeed = speed
+            } else {
+                clearState()
+                appliedSpeed = speed
+            }
+            DiagnosticLog.appendAsync(
+                "WSOLA", "I",
+                "applying speed old=$previousSpeed new=$speed bufferedFrames=$inputFrames retainedOverlap=$canKeepOverlap"
+            )
         }
 
         val frameBytes = channelCount * 2
