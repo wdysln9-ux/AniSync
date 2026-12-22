@@ -1269,6 +1269,7 @@ fun VideoPlayer(
                 streamQuality = preferredVideoHeight.takeIf { youtubeVideoId.isNullOrBlank() },
                 onStreamQualityChange = onPreferredVideoHeightChange,
                 controlsTransitionKey = inlineMediaTransitionKey,
+                subtitleAnimeId = FullscreenVideoBridge.stretchAnimeId.value,
                 subtitleTracks = subtitleTracks,
                 onTranslateSubtitle = translateEnglishSubtitle,
                 onSelectSubtitle = { language ->
@@ -1727,31 +1728,9 @@ internal fun PlayerSurface(
                     .padding(bottom = maxHeight * subtitlePosition.coerceIn(0.02f, 0.35f))
                     .fillMaxWidth(0.94f)
                     .height(140.dp)
-                    // Visible touch frame: drag with one finger, pinch with two fingers.
-                    .background(Color.Black.copy(alpha = 0.06f), RoundedCornerShape(10.dp))
-                    .border(
-                        width = 1.dp,
-                        color = Color(0xFFFF710D).copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    .pointerInput(subtitleAnimeId) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            if (pan.y != 0f) {
-                                val currentPosition = FullscreenVideoBridge.subtitlePosition.floatValue
-                                val movedPosition = (
-                                    currentPosition - pan.y / subtitleContainerHeightPx.coerceAtLeast(1f)
-                                ).coerceIn(0.02f, 0.35f)
-                                FullscreenVideoBridge.subtitlePosition.floatValue = movedPosition
-                                PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, movedPosition)
-                            }
-                            if (zoom != 1f) {
-                                val currentSize = FullscreenVideoBridge.subtitleSize.floatValue
-                                val resized = (currentSize * zoom).coerceIn(2.5f, 9f)
-                                FullscreenVideoBridge.subtitleSize.floatValue = resized
-                                PlayerPreferences.setSubtitleSize(context, resized)
-                            }
-                        }
-                    },
+                    // The touch area stays invisible; the topmost controls layer
+                    // routes subtitle gestures before its own playback gestures.
+
                 contentAlignment = Alignment.Center
             ) {
                 SubtitleStylePreviewText(
@@ -1982,6 +1961,7 @@ internal fun VideoControlsOverlay(
     onStreamQualityChange: (Int) -> Unit = {},
     controlsTransitionKey: Int? = null,
     playbackSpeedOverride: Float? = null,
+    subtitleAnimeId: Int? = null,
     subtitleTracks: List<Map<String, Any?>> = emptyList(),
     onSelectSubtitle: (String?) -> Unit = {},
     onTranslateSubtitle: (String) -> Unit = {},
@@ -2186,32 +2166,64 @@ internal fun VideoControlsOverlay(
 
         // Single tap reveals/hides controls. Double tap: left/right seeks cumulatively,
         // while the centre pauses or resumes instead of seeking.
+        fun isSubtitleTouch(offset: Offset, width: Float, height: Float): Boolean {
+            val bottom = height - height * FullscreenVideoBridge.subtitlePosition.floatValue
+            val top = bottom - with(LocalDensity.current) { 140.dp.toPx() }
+            return offset.x in (width * 0.03f)..(width * 0.97f) &&
+                offset.y in top..bottom &&
+                FullscreenVideoBridge.selectedSubtitleLanguage.value != null
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .pointerInput(subtitleAnimeId) {
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        if (isSubtitleTouch(centroid, size.width.toFloat(), size.height.toFloat())) {
+                            if (pan.y != 0f) {
+                                val current = FullscreenVideoBridge.subtitlePosition.floatValue
+                                val moved = (current - pan.y / size.height.coerceAtLeast(1).toFloat())
+                                    .coerceIn(0.02f, 0.35f)
+                                FullscreenVideoBridge.subtitlePosition.floatValue = moved
+                                PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, moved)
+                            }
+                            if (zoom != 1f) {
+                                val current = FullscreenVideoBridge.subtitleSize.floatValue
+                                val resized = (current * zoom).coerceIn(2.5f, 9f)
+                                FullscreenVideoBridge.subtitleSize.floatValue = resized
+                                PlayerPreferences.setSubtitleSize(context, resized)
+                            }
+                        }
+                    }
+                }
                 .pointerInput(Unit) {
                     // detectTapGestures waits for the double-tap window before firing onTap.
                     // This prevents the first tap from briefly revealing controls when the user
                     // is actually performing a double-tap seek/play-pause gesture.
                     detectTapGestures(
-                        onPress = {
+                        onPress = { offset ->
                             tryAwaitRelease()
-                            if (temporarySpeedActive) {
+                            if (!isSubtitleTouch(offset, size.width.toFloat(), size.height.toFloat()) && temporarySpeedActive) {
                                 temporarySpeedActive = false
                                 onSetPlaybackSpeed(selectedSpeed)
                             }
                         },
-                        onLongPress = {
-                            temporarySpeedActive = true
-                            onSetPlaybackSpeed(2f)
-                            controlsVisible = false
+                        onLongPress = { offset ->
+                            if (!isSubtitleTouch(offset, size.width.toFloat(), size.height.toFloat())) {
+                                temporarySpeedActive = true
+                                onSetPlaybackSpeed(2f)
+                                controlsVisible = false
+                            }
                         },
-                        onTap = {
-                            suppressPauseReveal = false
-                            controlsVisible = !controlsVisible
-                            poke()
+                        onTap = { offset ->
+                            if (!isSubtitleTouch(offset, size.width.toFloat(), size.height.toFloat())) {
+                                suppressPauseReveal = false
+                                controlsVisible = !controlsVisible
+                                poke()
+                            }
                         },
                         onDoubleTap = { offset ->
+                            if (!isSubtitleTouch(offset, size.width.toFloat(), size.height.toFloat())) {
                             val xFraction = offset.x / size.width.toFloat().coerceAtLeast(1f)
                             when {
                                 xFraction < 0.35f || xFraction > 0.65f -> {
@@ -2225,6 +2237,7 @@ internal fun VideoControlsOverlay(
                                 }
                             }
                             controlsVisible = false
+                            }
                         }
                     )
                 }
@@ -2238,7 +2251,8 @@ internal fun VideoControlsOverlay(
                             gestureEnabled = offset.x >= horizontalDeadZone &&
                                 offset.x <= size.width - horizontalDeadZone &&
                                 offset.y >= verticalDeadZone &&
-                                offset.y <= size.height - verticalDeadZone
+                                offset.y <= size.height - verticalDeadZone &&
+                                !isSubtitleTouch(offset, size.width.toFloat(), size.height.toFloat())
                             if (!gestureEnabled) {
                                 levelHud = null
                                 return@detectVerticalDragGestures
