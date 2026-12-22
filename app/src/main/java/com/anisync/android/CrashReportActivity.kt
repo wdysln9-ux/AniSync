@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.getSystemService
 import com.anisync.android.ui.theme.AppTheme
 import com.anisync.android.util.AppInfo
+import com.anisync.android.util.DiagnosticLog
 import kotlin.system.exitProcess
 
 class CrashReportActivity : ComponentActivity() {
@@ -80,13 +81,9 @@ class CrashReportActivity : ComponentActivity() {
     }
 
     private fun copyReport(stackTrace: String) {
-        val payload = buildString {
-            append(AppInfo.formatted())
-            append("\n\n--- Stack trace ---\n")
-            append(stackTrace)
-        }
+        val payload = DiagnosticLog.reportText(this, stackTrace)
         val clipboard = getSystemService<ClipboardManager>() ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText("AniSync crash", payload))
+        clipboard.setPrimaryClip(ClipData.newPlainText("AniSync diagnostic report", payload))
     }
 
     private fun finishAndKill() {
