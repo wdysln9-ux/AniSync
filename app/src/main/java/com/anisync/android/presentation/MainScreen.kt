@@ -410,7 +410,7 @@ private fun CompactNavLayout(
                 )
             }
         }
-    ) { _ ->
+    ) { scaffoldPadding ->
         // Bar's occupied bottom space — used by scrollable tab content as bottom contentPadding so
         // the last item is reachable above the bar.
         //
@@ -433,9 +433,21 @@ private fun CompactNavLayout(
             fallbackInset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Scaffold padding is intentionally ignored to prevent the NavHost from remeasuring
-            // during bottom bar animations. AniSyncNavHost handles its own insets.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                // The anchored bar occupies Scaffold's bottom slot. Apply that slot's measured
+                // inset to the NavHost viewport; otherwise the pages are laid out behind the bar.
+                // Floating bars remain overlays and reserve their space through LocalMainNavBarInset.
+                .padding(
+                    bottom = if (navBarStyle == NavBarStyle.ANCHORED) {
+                        scaffoldPadding.calculateBottomPadding()
+                    } else {
+                        0.dp
+                    }
+                )
+        ) {
+            // The NavHost handles its own status-bar insets; only the anchored bottom slot is applied here.
             CompositionLocalProvider(LocalMainNavBarInset provides barInset) {
                 MainNavHost(
                     navController = navController,
