@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -394,7 +395,8 @@ private fun StudioDetailsContent(
             onImageClick = null,
             imageContent = { StudioCoverMark(covers = markCovers, onCoverClick = onMediaClick) },
             backdropCredit = backdrop?.second,
-            onBackdropClick = bannerAnimeId?.let { id -> { onMediaClick(id) } }
+            onBackdropClick = bannerAnimeId?.let { id -> { onMediaClick(id) } },
+            titleColor = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color.Black else Color.White
         )
     }
 
