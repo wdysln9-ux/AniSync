@@ -591,7 +591,7 @@ private fun ProfileTabPane(
 
         val showShareFab = uiState.showsShareFab(profile)
         val overviewColumns = maxWidth >= OverviewColumnsMinWidth
-        val bottomPadding = profileBottomPadding(showShareFab)
+        val bottomPadding = profileBottomPadding(showShareFab, uiState)
         val overviewBlocks = rememberOverviewBlocks(
             profile, uiState, onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick
         )
