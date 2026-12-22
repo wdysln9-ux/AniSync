@@ -286,6 +286,24 @@ private fun SubtitleStylePreviewText(
         android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color)
     )
     Box(Modifier.fillMaxWidth().background(Color(backgroundColor).copy(alpha = backgroundOpacity.coerceIn(0f, 1f))).padding(horizontal = 4.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+        // Draw the shadow on its own layer. Its spread must never stroke the
+        // foreground glyphs, otherwise changing shadow settings makes the
+        // subtitle font itself look bold (unlike AnimeW's separate shadow pass).
+        if (shadowRadiusDp > 0f || shadowDistanceDp > 0f || shadowSpreadDp > 0f || shadowWidthDp > 0f) {
+            AndroidView(factory = { ctx -> android.widget.TextView(ctx).apply {
+                gravity = android.view.Gravity.CENTER; includeFontPadding = false
+                setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
+            } }, update = { view ->
+                view.text = text
+                view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
+                view.typeface = face
+                view.setTextColor(withOpacity(shadowColor, 1f))
+                val spread = (shadowSpreadDp + shadowWidthDp) * density
+                view.paint.style = if (spread > 0f) android.graphics.Paint.Style.FILL_AND_STROKE else android.graphics.Paint.Style.FILL
+                view.paint.strokeWidth = spread * 2f
+                view.paint.setShadowLayer(shadowRadiusDp * density, dx, dy, shadowColor)
+            }, modifier = Modifier.fillMaxWidth())
+        }
         if (outlineWidthDp > 0f && android.graphics.Color.alpha(withOpacity(outlineColor, outlineOpacity)) > 0) {
             AndroidView(factory = { ctx -> android.widget.TextView(ctx).apply {
                 gravity = android.view.Gravity.CENTER; includeFontPadding = false
@@ -309,13 +327,9 @@ private fun SubtitleStylePreviewText(
             view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
             view.typeface = face
             view.setTextColor(withOpacity(textColor, textOpacity))
+            view.paint.style = android.graphics.Paint.Style.FILL
+            view.paint.strokeWidth = 0f
             view.paint.clearShadowLayer()
-            val spread = (shadowSpreadDp + shadowWidthDp) * density
-            view.paint.style = if (spread > 0f) android.graphics.Paint.Style.FILL_AND_STROKE else android.graphics.Paint.Style.FILL
-            view.paint.strokeWidth = spread * 2f
-            if (shadowRadiusDp > 0f || shadowDistanceDp > 0f || spread > 0f) {
-                view.paint.setShadowLayer(shadowRadiusDp * density, dx, dy, shadowColor)
-            }
         }, modifier = Modifier.fillMaxWidth())
     }
 }
