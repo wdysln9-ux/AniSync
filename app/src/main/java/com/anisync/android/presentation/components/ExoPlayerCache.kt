@@ -142,23 +142,23 @@ internal fun buildVideoExoPlayer(
     audioRenderer: EpisodeAudioRenderer = if (useWsolaAudio) EpisodeAudioRenderer.RUBBER_BAND else EpisodeAudioRenderer.MEDIA3_SONIC,
     preloadBufferPercent: Int? = null,
 ): ExoPlayer {
-    // Use Media3's native DefaultLoadControl directly. No wrapper or percentage gate.
-    // Allow up to 60 minutes of forward buffering for all media types.
-    val maxBufferMs = 60 * 60_000
-    val defaultLoadControl = DefaultLoadControl.Builder()
+    // Keep episode playback bounded in both media duration and sample-queue memory.
+    // The shared disk cache can retain downloaded bytes without keeping an hour of samples
+    // queued in each active ExoPlayer instance.
+    val isPreloadPlayer = preloadBufferPercent != null
+    val loadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
-            10_000,       // Keep enough forward data without delaying recovery on slow connections.
-            maxBufferMs,  // Maximum forward buffer: 60 minutes.
-            1_000,        // Start promptly after the first playable data arrives.
-            1_000         // Resume promptly after rebuffering.
+            if (isPreloadPlayer) 5_000 else 15_000,
+            if (isPreloadPlayer) 15_000 else 3 * 60_000,
+            1_000,
+            2_000
         )
-        // Keep several minutes behind the playhead available for backward seeking.
-        .setBackBuffer(4 * 60_000, true)
-        // The disk cache holds downloaded segments; prioritize time so buffering is not
-        // prematurely constrained by a small sample-queue byte threshold.
-        .setPrioritizeTimeOverSizeThresholds(true)
+        // The next-episode player only warms the opening segment; it does not need history.
+        .setBackBuffer(if (isPreloadPlayer) 0 else 30_000, !isPreloadPlayer)
+        // Respect Media3's byte target instead of allowing duration alone to grow sample queues.
+        .setTargetBufferBytes(if (isPreloadPlayer) 8 * 1024 * 1024 else 48 * 1024 * 1024)
+        .setPrioritizeTimeOverSizeThresholds(false)
         .build()
-    val loadControl = defaultLoadControl
 
     // Keep every available audio path selectable for direct A/B testing in episode playback.
     val renderersFactory = when (audioRenderer) {
