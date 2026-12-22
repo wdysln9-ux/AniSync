@@ -959,22 +959,17 @@ fun VideoPlayer(
     // which made Auto Next visibly pause between episodes.
     LaunchedEffect(exoPlayer, preloadUrl, preloadHeaders) {
         val nextUrl = preloadUrl?.takeIf { it.isNotBlank() && it != url } ?: return@LaunchedEffect
-        val nextPlayer = buildVideoExoPlayer(
-            context.applicationContext,
-            nextUrl,
-            muted = true,
-            loop = false,
-            autoPlay = false,
+        val preCacheSession = startNextEpisodeDiskPreCache(
+            context = context.applicationContext,
+            url = nextUrl,
             headers = preloadHeaders,
-            useWsolaAudio = useWsolaAudio,
-            audioRenderer = selectedAudioRenderer,
-            preloadBufferPercent = 80
+            maxBytes = 150L * 1024L * 1024L
         )
         try {
-            // prepare() starts reading the opening segment into the shared disk cache.
+            // Media3 downloads the next episode into the shared disk cache, not the RAM sample queue.
             awaitCancellation()
         } finally {
-            nextPlayer.release()
+            preCacheSession.close()
         }
     }
 
