@@ -14,6 +14,7 @@ import com.anisync.android.data.RefreshPolicy
 import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.RefreshModes
 import com.anisync.android.presentation.components.ExoPlayerCache
+import com.anisync.android.util.DiagnosticLog
 import androidx.work.Configuration
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -84,6 +85,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
     private val applicationScope = CoroutineScope(
         SupervisorJob() + CoroutineExceptionHandler { _, throwable ->
             Log.e("AniSyncApp", "Unhandled coroutine exception", throwable)
+            DiagnosticLog.append("AniSyncApp", "E", "Unhandled coroutine exception", throwable)
         } + Dispatchers.Default
     )
 
@@ -111,6 +113,8 @@ class AniSyncApplication : Application(), Configuration.Provider,
         super.onCreate()
 
         if (currentProcessName().endsWith(":crash")) return
+
+        DiagnosticLog.initialize(this)
 
         // Apply the saved light/dark choice to the resource configuration up front (before any window
         // is drawn) so the cold-start splash + window background follow the in-app theme, not only the
@@ -194,6 +198,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             if (throwable is OutOfMemoryError) {
                 Log.e("AniSyncCrash", "Out of memory — skipping crash report UI")
+                DiagnosticLog.append("AniSyncCrash", "F", "Out of memory on " + thread.name, throwable)
                 previous?.uncaughtException(thread, throwable)
                 Process.killProcess(Process.myPid())
                 exitProcess(10)
@@ -201,10 +206,12 @@ class AniSyncApplication : Application(), Configuration.Provider,
             }
             try {
                 Log.e("AniSyncCrash", "Uncaught exception on ${thread.name}", throwable)
+                DiagnosticLog.append("AniSyncCrash", "F", "Uncaught exception on " + thread.name, throwable)
                 val intent = CrashReportActivity.newIntent(this, throwable)
                 startActivity(intent)
             } catch (t: Throwable) {
                 Log.e("AniSyncCrash", "Failed to launch CrashReportActivity", t)
+                DiagnosticLog.append("AniSyncCrash", "E", "Failed to launch crash report screen", t)
                 previous?.uncaughtException(thread, throwable)
             } finally {
                 Process.killProcess(Process.myPid())
