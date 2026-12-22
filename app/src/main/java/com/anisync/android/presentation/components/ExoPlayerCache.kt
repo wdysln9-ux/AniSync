@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.C
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.preload.PreCacheHelper
 import androidx.media3.common.PlaybackException
@@ -223,6 +224,7 @@ internal fun startNextEpisodeDiskPreCache(
     context: Context,
     url: String,
     headers: Map<String, String> = emptyMap(),
+    trackSelectionParameters: TrackSelectionParameters? = null,
     maxBytes: Long = VideoDiskCacheBudget.NEXT_EPISODE_BYTES
 ): AutoCloseable {
     val appContext = context.applicationContext
@@ -237,6 +239,11 @@ internal fun startNextEpisodeDiskPreCache(
         upstream,
         thread.looper
     )
+        .apply {
+            if (trackSelectionParameters != null) {
+                setTrackSelectionParameters(trackSelectionParameters)
+            }
+        }
         .setListener(object : PreCacheHelper.Listener {
             override fun onPreCacheProgress(
                 mediaItem: MediaItem,
@@ -283,6 +290,7 @@ internal fun startForwardDiskCache(
     headers: Map<String, String> = emptyMap(),
     startPositionMs: Long = 0L,
     mimeType: String? = null,
+    trackSelectionParameters: TrackSelectionParameters? = null,
     maxBytes: Long = VideoDiskCacheBudget.FORWARD_BYTES
 ): AutoCloseable {
     val appContext = context.applicationContext
@@ -301,6 +309,11 @@ internal fun startForwardDiskCache(
         upstream,
         thread.looper
     )
+        .apply {
+            if (trackSelectionParameters != null) {
+                setTrackSelectionParameters(trackSelectionParameters)
+            }
+        }
         .setListener(object : PreCacheHelper.Listener {
             override fun onPreCacheProgress(
                 mediaItem: MediaItem,
