@@ -238,8 +238,6 @@ private class HysteresisCacheEvictor : CacheEvictor {
         }
     }
 
-    override fun requiresCache(): Boolean = true
-
     override fun requiresCacheSpanTouches(): Boolean = true
 
     private fun evictToTarget(cache: Cache) {
