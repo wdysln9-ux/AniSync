@@ -340,7 +340,7 @@ fun ProfileContent(
     }
 
     val showShareFab = uiState.showsShareFab(profile)
-    val bottomPadding = profileBottomPadding(showShareFab)
+    val bottomPadding = profileBottomPadding(showShareFab, uiState)
     if (uiState.selectedTab.isPage) {
         val whatsNewStore = LocalWhatsNew.current
         LaunchedEffect(uiState.selectedTab) {
@@ -1160,8 +1160,14 @@ internal fun ProfileRefreshList(
 
 /** Clears the share button when one floats, otherwise the bottom navigation. */
 @Composable
-internal fun profileBottomPadding(showShareFab: Boolean): Dp =
-    if (showShareFab) shareFabClearance() else LocalMainNavBarInset.current
+internal fun profileBottomPadding(showShareFab: Boolean, uiState: ProfileUiState): Dp =
+    when {
+        showShareFab -> shareFabClearance()
+        uiState.selectedTab == ProfileTab.OVERVIEW ||
+            (uiState.selectedTab == ProfileTab.STATS && uiState.selectedStatsView == StatsView.RECAPS) ->
+            LocalMainNavBarInset.current
+        else -> 0.dp
+    }
 
 /** A page's own rail: which favourites, which people, or which list is compared. */
 @Composable
