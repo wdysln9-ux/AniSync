@@ -5,6 +5,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessorChain
 import androidx.media3.common.audio.BaseAudioProcessor
+import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -365,23 +366,45 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
     }
 }
 
-/** Applies the custom WSOLA processor at every supported playback speed. */
+/** WSOLA is the primary time-stretch processor; Sonic is used only as a 2x fallback. */
 @UnstableApi
 internal class WsolaAudioProcessorChain : AudioProcessorChain {
     private val processor = WsolaAudioProcessor()
+    private val sonicProcessor = SonicAudioProcessor()
+    @Volatile private var useSonicFallback = false
 
-    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(processor)
+    // Keep both processors in the sink chain, but let only one change playback speed.
+    // WSOLA handles every speed except exact 2x, where Sonic is the compatibility fallback.
+    override fun getAudioProcessors(): Array<AudioProcessor> =
+        arrayOf(processor, sonicProcessor)
 
     override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {
         val speed = playbackParameters.speed.coerceIn(0.5f, 4f)
-        processor.setPlaybackSpeed(speed)
+        val useSonic = abs(speed - 2f) < 0.001f
+        if (useSonicFallback != useSonic) {
+            DiagnosticLog.appendAsync(
+                "AudioRenderer",
+                "I",
+                "renderer changed mode=" + (if (useSonic) "Sonic-2x fallback" else "WSOLA primary") + " speed=$speed"
+            )
+        }
+        useSonicFallback = useSonic
+        if (useSonic) {
+            processor.setPlaybackSpeed(1f)
+            sonicProcessor.setPitch(1f)
+            sonicProcessor.setSpeed(speed)
+        } else {
+            sonicProcessor.setSpeed(1f)
+            processor.setPlaybackSpeed(speed)
+        }
         return PlaybackParameters(speed, 1f)
     }
 
     override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean = false
 
     override fun getMediaDuration(playoutDuration: Long): Long =
-        processor.getMediaDuration(playoutDuration)
+        if (useSonicFallback) sonicProcessor.getMediaDuration(playoutDuration)
+        else processor.getMediaDuration(playoutDuration)
 
     override fun getSkippedOutputFrameCount(): Long = 0L
 }
