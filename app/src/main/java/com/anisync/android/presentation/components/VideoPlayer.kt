@@ -965,7 +965,7 @@ fun VideoPlayer(
             headers = headers,
             startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
             mimeType = mimeType,
-            maxBytes = 500L * 1024L * 1024L
+            maxBytes = VideoDiskCacheBudget.FORWARD_BYTES
         )
         try {
             awaitCancellation()
@@ -983,7 +983,7 @@ fun VideoPlayer(
             context = context.applicationContext,
             url = nextUrl,
             headers = preloadHeaders,
-            maxBytes = 150L * 1024L * 1024L
+            maxBytes = VideoDiskCacheBudget.NEXT_EPISODE_BYTES
         )
         try {
             // Media3 downloads the next episode into the shared disk cache, not the RAM sample queue.
