@@ -11,6 +11,7 @@ import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
  * Small, private, on-device diagnostic log.
@@ -23,6 +24,7 @@ object DiagnosticLog {
     private const val KEEP_BYTES = 384 * 1024L
     @Volatile private var appContext: Context? = null
     private val lock = Any()
+    private val asyncWriter = Executors.newSingleThreadExecutor { task -> Thread(task, "AniSync-DiagnosticLog").apply { isDaemon = true } }
 
     fun initialize(context: Context) {
         appContext = context.applicationContext
@@ -56,6 +58,11 @@ object DiagnosticLog {
                 }
             }
         }
+    }
+
+    /** Queues non-critical telemetry so player/audio callback threads never wait on disk I/O. */
+    fun appendAsync(tag: String, level: String, message: String, throwable: Throwable? = null) {
+        runCatching { asyncWriter.execute { append(tag, level, message, throwable) } }
     }
 
     /** Lightweight heap snapshot at meaningful diagnostic checkpoints only. */
