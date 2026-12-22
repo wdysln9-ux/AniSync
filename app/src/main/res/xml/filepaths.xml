@@ -2,4 +2,5 @@
 <paths>
     <external-cache-path name="apk" path="apk/" />
     <cache-path name="shared_images" path="shared/" />
+    <cache-path name="diagnostic_logs" path="diagnostic-logs/" />
 </paths>
