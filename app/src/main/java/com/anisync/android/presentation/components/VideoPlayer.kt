@@ -1516,7 +1516,10 @@ internal fun PlayerSurface(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var textureView by remember(exoPlayer) { mutableStateOf<TextureView?>(null) }
+    // Keep the TextureView itself stable when Auto Next swaps to the next cached ExoPlayer.
+    // Recreating it clears its buffer to black for a frame while the new decoder attaches.
+    // The same TextureView can be rebound to the new player by PlayerSurfaceRegistry below.
+    var textureView by remember { mutableStateOf<TextureView?>(null) }
     var subtitleCues by remember(exoPlayer) { mutableStateOf<List<Cue>>(emptyList()) }
     var videoSize by remember(exoPlayer) { mutableStateOf(exoPlayer.videoSize) }
     val cinematicEnabled = PlayerPreferences.cinematicEnabled(context)
