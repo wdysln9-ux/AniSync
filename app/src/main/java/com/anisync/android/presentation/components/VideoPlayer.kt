@@ -954,6 +954,26 @@ fun VideoPlayer(
         }
     }
 
+    // Keep up to 500 MiB of the selected episode ahead of the playhead on disk.
+    // This is independent of the active player's 64 MiB RAM sample queue.
+    LaunchedEffect(exoPlayer, url, headers, mimeType) {
+        val activeUrl = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+            ?.takeIf { it == url } ?: url
+        val forwardCacheSession = startForwardDiskCache(
+            context = context.applicationContext,
+            url = activeUrl,
+            headers = headers,
+            startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+            mimeType = mimeType,
+            maxBytes = 500L * 1024L * 1024L
+        )
+        try {
+            awaitCancellation()
+        } finally {
+            forwardCacheSession.close()
+        }
+    }
+
     // Start warming the next source as soon as its URL is resolved. Waiting for the
     // current episode's large forward buffer delayed this work until playback was nearly over,
     // which made Auto Next visibly pause between episodes.
