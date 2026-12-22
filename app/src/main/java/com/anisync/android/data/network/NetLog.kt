@@ -1,6 +1,7 @@
 package com.anisync.android.data.network
 
 import android.util.Log
+import com.anisync.android.util.DiagnosticLog
 
 /**
  * The network layer's logging seam.
@@ -19,14 +20,14 @@ internal object NetLog {
     var enabled: Boolean = true
 
     fun d(tag: String, message: () -> String) {
-        if (enabled) Log.d(tag, message())
+        if (enabled) message().let { Log.d(tag, it); DiagnosticLog.append(tag, "D", it) }
     }
 
     fun i(tag: String, message: () -> String) {
-        if (enabled) Log.i(tag, message())
+        if (enabled) message().let { Log.i(tag, it); DiagnosticLog.append(tag, "I", it) }
     }
 
     fun w(tag: String, message: () -> String) {
-        if (enabled) Log.w(tag, message())
+        if (enabled) message().let { Log.w(tag, it); DiagnosticLog.append(tag, "W", it) }
     }
 }
