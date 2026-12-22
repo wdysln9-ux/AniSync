@@ -957,13 +957,17 @@ fun VideoPlayer(
     // Keep up to 500 MiB of the selected episode ahead of the playhead on disk.
     // This is independent of the active player's 64 MiB RAM sample queue.
     LaunchedEffect(exoPlayer, url, headers, mimeType) {
-        val activeUrl = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
-            ?.takeIf { it == url } ?: url
+        val activeMediaUrl = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+        val activePositionMs = if (activeMediaUrl == url) {
+            exoPlayer.currentPosition.coerceAtLeast(0L)
+        } else {
+            0L
+        }
         val forwardCacheSession = startForwardDiskCache(
             context = context.applicationContext,
-            url = activeUrl,
+            url = url,
             headers = headers,
-            startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+            startPositionMs = activePositionMs,
             mimeType = mimeType,
             maxBytes = VideoDiskCacheBudget.FORWARD_BYTES
         )
