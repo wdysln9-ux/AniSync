@@ -89,6 +89,8 @@ object DiagnosticLog {
     }.getOrDefault(false)
 
     private fun redact(value: String): String = value
-        .replace(Regex("(?i)(authorization|bearer|token|password|passwd|session|api[_-]?key)([\\s:=]+)[^\\s&]+"), "$1$2<redacted>")
+        .replace(Regex("(?i)(authorization|bearer|token|password|passwd|session|api[_-]?key)([\\s:=]+)[^\\s&]+")) { match ->
+            "${match.groupValues[1]}${match.groupValues[2]}<redacted>"
+        }
         .replace(Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"), "<email>")
 }
