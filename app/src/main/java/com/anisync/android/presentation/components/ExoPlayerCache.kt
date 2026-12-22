@@ -337,14 +337,15 @@ internal fun startForwardDiskCache(
 }
 
 /**
- * LRU cache evictor with a 1 GiB disk-cache budget. Once the shared cache reaches
- * the budget, remove the oldest spans until it falls to 960 MiB. This is disk storage;
- * the active player's sample queues remain separately bounded by DefaultLoadControl.
+ * LRU cache evictor with a 1 GiB disk-cache budget. The forward and next-episode
+ * prefetchers have their own 500/150 MiB ceilings; the remaining approximately 350 MiB
+ * is available to retain recently played data. LRU spans are aged out first. This is
+ * disk storage; active-player sample queues remain separately bounded by DefaultLoadControl.
  */
 @OptIn(UnstableApi::class)
 private class HysteresisCacheEvictor : CacheEvictor {
     private val triggerBytes = VideoDiskCacheBudget.TOTAL_BYTES
-    private val targetBytes = 960L * 1024L * 1024L
+    private val targetBytes = 1_000L * 1024L * 1024L
     private val leastRecentlyUsed = java.util.TreeSet<CacheSpan>(
         compareBy<CacheSpan> { it.lastTouchTimestamp }
             .thenBy { it.key }
@@ -388,7 +389,9 @@ private class HysteresisCacheEvictor : CacheEvictor {
 }
 
 /**
- * Shared persistent cache for streamed video. Its LRU budget is 1 GiB on disk.
+ * Shared persistent cache for streamed video. Its LRU budget is 1 GiB on disk:
+ * 500 MiB forward, 350 MiB rolling history, and 150 MiB next-episode prefetch.
+ * The rolling-history share is the remaining capacity, managed by the shared LRU evictor.
  * Playback sample queues are independent and are not expanded to match this budget.
  */
 @OptIn(UnstableApi::class)
