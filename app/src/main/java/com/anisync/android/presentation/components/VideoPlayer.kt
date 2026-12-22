@@ -150,6 +150,7 @@ import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.anisync.android.R
 import com.anisync.android.presentation.util.shimmerEffect
 import com.anisync.android.util.SubtitleTranslationUtils
+import com.anisync.android.util.DiagnosticLog
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -744,6 +745,7 @@ fun VideoPlayer(
             FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
             val selectedLanguage = preferredSubtitleLanguage(subtitleTracks)
             FullscreenVideoBridge.selectedSubtitleLanguage.value = selectedLanguage
+            DiagnosticLog.append("VideoPlayer", "I", "setMediaItem mimeType=$mimeType subtitleTracks=${subtitleConfigurations.size} wsola=$useWsolaAudio")
             exoPlayer.setMediaItem(
                 MediaItem.Builder()
                     .setUri(url)
@@ -862,10 +864,12 @@ fun VideoPlayer(
             }
 
             override fun onIsPlayingChanged(isPlayingNow: Boolean) {
+                DiagnosticLog.append("VideoPlayer", "I", "isPlaying=$isPlayingNow state=${exoPlayer.playbackState} positionMs=${exoPlayer.currentPosition.coerceAtLeast(0L)}")
                 isPlaying = isPlayingNow
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                DiagnosticLog.append("VideoPlayer", "I", "playbackState=$playbackState playWhenReady=${exoPlayer.playWhenReady} isPlaying=${exoPlayer.isPlaying} positionMs=${exoPlayer.currentPosition.coerceAtLeast(0L)} bufferedMs=${exoPlayer.bufferedPosition.coerceAtLeast(0L)}")
                 if (playbackState == Player.STATE_READY &&
                     exoPlayer.playWhenReady && !exoPlayer.isPlaying
                 ) {
@@ -887,9 +891,16 @@ fun VideoPlayer(
                 if (exoPlayer.playbackState != Player.STATE_IDLE) return
                 android.util.Log.e(
                     "VideoPlayer",
-                    "Playback error for URL: $url, code: ${error.errorCode}, message: ${error.message}",
+                    "Playback error code: ${error.errorCode}, message: ${error.message}",
                     error
                 )
+                DiagnosticLog.append(
+                    "VideoPlayer",
+                    "E",
+                    "Playback error code=${error.errorCode} name=${error.errorCodeName} state=${exoPlayer.playbackState} positionMs=${exoPlayer.currentPosition.coerceAtLeast(0L)}",
+                    error
+                )
+                DiagnosticLog.appendMemorySnapshot("player-error")
                 playerState = PlayerState.Error
                 errorMessage = playbackErrorMessage(context, error)
             }
@@ -905,7 +916,9 @@ fun VideoPlayer(
             videoAspectRatio = exoPlayer.videoSize.displayAspectRatio()
         }
         isPlaying = exoPlayer.isPlaying
-        exoPlayer.setPlaybackParameters(PlaybackParameters(playbackSpeedOverride ?: PlayerPreferences.playbackSpeed(context), 1f))
+        val initialSpeed = playbackSpeedOverride ?: PlayerPreferences.playbackSpeed(context)
+        DiagnosticLog.append("VideoPlayer", "I", "player attached state=${exoPlayer.playbackState} speed=$initialSpeed wsola=$useWsolaAudio")
+        exoPlayer.setPlaybackParameters(PlaybackParameters(initialSpeed, 1f))
         exoPlayer.volume = if (PlayerPreferences.isMuted(context, startMuted)) 0f else FullscreenVideoBridge.volumeGain.floatValue
         isMuted = exoPlayer.volume == 0f
         exoPlayer.addListener(listener)
