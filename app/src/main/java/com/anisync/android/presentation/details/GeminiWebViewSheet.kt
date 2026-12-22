@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.details
 
+import android.view.MotionEvent
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
@@ -17,8 +18,40 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 
 /**
+ * Lets the WebView own vertical gestures while it can scroll, instead of letting the
+ * surrounding Compose bottom sheet interpret those gestures as a sheet drag.
+ * At the top/bottom edge, gestures can be handed back to the sheet.
+ */
+private class ScrollAwareWebView(context: android.content.Context) : WebView(context) {
+    private var lastTouchY = 0f
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                lastTouchY = event.y
+                parent?.requestDisallowInterceptTouchEvent(true)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val deltaY = event.y - lastTouchY
+                val webViewCanConsume = when {
+                    deltaY > 0f -> canScrollVertically(-1)
+                    deltaY < 0f -> canScrollVertically(1)
+                    else -> true
+                }
+                parent?.requestDisallowInterceptTouchEvent(webViewCanConsume)
+                lastTouchY = event.y
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+}
+
+/**
  * Hosts the official ChatGPT website inside the detail page's full-height modal sheet.
- * The WebView keeps the browser chrome hidden while leaving Gemini's own interface intact.
+ * The WebView keeps the browser chrome hidden while leaving ChatGPT's own interface intact.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,7 +69,7 @@ internal fun GeminiWebViewSheet(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
-                WebView(context).apply {
+                ScrollAwareWebView(context).apply {
                     settings.apply {
                         javaScriptEnabled = true
                         domStorageEnabled = true
