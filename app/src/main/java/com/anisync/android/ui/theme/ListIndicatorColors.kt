@@ -46,6 +46,9 @@ fun listIndicatorColor(kind: ListIndicatorKind): ListIndicatorColor =
  */
 fun listIndicatorArtColor(kind: ListIndicatorKind): ListIndicatorColor = kind.tokens().inverted()
 
+/** Stable accent used for the remaining-episodes dot over its dark scrim. */
+fun listIndicatorAccentColor(kind: ListIndicatorKind): Color = kind.tokens().content
+
 private fun ListIndicatorKind.tokens(): ListIndicatorColor = when (this) {
     ListIndicatorKind.WATCHING -> WatchingDark
     ListIndicatorKind.REPEATING -> RepeatingDark
