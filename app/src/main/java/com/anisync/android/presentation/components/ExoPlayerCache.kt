@@ -203,13 +203,14 @@ internal fun buildVideoExoPlayer(
 }
 
 /**
- * LRU cache evictor with hysteresis: once the cache reaches 1 GB, remove the oldest
- * spans until it falls to 900 MB. The 1.2 GB hard limit remains a safety ceiling.
+ * LRU cache evictor with a 1 GiB disk-cache budget. Once the shared cache reaches
+ * the budget, remove the oldest spans until it falls to 960 MiB. This is disk storage;
+ * the active player's sample queues remain separately bounded by DefaultLoadControl.
  */
 @OptIn(UnstableApi::class)
 private class HysteresisCacheEvictor : CacheEvictor {
-    private val triggerBytes = 1_000L * 1024L * 1024L
-    private val targetBytes = 900L * 1024L * 1024L
+    private val triggerBytes = 1_024L * 1024L * 1024L
+    private val targetBytes = 960L * 1024L * 1024L
     private val leastRecentlyUsed = java.util.TreeSet<CacheSpan>(
         compareBy<CacheSpan> { it.lastTouchTimestamp }
             .thenBy { it.key }
@@ -253,12 +254,12 @@ private class HysteresisCacheEvictor : CacheEvictor {
 }
 
 /**
- * Shared persistent cache for streamed video. Cleanup starts at 1 GB and trims toward
- * 900 MB; 1.2 GB remains the hard safety limit.
+ * Shared persistent cache for streamed video. Its LRU budget is 1 GiB on disk.
+ * Playback sample queues are independent and are not expanded to match this budget.
  */
 @OptIn(UnstableApi::class)
 internal object SharedVideoDiskCache {
-    private const val MAX_CACHE_BYTES = 1_200L * 1024L * 1024L
+    private const val MAX_CACHE_BYTES = 1_024L * 1024L * 1024L
     @Volatile private var instance: SimpleCache? = null
 
     fun get(context: Context): Cache = instance ?: synchronized(this) {
