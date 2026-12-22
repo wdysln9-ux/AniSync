@@ -73,7 +73,7 @@ import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.ListIndicatorKind
 import com.anisync.android.presentation.components.personalScoreTint
-import com.anisync.android.ui.theme.listIndicatorColor
+import com.anisync.android.ui.theme.listIndicatorAccentColor
 import com.anisync.android.util.getTitle
 
 internal const val PosterAspect = 171f / 243f
@@ -531,7 +531,7 @@ internal fun PosterStateChip(
                 modifier = Modifier
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(listIndicatorColor(ListIndicatorKind.WATCHING).content)
+                    .background(listIndicatorAccentColor(ListIndicatorKind.WATCHING))
             )
         } else {
             Icon(
