@@ -2928,7 +2928,7 @@ internal fun VideoControlsOverlay(
                                     androidx.compose.material3.Switch(checked = cinematicEnabled, onCheckedChange = { enabled -> cinematicEnabled = enabled; PlayerPreferences.setCinematicEnabled(context, enabled); onCinematicLightingChange(if (enabled) cinematicIntensity else 0f) })
                                 }
                                 Text("Resolusi background")
-                                Slider(value = cinematicResolutionPercent, onValueChange = { val snapped = if (kotlin.math.abs(it - 50f) <= 2.5f) 50f else it; cinematicResolutionPercent = snapped; FullscreenVideoBridge.cinematicResolutionPercent.floatValue = snapped }, onValueChangeFinished = { PlayerPreferences.setCinematicResolutionPercent(context, cinematicResolutionPercent) }, valueRange = 0f..100f, enabled = cinematicEnabled)
+                                Slider(value = cinematicResolutionPercent, onValueChange = { val snapped = if (kotlin.math.abs(it - 50f) <= 2.5f) 50f else it; cinematicResolutionPercent = snapped; FullscreenVideoBridge.cinematicResolutionPercent.floatValue = snapped }, onValueChangeFinished = { PlayerPreferences.setCinematicResolutionPercent(context, cinematicResolutionPercent) }, valueRange = 0f..150f, enabled = cinematicEnabled)
                                 Text("Blur")
                                 Slider(value = cinematicBlur, onValueChange = { val snapped = if (kotlin.math.abs(it - 30f) <= 1.5f) 30f else it; cinematicBlur = snapped; FullscreenVideoBridge.cinematicBlur.floatValue = snapped }, onValueChangeFinished = { PlayerPreferences.setCinematicBlur(context, cinematicBlur) }, valueRange = 0f..100f, enabled = cinematicEnabled)
                                 Text("Kecerahan")
