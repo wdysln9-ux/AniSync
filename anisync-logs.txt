@@ -1,0 +1,769 @@
+AniSync diagnostic report
+App version: 3.5.47
+Device information: Android 13 (API 33)
+Supported ABIs: (arm64-v8a, armeabi-v7a, armeabi)
+Build type: release
+System logcat is not included; Android restricts it for release apps.
+
+--- AniSync event log ---
+2026-12-22 11:52:20.564 I/AniSync [main]: Application started
+2026-12-22 11:52:21.230 D/RequestCoalescer [DefaultDispatcher-worker-8]: AniSyncNet event=fetch op=GetMediaBySort
+2026-12-22 11:52:21.241 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Interactive remaining=29 in_flight=1
+2026-12-22 11:52:22.146 W/Memory [main]: onTrimMemory level=5
+2026-12-22 11:52:22.148 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=17827KB heapAllocated=262144KB heapMax=262144KB nativeHeap=21003KB
+2026-12-22 11:52:22.226 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:52:22.227 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=17893KB heapAllocated=65536KB heapMax=262144KB nativeHeap=20890KB
+2026-12-22 11:52:25.214 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetMediaBySort source=untagged priority=Interactive cost=1 outcome=Ok left=29 waited_ms=4
+2026-12-22 11:52:26.309 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:52:26.310 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=24910KB heapAllocated=65536KB heapMax=262144KB nativeHeap=30031KB
+2026-12-22 11:52:29.958 W/Memory [main]: onTrimMemory level=20
+2026-12-22 11:52:29.961 I/Memory [main]: snapshot reason=onTrimMemory-level-20 heapUsed=41474KB heapAllocated=65536KB heapMax=262144KB nativeHeap=32156KB
+2026-12-22 11:52:29.980 W/Memory [main]: onTrimMemory level=80
+2026-12-22 11:52:29.992 I/Memory [main]: snapshot reason=onTrimMemory-level-80 heapUsed=41540KB heapAllocated=65536KB heapMax=262144KB nativeHeap=32017KB
+2026-12-22 11:52:31.094 D/RequestCoalescer [DefaultDispatcher-worker-8]: AniSyncNet event=fetch op=GetViewer
+2026-12-22 11:52:31.105 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Interactive remaining=28 in_flight=1
+2026-12-22 11:52:33.493 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetViewer source=account.identify priority=Interactive cost=1 outcome=Ok left=29 waited_ms=11
+2026-12-22 11:52:33.496 I/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=drift op=GetViewer extra=-1 remaining=29
+2026-12-22 11:52:33.578 D/RequestCoalescer [DefaultDispatcher-worker-13]: AniSyncNet event=fetch op=GetFullUserProfile
+2026-12-22 11:52:33.580 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetViewer
+2026-12-22 11:52:33.582 D/RateLimitGate [DefaultDispatcher-worker-13]: AniSyncNet event=admit priority=Interactive remaining=27 in_flight=1
+2026-12-22 11:52:33.703 D/RateLimitGate [DefaultDispatcher-worker-10]: AniSyncNet event=admit priority=Interactive remaining=26 in_flight=2
+2026-12-22 11:52:34.064 D/RequestCoalescer [DefaultDispatcher-worker-15]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 11:52:34.067 D/RequestCoalescer [DefaultDispatcher-worker-27]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 11:52:34.069 D/RateLimitGate [DefaultDispatcher-worker-27]: AniSyncNet event=admit priority=Background remaining=25 in_flight=3
+2026-12-22 11:52:34.191 D/RateLimitGate [DefaultDispatcher-worker-15]: AniSyncNet event=admit priority=Background remaining=24 in_flight=4
+2026-12-22 11:52:34.328 D/RequestLedger [DefaultDispatcher-worker-13]: AniSyncNet event=request op=GetFullUserProfile source=untagged priority=Interactive cost=1 outcome=Ok left=28 waited_ms=3
+2026-12-22 11:52:34.331 D/RequestLedger [DefaultDispatcher-worker-10]: AniSyncNet event=request op=GetViewer source=options.pull priority=Interactive cost=1 outcome=Ok left=27 waited_ms=122
+2026-12-22 11:52:34.438 D/RequestCoalescer [DefaultDispatcher-worker-8]: AniSyncNet event=fetch op=GetUserActivities
+2026-12-22 11:52:34.440 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Interactive remaining=23 in_flight=3
+2026-12-22 11:52:34.568 D/RequestLedger [DefaultDispatcher-worker-27]: AniSyncNet event=request op=GetUserLibrary source=worker.library priority=Background cost=1 outcome=Ok left=26 waited_ms=1
+2026-12-22 11:52:35.071 D/RequestLedger [DefaultDispatcher-worker-15]: AniSyncNet event=request op=GetUserLibrary source=worker.library priority=Background cost=1 outcome=Ok left=25 waited_ms=124
+2026-12-22 11:52:35.186 D/RequestCoalescer [DefaultDispatcher-worker-21]: AniSyncNet event=fetch op=GetMediaTags
+2026-12-22 11:52:35.189 D/RateLimitGate [DefaultDispatcher-worker-21]: AniSyncNet event=admit priority=Background remaining=22 in_flight=2
+2026-12-22 11:52:36.545 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetUserActivities source=untagged priority=Interactive cost=1 outcome=Ok left=24 waited_ms=1
+2026-12-22 11:52:36.574 D/RequestLedger [DefaultDispatcher-worker-21]: AniSyncNet event=request op=GetMediaTags source=worker.library priority=Background cost=1 outcome=Ok left=23 waited_ms=1
+2026-12-22 11:52:37.356 D/RequestCoalescer [DefaultDispatcher-worker-8]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 11:52:37.362 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Interactive remaining=21 in_flight=1
+2026-12-22 11:52:38.067 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetUserLibrary source=untagged priority=Interactive cost=1 outcome=Ok left=22 waited_ms=3
+2026-12-22 11:52:39.986 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:52:39.988 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=157896KB heapAllocated=157896KB heapMax=262144KB nativeHeap=40813KB
+2026-12-22 11:52:40.415 D/RequestCoalescer [DefaultDispatcher-worker-22]: AniSyncNet event=fetch op=GetLibraryTags
+2026-12-22 11:52:40.418 D/RateLimitGate [DefaultDispatcher-worker-22]: AniSyncNet event=admit priority=Background remaining=20 in_flight=1
+2026-12-22 11:52:41.412 D/RequestLedger [DefaultDispatcher-worker-22]: AniSyncNet event=request op=GetLibraryTags source=worker.library priority=Background cost=1 outcome=Ok left=21 waited_ms=2
+2026-12-22 11:52:41.456 W/Memory [main]: onTrimMemory level=5
+2026-12-22 11:52:41.458 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=82653KB heapAllocated=82653KB heapMax=262144KB nativeHeap=44094KB
+2026-12-22 11:52:42.519 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:52:42.520 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=50418KB heapAllocated=63746KB heapMax=262144KB nativeHeap=41873KB
+2026-12-22 11:52:42.729 D/RequestCoalescer [DefaultDispatcher-worker-8]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 11:52:42.731 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Interactive remaining=19 in_flight=1
+2026-12-22 11:52:43.089 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetUserLibrary source=untagged priority=Interactive cost=1 outcome=Ok left=20 waited_ms=2
+2026-12-22 11:52:43.741 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:52:43.742 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=48522KB heapAllocated=63746KB heapMax=262144KB nativeHeap=45168KB
+2026-12-22 11:52:45.607 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:52:45.608 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=49324KB heapAllocated=63746KB heapMax=262144KB nativeHeap=43937KB
+2026-12-22 11:52:45.920 W/Memory [main]: onTrimMemory level=20
+2026-12-22 11:52:45.923 I/Memory [main]: snapshot reason=onTrimMemory-level-20 heapUsed=49389KB heapAllocated=63746KB heapMax=262144KB nativeHeap=43772KB
+2026-12-22 11:52:45.933 W/Memory [main]: onTrimMemory level=40
+2026-12-22 11:52:45.935 I/Memory [main]: snapshot reason=onTrimMemory-level-40 heapUsed=49407KB heapAllocated=63746KB heapMax=262144KB nativeHeap=43544KB
+2026-12-22 11:52:46.427 W/Memory [main]: onTrimMemory level=60
+2026-12-22 11:52:46.521 I/Memory [main]: snapshot reason=onTrimMemory-level-60 heapUsed=49440KB heapAllocated=63746KB heapMax=262144KB nativeHeap=43322KB
+2026-12-22 11:52:46.637 W/Memory [main]: onTrimMemory level=60
+2026-12-22 11:52:46.650 I/Memory [main]: snapshot reason=onTrimMemory-level-60 heapUsed=49458KB heapAllocated=63746KB heapMax=262144KB nativeHeap=43351KB
+2026-12-22 11:52:46.703 W/Memory [main]: onTrimMemory level=80
+2026-12-22 11:52:46.705 I/Memory [main]: snapshot reason=onTrimMemory-level-80 heapUsed=49475KB heapAllocated=63746KB heapMax=262144KB nativeHeap=43369KB
+2026-12-22 11:52:50.248 D/RequestCoalescer [DefaultDispatcher-worker-15]: AniSyncNet event=fetch op=GetViewer
+2026-12-22 11:52:50.251 D/RateLimitGate [DefaultDispatcher-worker-15]: AniSyncNet event=admit priority=Background remaining=18 in_flight=1
+2026-12-22 11:52:50.612 D/RequestCoalescer [DefaultDispatcher-worker-20]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 11:52:50.614 D/RateLimitGate [DefaultDispatcher-worker-20]: AniSyncNet event=admit priority=Interactive remaining=17 in_flight=2
+2026-12-22 11:52:50.780 D/RequestLedger [DefaultDispatcher-worker-15]: AniSyncNet event=request op=GetViewer source=badge.refresh priority=Background cost=1 outcome=Ok left=19 waited_ms=2
+2026-12-22 11:52:51.131 D/RequestLedger [DefaultDispatcher-worker-20]: AniSyncNet event=request op=GetUserLibrary source=untagged priority=Interactive cost=1 outcome=Ok left=18 waited_ms=1
+2026-12-22 11:52:56.705 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:52:56.706 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=59704KB heapAllocated=76327KB heapMax=262144KB nativeHeap=52285KB
+2026-12-22 11:52:56.810 D/RequestCoalescer [DefaultDispatcher-worker-13]: AniSyncNet event=fetch op=GetUserPeopleCounts
+2026-12-22 11:52:56.814 D/RequestCoalescer [DefaultDispatcher-worker-22]: AniSyncNet event=fetch op=GetUserReviews
+2026-12-22 11:52:56.817 D/RequestCoalescer [DefaultDispatcher-worker-20]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 11:52:56.820 D/RateLimitGate [DefaultDispatcher-worker-22]: AniSyncNet event=admit priority=Interactive remaining=16 in_flight=1
+2026-12-22 11:52:56.939 D/RateLimitGate [DefaultDispatcher-worker-21]: AniSyncNet event=admit priority=Interactive remaining=15 in_flight=2
+2026-12-22 11:52:57.059 D/RateLimitGate [DefaultDispatcher-worker-13]: AniSyncNet event=admit priority=Interactive remaining=13 in_flight=3
+2026-12-22 11:52:57.423 D/RequestCoalescer [DefaultDispatcher-worker-16]: AniSyncNet event=fetch op=GetUserStatistics
+2026-12-22 11:52:57.426 D/RateLimitGate [DefaultDispatcher-worker-16]: AniSyncNet event=admit priority=Interactive remaining=12 in_flight=4
+2026-12-22 11:52:57.427 D/RequestCoalescer [DefaultDispatcher-worker-6]: AniSyncNet event=fetch op=GetFullUserProfile
+2026-12-22 11:52:57.552 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Interactive remaining=10 in_flight=5
+2026-12-22 11:52:57.855 D/RequestLedger [DefaultDispatcher-worker-22]: AniSyncNet event=request op=GetUserReviews source=untagged priority=Interactive cost=1 outcome=Ok left=17 waited_ms=16
+2026-12-22 11:52:57.928 D/RequestLedger [DefaultDispatcher-worker-13]: AniSyncNet event=request op=GetUserPeopleCounts source=untagged priority=Interactive cost=2 outcome=Ok left=14 waited_ms=228
+2026-12-22 11:52:57.932 D/RequestLedger [DefaultDispatcher-worker-21]: AniSyncNet event=request op=GetUserLibrary source=untagged priority=Interactive cost=1 outcome=Ok left=16 waited_ms=121
+2026-12-22 11:52:59.463 D/RequestCoalescer [DefaultDispatcher-worker-22]: AniSyncNet event=fetch op=GetPaginatedMedia
+2026-12-22 11:52:59.464 D/RequestCoalescer [DefaultDispatcher-worker-6]: AniSyncNet event=fetch op=GetRecentReviews
+2026-12-22 11:52:59.465 D/RequestCoalescer [DefaultDispatcher-worker-10]: AniSyncNet event=fetch op=GetPaginatedMedia
+2026-12-22 11:52:59.466 D/RequestCoalescer [DefaultDispatcher-worker-13]: AniSyncNet event=fetch op=GetPaginatedMedia
+2026-12-22 11:52:59.467 D/RequestCoalescer [DefaultDispatcher-worker-11]: AniSyncNet event=fetch op=AiringSchedule
+2026-12-22 11:52:59.468 D/RequestCoalescer [DefaultDispatcher-worker-5]: AniSyncNet event=fetch op=GetPaginatedMedia
+2026-12-22 11:52:59.469 D/RateLimitGate [DefaultDispatcher-worker-6]: AniSyncNet event=admit priority=Interactive remaining=15 in_flight=3
+2026-12-22 11:52:59.587 D/RateLimitGate [DefaultDispatcher-worker-11]: AniSyncNet event=admit priority=Interactive remaining=14 in_flight=4
+2026-12-22 11:52:59.708 D/RateLimitGate [DefaultDispatcher-worker-5]: AniSyncNet event=admit priority=Interactive remaining=13 in_flight=5
+2026-12-22 11:52:59.829 D/RateLimitGate [DefaultDispatcher-worker-23]: AniSyncNet event=admit priority=Interactive remaining=12 in_flight=6
+2026-12-22 11:52:59.951 D/RateLimitGate [DefaultDispatcher-worker-1]: AniSyncNet event=admit priority=Interactive remaining=11 in_flight=7
+2026-12-22 11:53:00.071 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Interactive remaining=10 in_flight=8
+2026-12-22 11:53:00.764 D/RequestLedger [DefaultDispatcher-worker-16]: AniSyncNet event=request op=GetUserStatistics source=untagged priority=Interactive cost=1 outcome=Ok left=13 waited_ms=5
+2026-12-22 11:53:00.766 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetFullUserProfile source=untagged priority=Interactive cost=2 outcome=Ok left=11 waited_ms=121
+2026-12-22 11:53:00.768 D/RequestLedger [DefaultDispatcher-worker-6]: AniSyncNet event=request op=GetRecentReviews source=untagged priority=Interactive cost=1 outcome=Ok left=10 waited_ms=4
+2026-12-22 11:53:00.806 D/RequestCoalescer [DefaultDispatcher-worker-8]: AniSyncNet event=fetch op=GetUserActivities
+2026-12-22 11:53:00.810 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Interactive remaining=9 in_flight=6
+2026-12-22 11:53:02.947 D/RequestLedger [DefaultDispatcher-worker-5]: AniSyncNet event=request op=GetPaginatedMedia source=untagged priority=Interactive cost=1 outcome=Ok left=8 waited_ms=242
+2026-12-22 11:53:03.527 D/RequestCoalescer [DefaultDispatcher-worker-25]: AniSyncNet event=fetch op=GetRecentReviews
+2026-12-22 11:53:03.529 D/RateLimitGate [DefaultDispatcher-worker-25]: AniSyncNet event=admit priority=Interactive remaining=7 in_flight=6
+2026-12-22 11:53:04.125 D/RequestLedger [DefaultDispatcher-worker-11]: AniSyncNet event=request op=AiringSchedule source=untagged priority=Interactive cost=1 outcome=Ok left=9 waited_ms=120
+2026-12-22 11:53:04.141 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetPaginatedMedia source=untagged priority=Interactive cost=1 outcome=Ok left=5 waited_ms=602
+2026-12-22 11:53:04.220 D/RequestLedger [DefaultDispatcher-worker-23]: AniSyncNet event=request op=GetPaginatedMedia source=untagged priority=Interactive cost=1 outcome=Ok left=7 waited_ms=362
+2026-12-22 11:53:04.289 D/RequestLedger [DefaultDispatcher-worker-1]: AniSyncNet event=request op=GetPaginatedMedia source=untagged priority=Interactive cost=1 outcome=Ok left=6 waited_ms=488
+2026-12-22 11:53:04.319 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetUserActivities source=untagged priority=Interactive cost=1 outcome=Ok left=4 waited_ms=2
+2026-12-22 11:53:10.073 W/Memory [main]: onTrimMemory level=5
+2026-12-22 11:53:10.074 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=65053KB heapAllocated=74591KB heapMax=262144KB nativeHeap=61858KB
+2026-12-22 11:53:12.405 D/RequestLedger [DefaultDispatcher-worker-25]: AniSyncNet event=request op=GetRecentReviews source=untagged priority=Interactive cost=1 outcome=Ok left=3 waited_ms=2
+2026-12-22 11:53:14.689 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:53:14.691 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=48237KB heapAllocated=69900KB heapMax=262144KB nativeHeap=56661KB
+2026-12-22 11:53:18.207 W/Memory [main]: onTrimMemory level=5
+2026-12-22 11:53:18.208 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=49375KB heapAllocated=69900KB heapMax=262144KB nativeHeap=56732KB
+2026-12-22 11:53:24.996 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:53:24.997 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=54459KB heapAllocated=69900KB heapMax=262144KB nativeHeap=59751KB
+2026-12-22 11:53:25.038 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:53:25.039 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=54508KB heapAllocated=69900KB heapMax=262144KB nativeHeap=59703KB
+2026-12-22 11:53:35.456 W/Memory [main]: onTrimMemory level=5
+2026-12-22 11:53:35.458 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=63154KB heapAllocated=69900KB heapMax=262144KB nativeHeap=60566KB
+2026-12-22 11:53:45.995 D/RequestCoalescer [DefaultDispatcher-worker-27]: AniSyncNet event=fetch op=GetMediaFollowing
+2026-12-22 11:53:45.998 D/RateLimitGate [DefaultDispatcher-worker-27]: AniSyncNet event=deferred priority=Prefetch wait_s=19 blocked=false
+2026-12-22 11:53:45.999 D/RequestCoalescer [DefaultDispatcher-worker-20]: AniSyncNet event=fetch op=GetForumThreads
+2026-12-22 11:53:45.999 D/RequestLedger [DefaultDispatcher-worker-27]: AniSyncNet event=request op=GetMediaFollowing source=untagged priority=Prefetch cost=1 outcome=Deferred left=null waited_ms=2
+2026-12-22 11:53:46.001 D/RateLimitGate [DefaultDispatcher-worker-20]: AniSyncNet event=deferred priority=Prefetch wait_s=19 blocked=false
+2026-12-22 11:53:46.003 D/RequestLedger [DefaultDispatcher-worker-20]: AniSyncNet event=request op=GetForumThreads source=untagged priority=Prefetch cost=1 outcome=Deferred left=null waited_ms=2
+2026-12-22 11:53:46.128 D/RequestCoalescer [DefaultDispatcher-worker-27]: AniSyncNet event=fetch op=GetMediaDetails
+2026-12-22 11:53:46.130 D/RateLimitGate [DefaultDispatcher-worker-27]: AniSyncNet event=admit priority=Interactive remaining=2 in_flight=1
+2026-12-22 11:53:46.640 D/RequestLedger [DefaultDispatcher-worker-27]: AniSyncNet event=request op=GetMediaDetails source=untagged priority=Interactive cost=1 outcome=Ok left=29 waited_ms=2
+2026-12-22 11:53:47.156 W/Memory [main]: onTrimMemory level=5
+2026-12-22 11:53:47.157 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=59351KB heapAllocated=74291KB heapMax=262144KB nativeHeap=65995KB
+2026-12-22 11:53:47.734 D/RequestCoalescer [DefaultDispatcher-worker-5]: AniSyncNet event=fetch op=GetMediaRecommendations
+2026-12-22 11:53:47.737 D/RateLimitGate [DefaultDispatcher-worker-5]: AniSyncNet event=admit priority=Prefetch remaining=28 in_flight=1
+2026-12-22 11:53:47.738 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetMediaRelations
+2026-12-22 11:53:47.752 D/RequestCoalescer [DefaultDispatcher-worker-11]: AniSyncNet event=fetch op=GetMediaStaff
+2026-12-22 11:53:47.754 D/RequestCoalescer [DefaultDispatcher-worker-15]: AniSyncNet event=fetch op=GetMediaCharacters
+2026-12-22 11:53:47.755 D/RequestCoalescer [DefaultDispatcher-worker-1]: AniSyncNet event=fetch op=GetMediaStats
+2026-12-22 11:53:47.857 D/RateLimitGate [DefaultDispatcher-worker-23]: AniSyncNet event=admit priority=Interactive remaining=27 in_flight=2
+2026-12-22 11:53:47.978 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Prefetch remaining=26 in_flight=3
+2026-12-22 11:53:48.099 D/RateLimitGate [DefaultDispatcher-worker-15]: AniSyncNet event=admit priority=Prefetch remaining=25 in_flight=4
+2026-12-22 11:53:48.219 D/RateLimitGate [DefaultDispatcher-worker-24]: AniSyncNet event=admit priority=Prefetch remaining=24 in_flight=5
+2026-12-22 11:53:48.408 D/RequestLedger [DefaultDispatcher-worker-5]: AniSyncNet event=request op=GetMediaRecommendations source=untagged priority=Prefetch cost=1 outcome=Ok left=28 waited_ms=2
+2026-12-22 11:53:48.409 D/RequestLedger [DefaultDispatcher-worker-23]: AniSyncNet event=request op=GetMediaStats source=untagged priority=Interactive cost=1 outcome=Ok left=27 waited_ms=101
+2026-12-22 11:53:48.419 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetMediaRelations source=untagged priority=Prefetch cost=1 outcome=Ok left=26 waited_ms=236
+2026-12-22 11:53:48.450 D/RequestLedger [DefaultDispatcher-worker-15]: AniSyncNet event=request op=GetMediaCharacters source=untagged priority=Prefetch cost=1 outcome=Ok left=25 waited_ms=344
+2026-12-22 11:53:48.537 D/RequestLedger [DefaultDispatcher-worker-24]: AniSyncNet event=request op=GetMediaStaff source=untagged priority=Prefetch cost=1 outcome=Ok left=24 waited_ms=464
+2026-12-22 11:54:02.329 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:54:02.331 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=72489KB heapAllocated=75477KB heapMax=262144KB nativeHeap=71673KB
+2026-12-22 11:54:02.495 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:54:02.496 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=73227KB heapAllocated=75477KB heapMax=262144KB nativeHeap=71903KB
+2026-12-22 11:54:16.346 I/VideoPlayer [AniSync-DiagnosticLog]: player attached state=2 speed=1.0 wsola=true
+2026-12-22 11:54:17.792 I/VideoPlayer [AniSync-DiagnosticLog]: setMediaItem mimeType=null subtitleTracks=0 wsola=true
+2026-12-22 11:54:20.270 I/WSOLA [AniSync-DiagnosticLog]: configured sampleRate=44100 channels=2 windowFrames=882 hopFrames=441 searchFrames=661 encoding=PCM16
+2026-12-22 11:54:20.335 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=2170
+2026-12-22 11:54:20.541 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=0 bufferedMs=1207
+2026-12-22 11:54:20.542 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=0
+2026-12-22 11:54:20.549 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:54:20.550 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=75850KB heapAllocated=81879KB heapMax=262144KB nativeHeap=84352KB
+2026-12-22 11:54:23.547 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:54:23.549 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=79880KB heapAllocated=81879KB heapMax=262144KB nativeHeap=84635KB
+2026-12-22 11:54:26.140 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=1.0 new=3.0
+2026-12-22 11:54:26.143 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:26.217 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7142
+2026-12-22 11:54:37.373 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=88169 bufferedMs=88169
+2026-12-22 11:54:37.375 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=88169
+2026-12-22 11:54:38.375 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:38.440 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7122
+2026-12-22 11:54:38.503 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=88189 bufferedMs=93593
+2026-12-22 11:54:38.504 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=88189
+2026-12-22 11:54:50.137 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=125961 bufferedMs=200157
+2026-12-22 11:54:50.139 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=125961
+2026-12-22 11:54:50.182 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:50.205 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7174
+2026-12-22 11:54:50.312 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=125991 bufferedMs=201868
+2026-12-22 11:54:50.314 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=125991
+2026-12-22 11:54:50.450 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=136133 bufferedMs=203953
+2026-12-22 11:54:50.453 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=136133
+2026-12-22 11:54:50.497 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:50.524 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7082
+2026-12-22 11:54:50.740 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=136161 bufferedMs=207832
+2026-12-22 11:54:50.742 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=136161
+2026-12-22 11:54:50.769 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=146161 bufferedMs=210167
+2026-12-22 11:54:50.771 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=146161
+2026-12-22 11:54:50.817 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:50.837 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7138
+2026-12-22 11:54:51.008 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=146192 bufferedMs=213338
+2026-12-22 11:54:51.009 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=146192
+2026-12-22 11:54:51.095 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=156256 bufferedMs=214422
+2026-12-22 11:54:51.097 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=156256
+2026-12-22 11:54:51.143 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:51.155 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7174
+2026-12-22 11:54:51.191 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=156270 bufferedMs=214422
+2026-12-22 11:54:51.194 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=156270
+2026-12-22 11:54:51.422 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=166510 bufferedMs=216840
+2026-12-22 11:54:51.424 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=166510
+2026-12-22 11:54:51.466 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:51.602 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=166533 bufferedMs=220345
+2026-12-22 11:54:51.603 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=166533
+2026-12-22 11:54:51.664 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7126
+2026-12-22 11:54:51.742 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=176594 bufferedMs=222388
+2026-12-22 11:54:51.743 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=176594
+2026-12-22 11:54:51.788 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:51.820 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7146
+2026-12-22 11:54:51.834 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=176610 bufferedMs=223806
+2026-12-22 11:54:51.835 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=176610
+2026-12-22 11:54:52.060 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=186797 bufferedMs=224890
+2026-12-22 11:54:52.062 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=186797
+2026-12-22 11:54:52.099 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:52.154 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=186827 bufferedMs=226719
+2026-12-22 11:54:52.155 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=186827
+2026-12-22 11:54:52.165 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7126
+2026-12-22 11:54:52.360 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=196983 bufferedMs=231105
+2026-12-22 11:54:52.361 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=196983
+2026-12-22 11:54:52.440 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:52.644 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=196998 bufferedMs=236819
+2026-12-22 11:54:52.646 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=196998
+2026-12-22 11:54:52.672 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:54:52.673 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=80691KB heapAllocated=93091KB heapMax=262144KB nativeHeap=84683KB
+2026-12-22 11:54:52.699 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7138
+2026-12-22 11:54:52.713 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=206998 bufferedMs=236819
+2026-12-22 11:54:52.714 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=206998
+2026-12-22 11:54:52.758 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:52.781 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7138
+2026-12-22 11:54:52.943 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=207029 bufferedMs=242700
+2026-12-22 11:54:52.944 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=207029
+2026-12-22 11:54:53.060 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=217112 bufferedMs=243034
+2026-12-22 11:54:53.060 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=217112
+2026-12-22 11:54:53.092 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:53.100 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7158
+2026-12-22 11:54:53.176 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=217153 bufferedMs=247080
+2026-12-22 11:54:53.177 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=217153
+2026-12-22 11:54:53.377 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=227381 bufferedMs=247079
+2026-12-22 11:54:53.378 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=227381
+2026-12-22 11:54:53.485 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:54:53.498 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7070
+2026-12-22 11:54:53.590 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=227416 bufferedMs=252877
+2026-12-22 11:54:53.591 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=227416
+2026-12-22 11:54:55.692 W/Memory [main]: onTrimMemory level=5
+2026-12-22 11:54:55.695 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=83902KB heapAllocated=93091KB heapMax=262144KB nativeHeap=85244KB
+2026-12-22 11:54:55.839 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:54:55.840 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=84036KB heapAllocated=93091KB heapMax=262144KB nativeHeap=85146KB
+2026-12-22 11:54:57.147 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:54:57.148 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=85538KB heapAllocated=93091KB heapMax=262144KB nativeHeap=84968KB
+2026-12-22 11:54:58.151 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:54:58.159 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=86795KB heapAllocated=93091KB heapMax=262144KB nativeHeap=84993KB
+2026-12-22 11:54:58.805 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=3 positionMs=238255
+2026-12-22 11:55:01.518 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:55:01.523 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=89629KB heapAllocated=93091KB heapMax=262144KB nativeHeap=85466KB
+2026-12-22 11:55:06.363 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:55:06.371 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=92146KB heapAllocated=93091KB heapMax=262144KB nativeHeap=85235KB
+2026-12-22 11:55:09.499 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:55:09.501 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=82498KB heapAllocated=93091KB heapMax=262144KB nativeHeap=83130KB
+2026-12-22 11:55:09.891 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=238266
+2026-12-22 11:55:26.119 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=282801 bufferedMs=458207
+2026-12-22 11:55:26.121 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=282801
+2026-12-22 11:55:26.196 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:26.226 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=282819 bufferedMs=458291
+2026-12-22 11:55:26.229 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=282819
+2026-12-22 11:55:26.240 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7086
+2026-12-22 11:55:26.450 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=292988 bufferedMs=458408
+2026-12-22 11:55:26.451 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=292988
+2026-12-22 11:55:26.501 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:26.542 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7078
+2026-12-22 11:55:26.555 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=292989 bufferedMs=458408
+2026-12-22 11:55:26.556 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=292989
+2026-12-22 11:55:26.803 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=303269 bufferedMs=458457
+2026-12-22 11:55:26.804 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=303269
+2026-12-22 11:55:26.838 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:26.841 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7142
+2026-12-22 11:55:26.918 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=303299 bufferedMs=458594
+2026-12-22 11:55:26.919 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=303299
+2026-12-22 11:55:27.913 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=315165 bufferedMs=459374
+2026-12-22 11:55:27.915 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=315165
+2026-12-22 11:55:27.962 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:28.073 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=315187 bufferedMs=459375
+2026-12-22 11:55:28.075 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=315187
+2026-12-22 11:55:28.223 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=325311 bufferedMs=459625
+2026-12-22 11:55:28.225 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=325311
+2026-12-22 11:55:28.268 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:28.299 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7134
+2026-12-22 11:55:28.351 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=325311 bufferedMs=459755
+2026-12-22 11:55:28.353 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=325311
+2026-12-22 11:55:29.096 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=363219 bufferedMs=460375
+2026-12-22 11:55:29.098 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=363219
+2026-12-22 11:55:29.151 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:29.319 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=363252 bufferedMs=460668
+2026-12-22 11:55:29.321 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=363252
+2026-12-22 11:55:30.635 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=413990 bufferedMs=461668
+2026-12-22 11:55:30.636 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=413990
+2026-12-22 11:55:30.684 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:30.694 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7170
+2026-12-22 11:55:30.730 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=414011 bufferedMs=461798
+2026-12-22 11:55:30.731 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=414011
+2026-12-22 11:55:32.351 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=445209 bufferedMs=463420
+2026-12-22 11:55:32.352 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=445209
+2026-12-22 11:55:32.403 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:32.434 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7102
+2026-12-22 11:55:32.600 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=445219 bufferedMs=463796
+2026-12-22 11:55:32.602 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=445219
+2026-12-22 11:55:33.594 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=Sonic-2x speed=2.0
+2026-12-22 11:55:33.596 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=3.0 new=1.0
+2026-12-22 11:55:33.597 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:33.699 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=WSOLA speed=3.0
+2026-12-22 11:55:33.701 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=1.0 new=3.0
+2026-12-22 11:55:33.702 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:34.029 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=458437 bufferedMs=474801
+2026-12-22 11:55:34.031 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=458437
+2026-12-22 11:55:34.072 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:34.112 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=458454 bufferedMs=474849
+2026-12-22 11:55:34.113 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=458454
+2026-12-22 11:55:34.115 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7146
+2026-12-22 11:55:34.391 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=468772 bufferedMs=475307
+2026-12-22 11:55:34.393 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=468772
+2026-12-22 11:55:34.436 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:34.512 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=468810 bufferedMs=475308
+2026-12-22 11:55:34.513 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=468810
+2026-12-22 11:55:34.694 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=479017 bufferedMs=479017
+2026-12-22 11:55:34.697 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=479017
+2026-12-22 11:55:36.777 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:36.837 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7070
+2026-12-22 11:55:36.851 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=509027 bufferedMs=515111
+2026-12-22 11:55:36.854 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=509027
+2026-12-22 11:55:37.682 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=520497 bufferedMs=526525
+2026-12-22 11:55:37.684 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=520497
+2026-12-22 11:55:37.723 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:37.731 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7138
+2026-12-22 11:55:37.875 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=520498 bufferedMs=527109
+2026-12-22 11:55:37.876 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=520498
+2026-12-22 11:55:38.022 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=530645 bufferedMs=530645
+2026-12-22 11:55:38.025 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=530645
+2026-12-22 11:55:38.876 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:38.967 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7162
+2026-12-22 11:55:40.399 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:40.416 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7106
+2026-12-22 11:55:40.539 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=520684 bufferedMs=527109
+2026-12-22 11:55:40.540 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=520684
+2026-12-22 11:55:40.668 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=510765 bufferedMs=510765
+2026-12-22 11:55:40.670 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=510765
+2026-12-22 11:55:40.919 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:40.935 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7102
+2026-12-22 11:55:41.036 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=510792 bufferedMs=527485
+2026-12-22 11:55:41.037 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=510792
+2026-12-22 11:55:45.019 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=Sonic-2x speed=2.0
+2026-12-22 11:55:45.020 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=3.0 new=1.0
+2026-12-22 11:55:45.021 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:46.043 W/Memory [main]: onTrimMemory level=10
+2026-12-22 11:55:46.045 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=103901KB heapAllocated=107010KB heapMax=262144KB nativeHeap=80663KB
+2026-12-22 11:55:46.096 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=WSOLA speed=3.0
+2026-12-22 11:55:46.097 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=1.0 new=3.0
+2026-12-22 11:55:46.099 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:46.221 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7142
+2026-12-22 11:55:46.784 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=Sonic-2x speed=2.0
+2026-12-22 11:55:46.785 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=3.0 new=1.0
+2026-12-22 11:55:46.785 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:48.627 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=WSOLA speed=3.0
+2026-12-22 11:55:48.628 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=1.0 new=3.0
+2026-12-22 11:55:48.629 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 11:55:48.941 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7150
+2026-12-22 11:56:00.329 W/Memory [main]: onTrimMemory level=5
+2026-12-22 11:56:00.335 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=93702KB heapAllocated=107010KB heapMax=262144KB nativeHeap=76760KB
+2026-12-22 11:56:29.758 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=3 positionMs=615417
+2026-12-22 11:56:31.548 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:56:31.550 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=92552KB heapAllocated=107010KB heapMax=262144KB nativeHeap=77903KB
+2026-12-22 11:56:35.844 W/Memory [main]: onTrimMemory level=15
+2026-12-22 11:56:35.847 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=95615KB heapAllocated=107010KB heapMax=262144KB nativeHeap=68740KB
+2026-12-22 11:56:35.850 W/Memory [main]: onTrimMemory level=20
+2026-12-22 11:56:35.853 I/Memory [main]: snapshot reason=onTrimMemory-level-20 heapUsed=95648KB heapAllocated=107010KB heapMax=262144KB nativeHeap=68778KB
+2026-12-22 11:56:35.857 W/Memory [main]: onTrimMemory level=80
+2026-12-22 11:56:35.859 I/Memory [main]: snapshot reason=onTrimMemory-level-80 heapUsed=95666KB heapAllocated=107010KB heapMax=262144KB nativeHeap=68631KB
+2026-12-22 12:08:36.126 I/AniSync [main]: Application started
+2026-12-22 12:08:36.779 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetNotifications
+2026-12-22 12:08:36.801 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Background remaining=29 in_flight=1
+2026-12-22 12:08:40.902 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetNotifications source=worker.notifications priority=Background cost=1 outcome=Ok left=29 waited_ms=4
+2026-12-22 12:08:41.364 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetPlanningFirstEpisodes
+2026-12-22 12:08:41.372 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Background remaining=28 in_flight=1
+2026-12-22 12:08:42.129 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetPlanningFirstEpisodes source=worker.notifications priority=Background cost=1 outcome=Ok left=28 waited_ms=3
+2026-12-22 12:08:42.153 D/RequestCoalescer [DefaultDispatcher-worker-6]: AniSyncNet event=fetch op=GetPlanningUpcomingEpisodes
+2026-12-22 12:08:42.167 D/RateLimitGate [DefaultDispatcher-worker-6]: AniSyncNet event=admit priority=Background remaining=27 in_flight=1
+2026-12-22 12:08:42.705 D/RequestLedger [DefaultDispatcher-worker-6]: AniSyncNet event=request op=GetPlanningUpcomingEpisodes source=worker.notifications priority=Background cost=1 outcome=Ok left=27 waited_ms=3
+2026-12-22 12:24:15.769 I/AniSync [main]: Application started
+2026-12-22 12:24:16.324 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetNotifications
+2026-12-22 12:24:16.349 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Background remaining=29 in_flight=1
+2026-12-22 12:24:17.864 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetNotifications source=worker.notifications priority=Background cost=1 outcome=Ok left=29 waited_ms=3
+2026-12-22 12:24:17.884 D/RequestCoalescer [DefaultDispatcher-worker-6]: AniSyncNet event=fetch op=GetViewer
+2026-12-22 12:24:17.889 D/RateLimitGate [DefaultDispatcher-worker-6]: AniSyncNet event=admit priority=Interactive remaining=28 in_flight=1
+2026-12-22 12:24:17.955 D/RequestCoalescer [DefaultDispatcher-worker-1]: AniSyncNet event=fetch op=GetNotifications
+2026-12-22 12:24:18.010 D/RateLimitGate [DefaultDispatcher-worker-1]: AniSyncNet event=admit priority=Background remaining=27 in_flight=2
+2026-12-22 12:24:18.465 D/RequestLedger [DefaultDispatcher-worker-1]: AniSyncNet event=request op=GetNotifications source=worker.notifications priority=Background cost=1 outcome=Ok left=28 waited_ms=50
+2026-12-22 12:24:18.529 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetNotifications
+2026-12-22 12:24:18.538 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Background remaining=26 in_flight=2
+2026-12-22 12:24:18.829 D/RequestLedger [DefaultDispatcher-worker-6]: AniSyncNet event=request op=GetViewer source=options.pull priority=Interactive cost=1 outcome=Ok left=27 waited_ms=7
+2026-12-22 12:24:18.960 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetNotifications source=worker.notifications priority=Background cost=1 outcome=Ok left=26 waited_ms=4
+2026-12-22 12:24:19.636 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetPlanningPremieres
+2026-12-22 12:24:19.647 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Background remaining=25 in_flight=1
+2026-12-22 12:24:20.091 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetPlanningPremieres source=worker.notifications priority=Background cost=1 outcome=Ok left=25 waited_ms=3
+2026-12-22 12:24:34.923 W/Memory [main]: onTrimMemory level=60
+2026-12-22 12:24:34.925 I/Memory [main]: snapshot reason=onTrimMemory-level-60 heapUsed=16962KB heapAllocated=16962KB heapMax=262144KB nativeHeap=14722KB
+2026-12-22 12:24:35.204 W/Memory [main]: onTrimMemory level=80
+2026-12-22 12:24:35.206 I/Memory [main]: snapshot reason=onTrimMemory-level-80 heapUsed=16995KB heapAllocated=16995KB heapMax=262144KB nativeHeap=14764KB
+2026-12-22 12:25:18.655 I/AniSync [main]: Application started
+2026-12-22 12:25:19.092 D/RequestCoalescer [DefaultDispatcher-worker-6]: AniSyncNet event=fetch op=GetViewer
+2026-12-22 12:25:19.096 D/RateLimitGate [DefaultDispatcher-worker-6]: AniSyncNet event=admit priority=Background remaining=29 in_flight=1
+2026-12-22 12:25:19.906 D/RequestCoalescer [DefaultDispatcher-worker-1]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 12:25:19.924 D/RateLimitGate [DefaultDispatcher-worker-1]: AniSyncNet event=admit priority=Interactive remaining=28 in_flight=2
+2026-12-22 12:25:19.964 D/RequestLedger [DefaultDispatcher-worker-6]: AniSyncNet event=request op=GetViewer source=badge.refresh priority=Background cost=1 outcome=Ok left=29 waited_ms=2
+2026-12-22 12:25:20.111 D/RequestCoalescer [DefaultDispatcher-worker-8]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 12:25:20.113 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Background remaining=27 in_flight=2
+2026-12-22 12:25:20.406 D/RequestLedger [DefaultDispatcher-worker-1]: AniSyncNet event=request op=GetUserLibrary source=untagged priority=Interactive cost=1 outcome=Ok left=28 waited_ms=2
+2026-12-22 12:25:21.325 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetUserLibrary source=worker.library priority=Background cost=1 outcome=Ok left=27 waited_ms=3
+2026-12-22 12:25:22.177 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:25:22.182 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=253699KB heapAllocated=253699KB heapMax=262144KB nativeHeap=35266KB
+2026-12-22 12:25:36.290 D/RequestCoalescer [DefaultDispatcher-worker-1]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 12:25:36.297 D/RateLimitGate [DefaultDispatcher-worker-1]: AniSyncNet event=admit priority=Interactive remaining=26 in_flight=1
+2026-12-22 12:25:36.851 D/RequestLedger [DefaultDispatcher-worker-1]: AniSyncNet event=request op=GetUserLibrary source=untagged priority=Interactive cost=1 outcome=Ok left=26 waited_ms=1
+2026-12-22 12:25:38.767 D/RequestCoalescer [DefaultDispatcher-worker-5]: AniSyncNet event=fetch op=GetForumThreads
+2026-12-22 12:25:38.769 D/RequestCoalescer [DefaultDispatcher-worker-11]: AniSyncNet event=fetch op=GetMediaFollowing
+2026-12-22 12:25:38.771 D/RateLimitGate [DefaultDispatcher-worker-5]: AniSyncNet event=admit priority=Prefetch remaining=25 in_flight=1
+2026-12-22 12:25:38.892 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Prefetch remaining=24 in_flight=2
+2026-12-22 12:25:39.115 D/RequestLedger [DefaultDispatcher-worker-5]: AniSyncNet event=request op=GetForumThreads source=untagged priority=Prefetch cost=1 outcome=Ok left=25 waited_ms=2
+2026-12-22 12:25:39.225 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetMediaFollowing source=untagged priority=Prefetch cost=1 outcome=Ok left=24 waited_ms=124
+2026-12-22 12:25:39.892 D/RequestCoalescer [DefaultDispatcher-worker-16]: AniSyncNet event=fetch op=GetMediaStats
+2026-12-22 12:25:39.899 D/RateLimitGate [DefaultDispatcher-worker-16]: AniSyncNet event=admit priority=Interactive remaining=23 in_flight=1
+2026-12-22 12:25:40.219 D/RequestLedger [DefaultDispatcher-worker-16]: AniSyncNet event=request op=GetMediaStats source=untagged priority=Interactive cost=1 outcome=Ok left=23 waited_ms=2
+2026-12-22 12:25:53.208 I/VideoPlayer [AniSync-DiagnosticLog]: player attached state=2 speed=3.0 wsola=true
+2026-12-22 12:25:53.768 I/WSOLA [AniSync-DiagnosticLog]: configured sampleRate=44100 channels=2 windowFrames=882 hopFrames=441 searchFrames=661 encoding=PCM16
+2026-12-22 12:25:53.829 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=1.0 new=3.0
+2026-12-22 12:25:53.830 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=2170
+2026-12-22 12:25:53.907 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=0 bufferedMs=15765
+2026-12-22 12:25:53.908 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=0
+2026-12-22 12:25:54.008 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=615435 bufferedMs=615435
+2026-12-22 12:25:54.009 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=615435
+2026-12-22 12:25:54.145 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:25:54.146 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=76777KB heapAllocated=81249KB heapMax=262144KB nativeHeap=63492KB
+2026-12-22 12:25:54.149 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:25:54.230 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7114
+2026-12-22 12:25:54.286 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=615468 bufferedMs=652026
+2026-12-22 12:25:54.289 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=615468
+2026-12-22 12:26:00.643 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:26:00.646 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=86239KB heapAllocated=100514KB heapMax=262144KB nativeHeap=62742KB
+2026-12-22 12:26:00.648 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:26:00.654 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=86273KB heapAllocated=100514KB heapMax=262144KB nativeHeap=62778KB
+2026-12-22 12:26:01.096 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:26:01.097 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=88926KB heapAllocated=100514KB heapMax=262144KB nativeHeap=66528KB
+2026-12-22 12:26:11.455 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:26:11.456 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=92453KB heapAllocated=100514KB heapMax=262144KB nativeHeap=65630KB
+2026-12-22 12:26:21.662 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=Sonic-2x speed=2.0
+2026-12-22 12:26:21.665 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=3.0 new=1.0
+2026-12-22 12:26:21.666 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:26:23.933 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=WSOLA speed=3.0
+2026-12-22 12:26:23.935 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=1.0 new=3.0
+2026-12-22 12:26:23.937 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:26:24.417 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7174
+2026-12-22 12:26:26.139 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=Sonic-2x speed=2.0
+2026-12-22 12:26:26.141 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=3.0 new=1.0
+2026-12-22 12:26:26.143 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:26:28.342 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=WSOLA speed=3.0
+2026-12-22 12:26:28.343 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=1.0 new=3.0
+2026-12-22 12:26:28.344 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:26:28.411 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7106
+2026-12-22 12:26:29.101 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=Sonic-2x speed=2.0
+2026-12-22 12:26:29.103 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=3.0 new=1.0
+2026-12-22 12:26:29.104 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:26:31.012 I/AudioRenderer [AniSync-DiagnosticLog]: renderer changed mode=WSOLA speed=3.0
+2026-12-22 12:26:31.014 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=1.0 new=3.0
+2026-12-22 12:26:31.015 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:26:31.140 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7110
+2026-12-22 12:26:43.274 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=3 positionMs=721904
+2026-12-22 12:26:50.141 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=721926
+2026-12-22 12:28:09.125 I/WSOLA [AniSync-DiagnosticLog]: configured sampleRate=44100 channels=2 windowFrames=882 hopFrames=441 searchFrames=661 encoding=PCM16
+2026-12-22 12:28:09.173 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=2170
+2026-12-22 12:28:24.379 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:28:24.380 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=158618KB heapAllocated=174556KB heapMax=262144KB nativeHeap=72106KB
+2026-12-22 12:28:24.594 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:28:24.595 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=158983KB heapAllocated=174556KB heapMax=262144KB nativeHeap=72213KB
+2026-12-22 12:28:43.765 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=3 positionMs=968201
+2026-12-22 12:28:52.998 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=968235
+2026-12-22 12:29:21.264 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=3 positionMs=1032617
+2026-12-22 12:29:25.785 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=1032635
+2026-12-22 12:30:47.552 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=1200684 bufferedMs=1200684
+2026-12-22 12:30:47.554 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=1200684
+2026-12-22 12:30:47.650 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:30:47.713 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=1200703 bufferedMs=1420002
+2026-12-22 12:30:47.715 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=1200703
+2026-12-22 12:30:47.743 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7058
+2026-12-22 12:30:47.864 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=1190802 bufferedMs=1190802
+2026-12-22 12:30:47.866 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=1190802
+2026-12-22 12:30:47.924 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:30:47.952 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7182
+2026-12-22 12:30:48.151 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=1190812 bufferedMs=1420002
+2026-12-22 12:30:48.153 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=1190812
+2026-12-22 12:31:08.308 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:31:08.310 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=251640KB heapAllocated=252927KB heapMax=262144KB nativeHeap=71443KB
+2026-12-22 12:31:09.459 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:31:09.460 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=244449KB heapAllocated=252927KB heapMax=262144KB nativeHeap=70698KB
+2026-12-22 12:31:23.074 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:31:23.075 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=257435KB heapAllocated=262144KB heapMax=262144KB nativeHeap=71203KB
+2026-12-22 12:31:49.598 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=1413285 bufferedMs=1420001
+2026-12-22 12:31:49.599 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=1413285
+2026-12-22 12:31:49.690 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:31:49.863 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=1413305 bufferedMs=1420002
+2026-12-22 12:31:49.864 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=1413305
+2026-12-22 12:31:50.705 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7150
+2026-12-22 12:31:52.992 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=4 playWhenReady=true isPlaying=false positionMs=1420148 bufferedMs=1420002
+2026-12-22 12:31:52.995 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=4 positionMs=1420148
+2026-12-22 12:31:53.387 I/VideoPlayer [AniSync-DiagnosticLog]: setMediaItem mimeType=null subtitleTracks=0 wsola=true
+2026-12-22 12:31:53.389 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=0 bufferedMs=0
+2026-12-22 12:31:53.503 I/WSOLA [AniSync-DiagnosticLog]: configured sampleRate=44100 channels=2 windowFrames=882 hopFrames=441 searchFrames=661 encoding=PCM16
+2026-12-22 12:31:53.534 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=2170
+2026-12-22 12:31:53.572 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=0 bufferedMs=32615
+2026-12-22 12:31:53.573 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=0
+2026-12-22 12:31:53.627 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7110
+2026-12-22 12:31:55.281 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=90299 bufferedMs=1376416
+2026-12-22 12:31:55.282 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=90299
+2026-12-22 12:31:55.332 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:31:55.360 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7070
+2026-12-22 12:31:55.362 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=90325 bufferedMs=1377459
+2026-12-22 12:31:55.363 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=90325
+2026-12-22 12:32:04.195 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=3 positionMs=111368
+2026-12-22 12:32:08.661 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=111382
+2026-12-22 12:32:18.356 I/WSOLA [AniSync-DiagnosticLog]: configured sampleRate=44100 channels=2 windowFrames=882 hopFrames=441 searchFrames=661 encoding=PCM16
+2026-12-22 12:32:18.403 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=2170
+2026-12-22 12:32:18.705 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:32:18.707 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=188124KB heapAllocated=201974KB heapMax=262144KB nativeHeap=72211KB
+2026-12-22 12:32:25.413 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:32:25.415 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=193298KB heapAllocated=201974KB heapMax=262144KB nativeHeap=71821KB
+2026-12-22 12:32:31.979 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:32:31.981 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=196795KB heapAllocated=201974KB heapMax=262144KB nativeHeap=71985KB
+2026-12-22 12:32:33.244 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:32:33.245 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=197941KB heapAllocated=201974KB heapMax=262144KB nativeHeap=72023KB
+2026-12-22 12:32:40.106 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:32:40.110 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=197041KB heapAllocated=201974KB heapMax=262144KB nativeHeap=71771KB
+2026-12-22 12:32:43.329 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:32:43.331 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=199591KB heapAllocated=201974KB heapMax=262144KB nativeHeap=71783KB
+2026-12-22 12:32:46.259 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:32:46.260 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=201756KB heapAllocated=201974KB heapMax=262144KB nativeHeap=71555KB
+2026-12-22 12:32:55.793 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:32:55.798 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=200775KB heapAllocated=219059KB heapMax=262144KB nativeHeap=71163KB
+2026-12-22 12:32:58.857 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:32:58.859 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=203773KB heapAllocated=219059KB heapMax=262144KB nativeHeap=71267KB
+2026-12-22 12:33:01.234 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:33:01.236 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=205598KB heapAllocated=219059KB heapMax=262144KB nativeHeap=71134KB
+2026-12-22 12:33:04.885 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:33:04.886 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=208196KB heapAllocated=219059KB heapMax=262144KB nativeHeap=70928KB
+2026-12-22 12:33:07.312 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:33:07.314 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=210273KB heapAllocated=219059KB heapMax=262144KB nativeHeap=70965KB
+2026-12-22 12:33:18.375 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:33:18.377 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=209802KB heapAllocated=219059KB heapMax=262144KB nativeHeap=70284KB
+2026-12-22 12:33:20.107 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:33:20.108 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=211008KB heapAllocated=219059KB heapMax=262144KB nativeHeap=70114KB
+2026-12-22 12:33:21.443 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:33:21.444 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=212217KB heapAllocated=219059KB heapMax=262144KB nativeHeap=70216KB
+2026-12-22 12:33:23.589 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:33:23.591 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=214051KB heapAllocated=219059KB heapMax=262144KB nativeHeap=70264KB
+2026-12-22 12:33:34.100 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:33:34.108 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=217805KB heapAllocated=240556KB heapMax=262144KB nativeHeap=70144KB
+2026-12-22 12:33:39.301 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:33:39.303 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=222581KB heapAllocated=240556KB heapMax=262144KB nativeHeap=70213KB
+2026-12-22 12:33:40.674 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:33:40.675 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=223115KB heapAllocated=240556KB heapMax=262144KB nativeHeap=70249KB
+2026-12-22 12:33:42.246 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:33:42.247 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=224356KB heapAllocated=240556KB heapMax=262144KB nativeHeap=70302KB
+2026-12-22 12:33:46.225 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:33:46.227 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=228173KB heapAllocated=240556KB heapMax=262144KB nativeHeap=70342KB
+2026-12-22 12:33:48.608 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:33:48.609 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=230250KB heapAllocated=240556KB heapMax=262144KB nativeHeap=70322KB
+2026-12-22 12:33:51.251 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:33:51.253 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=232388KB heapAllocated=240556KB heapMax=262144KB nativeHeap=70289KB
+2026-12-22 12:33:53.165 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:33:53.166 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=234487KB heapAllocated=240556KB heapMax=262144KB nativeHeap=70322KB
+2026-12-22 12:33:56.840 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:33:56.842 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=237556KB heapAllocated=240556KB heapMax=262144KB nativeHeap=70423KB
+2026-12-22 12:34:20.106 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:34:20.108 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=241155KB heapAllocated=261446KB heapMax=262144KB nativeHeap=69989KB
+2026-12-22 12:34:21.782 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:34:21.783 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=243042KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70089KB
+2026-12-22 12:34:22.582 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:34:22.583 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=243707KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70145KB
+2026-12-22 12:34:26.744 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:34:26.746 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=248035KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70228KB
+2026-12-22 12:34:29.346 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:34:29.347 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=250895KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70236KB
+2026-12-22 12:34:34.763 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:34:34.764 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=256107KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70318KB
+2026-12-22 12:34:35.061 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:34:35.062 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=256221KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70355KB
+2026-12-22 12:34:35.683 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:34:35.684 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=256770KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70404KB
+2026-12-22 12:34:40.664 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:34:40.666 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=251192KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70028KB
+2026-12-22 12:34:45.599 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:34:45.601 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=255881KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70108KB
+2026-12-22 12:34:49.026 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:34:49.028 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=258682KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70163KB
+2026-12-22 12:34:52.099 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:34:52.100 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=258231KB heapAllocated=261446KB heapMax=262144KB nativeHeap=70041KB
+2026-12-22 12:34:58.056 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:34:58.057 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=259867KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70080KB
+2026-12-22 12:35:00.256 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:35:00.258 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=261813KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70110KB
+2026-12-22 12:35:06.154 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:35:06.161 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=257405KB heapAllocated=262144KB heapMax=262144KB nativeHeap=69904KB
+2026-12-22 12:35:06.163 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:35:06.164 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=257422KB heapAllocated=262144KB heapMax=262144KB nativeHeap=69939KB
+2026-12-22 12:35:10.043 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:35:10.045 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=259834KB heapAllocated=262144KB heapMax=262144KB nativeHeap=69889KB
+2026-12-22 12:35:18.240 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:35:18.242 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=262057KB heapAllocated=262144KB heapMax=262144KB nativeHeap=69932KB
+2026-12-22 12:35:26.746 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:35:26.748 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=262057KB heapAllocated=262144KB heapMax=262144KB nativeHeap=69927KB
+2026-12-22 12:35:29.427 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:35:29.448 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=262042KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70128KB
+2026-12-22 12:36:04.595 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=624373 bufferedMs=624373
+2026-12-22 12:36:04.633 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=624373
+2026-12-22 12:36:04.895 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:36:04.905 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7122
+2026-12-22 12:36:05.522 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=624384 bufferedMs=1420002
+2026-12-22 12:36:05.524 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=624384
+2026-12-22 12:36:08.464 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:36:08.465 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=262107KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70712KB
+2026-12-22 12:36:10.141 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:36:10.142 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=262088KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70648KB
+2026-12-22 12:36:12.001 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:36:12.002 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=262121KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70610KB
+2026-12-22 12:36:17.371 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:36:17.372 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=262062KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70264KB
+2026-12-22 12:36:21.580 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:36:21.582 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=262070KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70208KB
+2026-12-22 12:36:29.177 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:36:29.179 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=262101KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70167KB
+2026-12-22 12:36:38.205 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:36:38.206 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=262085KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70198KB
+2026-12-22 12:36:38.564 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:36:38.566 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=262094KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70210KB
+2026-12-22 12:36:44.748 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:36:44.749 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=262099KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70207KB
+2026-12-22 12:36:49.792 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:36:49.793 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=262084KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70262KB
+2026-12-22 12:36:55.233 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:36:55.237 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=262097KB heapAllocated=262144KB heapMax=262144KB nativeHeap=69881KB
+2026-12-22 12:36:58.829 I/Memory [ExoPlayer:MediaCodecAsyncAdapter:Video]: snapshot reason=uncaught-oom heapUsed=261892KB heapAllocated=262144KB heapMax=262144KB nativeHeap=70044KB
+2026-12-22 12:36:58.834 F/AniSyncCrash [ExoPlayer:MediaCodecAsyncAdapter:Video]: Out of memory on ExoPlayer:MediaCodecAsyncAdapter:Video
+java.lang.OutOfMemoryError: Failed to allocate a 96 byte allocation with 246152 free bytes and 240KB until OOM, target footprint 268435456, growth limit 268435456; giving up on allocation because <1% of heap free after GC.
+	at android.os.perfdebug.MessageMonitorImpl$MessageMonitorInfoImpl.markDispatch(MessageMonitorImpl.java:919)
+	at android.os.perfdebug.MessageMonitorImpl.markDispatch(MessageMonitorImpl.java:269)
+	at android.os.Looper.loopOnce(Looper.java:185)
+	at android.os.Looper.loop(Looper.java:300)
+	at android.os.HandlerThread.run(HandlerThread.java:67)
+
+2026-12-22 12:37:02.481 I/AniSync [main]: Application started
+2026-12-22 12:37:02.964 D/RequestCoalescer [DefaultDispatcher-worker-2]: AniSyncNet event=fetch op=GetViewer
+2026-12-22 12:37:02.994 D/RateLimitGate [DefaultDispatcher-worker-2]: AniSyncNet event=admit priority=Background remaining=29 in_flight=1
+2026-12-22 12:37:03.706 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:37:03.708 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=40856KB heapAllocated=262144KB heapMax=262144KB nativeHeap=25259KB
+2026-12-22 12:37:03.733 D/RequestCoalescer [DefaultDispatcher-worker-6]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 12:37:03.735 D/RateLimitGate [DefaultDispatcher-worker-6]: AniSyncNet event=admit priority=Interactive remaining=28 in_flight=2
+2026-12-22 12:37:03.772 D/RequestLedger [DefaultDispatcher-worker-2]: AniSyncNet event=request op=GetViewer source=badge.refresh priority=Background cost=1 outcome=Ok left=29 waited_ms=11
+2026-12-22 12:37:04.213 D/RequestLedger [DefaultDispatcher-worker-6]: AniSyncNet event=request op=GetUserLibrary source=untagged priority=Interactive cost=1 outcome=Ok left=28 waited_ms=14
+2026-12-22 12:37:06.228 D/RequestCoalescer [DefaultDispatcher-worker-9]: AniSyncNet event=fetch op=GetUserPeopleCounts
+2026-12-22 12:37:06.232 D/RateLimitGate [DefaultDispatcher-worker-9]: AniSyncNet event=admit priority=Interactive remaining=26 in_flight=1
+2026-12-22 12:37:06.237 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetUserReviews
+2026-12-22 12:37:06.355 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Interactive remaining=25 in_flight=2
+2026-12-22 12:37:06.759 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetUserReviews source=untagged priority=Interactive cost=1 outcome=Ok left=25 waited_ms=117
+2026-12-22 12:37:06.767 D/RequestLedger [DefaultDispatcher-worker-9]: AniSyncNet event=request op=GetUserPeopleCounts source=untagged priority=Interactive cost=2 outcome=Ok left=26 waited_ms=6
+2026-12-22 12:37:06.769 I/RequestLedger [DefaultDispatcher-worker-9]: AniSyncNet event=drift op=GetUserPeopleCounts extra=-1 remaining=26
+2026-12-22 12:37:07.298 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:37:07.299 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=144131KB heapAllocated=144131KB heapMax=262144KB nativeHeap=38413KB
+2026-12-22 12:37:07.525 D/RequestCoalescer [DefaultDispatcher-worker-9]: AniSyncNet event=fetch op=GetUserStatistics
+2026-12-22 12:37:07.527 D/RequestCoalescer [DefaultDispatcher-worker-2]: AniSyncNet event=fetch op=GetFullUserProfile
+2026-12-22 12:37:07.531 D/RateLimitGate [DefaultDispatcher-worker-9]: AniSyncNet event=admit priority=Interactive remaining=25 in_flight=1
+2026-12-22 12:37:07.653 D/RateLimitGate [DefaultDispatcher-worker-2]: AniSyncNet event=admit priority=Interactive remaining=23 in_flight=2
+2026-12-22 12:37:08.417 D/RequestLedger [DefaultDispatcher-worker-9]: AniSyncNet event=request op=GetUserStatistics source=untagged priority=Interactive cost=1 outcome=Ok left=24 waited_ms=2
+2026-12-22 12:37:08.537 D/RequestLedger [DefaultDispatcher-worker-2]: AniSyncNet event=request op=GetFullUserProfile source=untagged priority=Interactive cost=2 outcome=Ok left=22 waited_ms=123
+2026-12-22 12:37:08.542 I/RequestLedger [DefaultDispatcher-worker-2]: AniSyncNet event=drift op=GetFullUserProfile extra=1 remaining=22
+2026-12-22 12:37:08.916 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetUserActivities
+2026-12-22 12:37:08.923 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Interactive remaining=21 in_flight=1
+2026-12-22 12:37:09.406 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetUserActivities source=untagged priority=Interactive cost=1 outcome=Ok left=21 waited_ms=5
+2026-12-22 12:37:12.899 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:37:12.902 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=75089KB heapAllocated=83704KB heapMax=262144KB nativeHeap=48207KB
+2026-12-22 12:37:13.778 D/RequestCoalescer [DefaultDispatcher-worker-2]: AniSyncNet event=fetch op=GetMediaStats
+2026-12-22 12:37:13.780 D/RateLimitGate [DefaultDispatcher-worker-2]: AniSyncNet event=admit priority=Interactive remaining=20 in_flight=1
+2026-12-22 12:37:14.472 D/RequestLedger [DefaultDispatcher-worker-2]: AniSyncNet event=request op=GetMediaStats source=untagged priority=Interactive cost=1 outcome=Ok left=20 waited_ms=2
+2026-12-22 12:37:15.790 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:37:15.791 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=62206KB heapAllocated=75025KB heapMax=262144KB nativeHeap=55607KB
+2026-12-22 12:37:18.897 W/Memory [main]: onTrimMemory level=5
+2026-12-22 12:37:18.898 I/Memory [main]: snapshot reason=onTrimMemory-level-5 heapUsed=61712KB heapAllocated=75025KB heapMax=262144KB nativeHeap=57964KB
+2026-12-22 12:37:22.549 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:37:22.550 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=67414KB heapAllocated=75025KB heapMax=262144KB nativeHeap=58873KB
+2026-12-22 12:37:23.564 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:37:23.565 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=67928KB heapAllocated=75025KB heapMax=262144KB nativeHeap=58713KB
+2026-12-22 12:37:24.591 I/VideoPlayer [AniSync-DiagnosticLog]: player attached state=2 speed=3.0 wsola=true
+2026-12-22 12:37:25.089 I/WSOLA [AniSync-DiagnosticLog]: configured sampleRate=44100 channels=2 windowFrames=882 hopFrames=441 searchFrames=661 encoding=PCM16
+2026-12-22 12:37:25.192 I/WSOLA [AniSync-DiagnosticLog]: requested speed changed old=1.0 new=3.0
+2026-12-22 12:37:25.193 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=2170
+2026-12-22 12:37:25.259 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=0 bufferedMs=15473
+2026-12-22 12:37:25.262 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=0
+2026-12-22 12:37:25.459 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7110
+2026-12-22 12:37:26.338 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=90299 bufferedMs=900609
+2026-12-22 12:37:26.343 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=90299
+2026-12-22 12:37:26.397 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:37:26.428 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=90325 bufferedMs=926884
+2026-12-22 12:37:26.432 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=90325
+2026-12-22 12:37:26.574 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7142
+2026-12-22 12:37:27.441 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=2 playWhenReady=true isPlaying=false positionMs=335134 bufferedMs=1420001
+2026-12-22 12:37:27.443 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=false state=2 positionMs=335134
+2026-12-22 12:37:27.517 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=4094
+2026-12-22 12:37:27.521 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=7056 newSamples=14112 requiredSamples=7150
+2026-12-22 12:37:27.637 I/VideoPlayer [AniSync-DiagnosticLog]: playbackState=3 playWhenReady=true isPlaying=true positionMs=335156 bufferedMs=1420002
+2026-12-22 12:37:27.638 I/VideoPlayer [AniSync-DiagnosticLog]: isPlaying=true state=3 positionMs=335156
+2026-12-22 12:37:30.107 I/WSOLA [AniSync-DiagnosticLog]: configured sampleRate=44100 channels=2 windowFrames=882 hopFrames=441 searchFrames=661 encoding=PCM16
+2026-12-22 12:37:30.153 D/WSOLA [AniSync-DiagnosticLog]: input buffer expanded oldSamples=0 newSamples=7056 requiredSamples=2170
+2026-12-22 12:37:30.348 W/Memory [main]: onTrimMemory level=10
+2026-12-22 12:37:30.350 I/Memory [main]: snapshot reason=onTrimMemory-level-10 heapUsed=204626KB heapAllocated=206564KB heapMax=262144KB nativeHeap=71577KB
+2026-12-22 12:37:32.935 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:37:32.936 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=262084KB heapAllocated=262144KB heapMax=262144KB nativeHeap=71847KB
+2026-12-22 12:37:37.433 D/RequestCoalescer [DefaultDispatcher-worker-1]: AniSyncNet event=fetch op=GetForumOverview
+2026-12-22 12:37:37.436 D/RateLimitGate [DefaultDispatcher-worker-1]: AniSyncNet event=admit priority=Interactive remaining=19 in_flight=1
+2026-12-22 12:37:37.814 D/RequestCoalescer [DefaultDispatcher-worker-7]: AniSyncNet event=fetch op=GetUserReviews
+2026-12-22 12:37:37.816 D/RateLimitGate [DefaultDispatcher-worker-7]: AniSyncNet event=admit priority=Interactive remaining=18 in_flight=2
+2026-12-22 12:37:38.147 D/RequestLedger [DefaultDispatcher-worker-7]: AniSyncNet event=request op=GetUserReviews source=untagged priority=Interactive cost=1 outcome=Ok left=18 waited_ms=1
+2026-12-22 12:37:38.263 D/RequestCoalescer [DefaultDispatcher-worker-8]: AniSyncNet event=fetch op=GetUserStatistics
+2026-12-22 12:37:38.267 D/RequestCoalescer [DefaultDispatcher-worker-7]: AniSyncNet event=fetch op=GetFullUserProfile
+2026-12-22 12:37:38.270 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Interactive remaining=17 in_flight=2
+2026-12-22 12:37:38.488 D/RateLimitGate [DefaultDispatcher-worker-16]: AniSyncNet event=admit priority=Interactive remaining=15 in_flight=3
+2026-12-22 12:37:38.552 D/RequestLedger [DefaultDispatcher-worker-1]: AniSyncNet event=request op=GetForumOverview source=untagged priority=Interactive cost=1 outcome=Ok left=19 waited_ms=1
+2026-12-22 12:37:38.896 D/RequestLedger [DefaultDispatcher-worker-16]: AniSyncNet event=request op=GetFullUserProfile source=untagged priority=Interactive cost=2 outcome=Ok left=15 waited_ms=215
+2026-12-22 12:37:38.901 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetUserStatistics source=untagged priority=Interactive cost=1 outcome=Ok left=17 waited_ms=2
+2026-12-22 12:37:38.906 I/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=drift op=GetUserStatistics extra=-2 remaining=17
+2026-12-22 12:37:38.943 D/RequestCoalescer [DefaultDispatcher-worker-7]: AniSyncNet event=fetch op=GetUserActivities
+2026-12-22 12:37:38.949 D/RateLimitGate [DefaultDispatcher-worker-7]: AniSyncNet event=admit priority=Interactive remaining=16 in_flight=1
+2026-12-22 12:37:38.965 D/RequestCoalescer [DefaultDispatcher-worker-12]: AniSyncNet event=fetch op=GetForumThreads
+2026-12-22 12:37:39.069 D/RateLimitGate [DefaultDispatcher-worker-12]: AniSyncNet event=admit priority=Interactive remaining=15 in_flight=2
+2026-12-22 12:37:39.300 D/RequestLedger [DefaultDispatcher-worker-7]: AniSyncNet event=request op=GetUserActivities source=untagged priority=Interactive cost=1 outcome=Ok left=14 waited_ms=2
+2026-12-22 12:37:39.489 D/RequestLedger [DefaultDispatcher-worker-12]: AniSyncNet event=request op=GetForumThreads source=untagged priority=Interactive cost=1 outcome=Ok left=13 waited_ms=108
+2026-12-22 12:37:39.491 I/RequestLedger [DefaultDispatcher-worker-12]: AniSyncNet event=drift op=GetForumThreads extra=2 remaining=13
+2026-12-22 12:37:39.640 D/RequestCoalescer [DefaultDispatcher-worker-12]: AniSyncNet event=fetch op=GetForumOverview
+2026-12-22 12:37:39.643 D/RateLimitGate [DefaultDispatcher-worker-12]: AniSyncNet event=admit priority=Interactive remaining=12 in_flight=1
+2026-12-22 12:37:39.964 D/RequestLedger [DefaultDispatcher-worker-12]: AniSyncNet event=request op=GetForumOverview source=untagged priority=Interactive cost=1 outcome=Ok left=12 waited_ms=2
+2026-12-22 12:37:43.451 D/RequestCoalescer [DefaultDispatcher-worker-8]: AniSyncNet event=fetch op=GetUserLibrary
+2026-12-22 12:37:43.453 D/RateLimitGate [DefaultDispatcher-worker-8]: AniSyncNet event=admit priority=Interactive remaining=11 in_flight=1
+2026-12-22 12:37:44.012 D/RequestLedger [DefaultDispatcher-worker-8]: AniSyncNet event=request op=GetUserLibrary source=untagged priority=Interactive cost=1 outcome=Ok left=11 waited_ms=2
+2026-12-22 12:37:45.205 D/RequestCoalescer [DefaultDispatcher-worker-14]: AniSyncNet event=fetch op=GetMediaStats
+2026-12-22 12:37:45.209 D/RateLimitGate [DefaultDispatcher-worker-14]: AniSyncNet event=admit priority=Interactive remaining=10 in_flight=1
+2026-12-22 12:37:45.672 D/RequestLedger [DefaultDispatcher-worker-14]: AniSyncNet event=request op=GetMediaStats source=untagged priority=Interactive cost=1 outcome=Ok left=10 waited_ms=2
+2026-12-22 12:37:49.104 D/RequestCoalescer [DefaultDispatcher-worker-3]: AniSyncNet event=fetch op=GetUserReviews
+2026-12-22 12:37:49.107 D/RateLimitGate [DefaultDispatcher-worker-3]: AniSyncNet event=admit priority=Interactive remaining=9 in_flight=1
+2026-12-22 12:37:49.409 D/RequestLedger [DefaultDispatcher-worker-3]: AniSyncNet event=request op=GetUserReviews source=untagged priority=Interactive cost=1 outcome=Ok left=9 waited_ms=2
+2026-12-22 12:37:49.548 W/Memory [main]: onTrimMemory level=15
+2026-12-22 12:37:49.552 I/Memory [main]: snapshot reason=onTrimMemory-level-15 heapUsed=198688KB heapAllocated=198688KB heapMax=262144KB nativeHeap=67420KB
+2026-12-22 12:37:49.575 D/RequestCoalescer [DefaultDispatcher-worker-9]: AniSyncNet event=fetch op=GetFullUserProfile
+2026-12-22 12:37:49.580 D/RequestCoalescer [DefaultDispatcher-worker-22]: AniSyncNet event=fetch op=GetUserStatistics
+2026-12-22 12:37:49.585 D/RateLimitGate [DefaultDispatcher-worker-9]: AniSyncNet event=admit priority=Interactive remaining=7 in_flight=1
+2026-12-22 12:37:49.705 D/RateLimitGate [DefaultDispatcher-worker-22]: AniSyncNet event=admit priority=Interactive remaining=6 in_flight=2
+2026-12-22 12:37:50.158 D/RequestLedger [DefaultDispatcher-worker-9]: AniSyncNet event=request op=GetFullUserProfile source=untagged priority=Interactive cost=2 outcome=Ok left=7 waited_ms=2
+2026-12-22 12:37:50.176 D/RequestLedger [DefaultDispatcher-worker-22]: AniSyncNet event=request op=GetUserStatistics source=untagged priority=Interactive cost=1 outcome=Ok left=6 waited_ms=122
+2026-12-22 12:37:50.199 D/RequestCoalescer [DefaultDispatcher-worker-9]: AniSyncNet event=fetch op=GetUserActivities
+2026-12-22 12:37:50.201 D/RateLimitGate [DefaultDispatcher-worker-9]: AniSyncNet event=admit priority=Interactive remaining=5 in_flight=1
+2026-12-22 12:37:50.750 D/RequestLedger [DefaultDispatcher-worker-9]: AniSyncNet event=request op=GetUserActivities source=untagged priority=Interactive cost=1 outcome=Ok left=5 waited_ms=1
