@@ -18,32 +18,16 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 
 /**
- * Lets the WebView own vertical gestures while it can scroll, instead of letting the
- * surrounding Compose bottom sheet interpret those gestures as a sheet drag.
- * At the top/bottom edge, gestures can be handed back to the sheet.
+ * Prevents the modal bottom sheet from intercepting any gesture that starts
+ * inside the WebView. All vertical dragging in this area belongs to the webpage.
  */
-private class ScrollAwareWebView(context: android.content.Context) : WebView(context) {
-    private var lastTouchY = 0f
-
+private class PanelGestureBlockingWebView(context: android.content.Context) : WebView(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                lastTouchY = event.y
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
                 parent?.requestDisallowInterceptTouchEvent(true)
-            }
-            MotionEvent.ACTION_MOVE -> {
-                val deltaY = event.y - lastTouchY
-                val webViewCanConsume = when {
-                    deltaY > 0f -> canScrollVertically(-1)
-                    deltaY < 0f -> canScrollVertically(1)
-                    else -> true
-                }
-                parent?.requestDisallowInterceptTouchEvent(webViewCanConsume)
-                lastTouchY = event.y
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
                 parent?.requestDisallowInterceptTouchEvent(false)
-            }
         }
         return super.onTouchEvent(event)
     }
@@ -69,7 +53,7 @@ internal fun GeminiWebViewSheet(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
-                ScrollAwareWebView(context).apply {
+                PanelGestureBlockingWebView(context).apply {
                     settings.apply {
                         javaScriptEnabled = true
                         domStorageEnabled = true
