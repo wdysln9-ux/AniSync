@@ -873,7 +873,9 @@ fun VideoPlayer(
                 }
                 if (playbackState == Player.STATE_ENDED && !isHandedOff && !playbackEndHandled) {
                     playbackEndHandled = true
-                    currentOnPlaybackEnded()
+                    if (AutoNextFrameFreeze.autoNextEnabled) AutoNextFrameFreeze.expectNextEpisode()
+                    if (AutoNextFrameFreeze.autoNextEnabled) AutoNextFrameFreeze.expectNextEpisode()
+            currentOnPlaybackEnded()
                 }
                 if (playbackState == Player.STATE_READY) {
                     val d = exoPlayer.duration
@@ -980,7 +982,9 @@ fun VideoPlayer(
                 ) {
                     playbackEndHandled = true
                     exoPlayer.pause()
-                    currentOnPlaybackEnded()
+                    if (AutoNextFrameFreeze.autoNextEnabled) AutoNextFrameFreeze.expectNextEpisode()
+                    if (AutoNextFrameFreeze.autoNextEnabled) AutoNextFrameFreeze.expectNextEpisode()
+            currentOnPlaybackEnded()
                     break
                 }
             }
@@ -1048,6 +1052,7 @@ fun VideoPlayer(
     DisposableEffect(exoPlayer) {
         FullscreenVideoBridge.onPlaybackEnded = {
             // Auto Next changes the media item while the fullscreen overlay remains mounted.
+            if (AutoNextFrameFreeze.autoNextEnabled) AutoNextFrameFreeze.expectNextEpisode()
             currentOnPlaybackEnded()
         }
         FullscreenVideoBridge.onAutoNextChange = { currentOnAutoNextChange(it) }
