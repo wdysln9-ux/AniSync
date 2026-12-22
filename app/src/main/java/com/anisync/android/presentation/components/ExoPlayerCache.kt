@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.components
 
 import android.content.Context
+import android.os.HandlerThread
 import android.util.Log
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
@@ -13,7 +14,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
+import androidx.media3.common.C
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.preload.PreCacheHelper
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -200,6 +203,65 @@ internal fun buildVideoExoPlayer(
             })
             prepare()
         }
+}
+
+/**
+ * Disk pre-cache for the next episode. Media3's PreCacheHelper resolves progressive,
+ * HLS, DASH and SmoothStreaming media into the same shared cache used by playback.
+ * The byte limit is independent of ExoPlayer's RAM sample queue.
+ */
+@OptIn(UnstableApi::class)
+internal fun startNextEpisodeDiskPreCache(
+    context: Context,
+    url: String,
+    headers: Map<String, String> = emptyMap(),
+    maxBytes: Long = 150L * 1024L * 1024L
+): AutoCloseable {
+    val appContext = context.applicationContext
+    val thread = HandlerThread("AniSync-NextEpisode-PreCache").apply { start() }
+    var preCacheHelper: PreCacheHelper? = null
+    val upstream = OkHttpDataSource.Factory(MediaHttp.videoClient)
+        .setUserAgent(MediaHttp.USER_AGENT)
+        .setDefaultRequestProperties(headers)
+    val helper = PreCacheHelper.Factory(
+        appContext,
+        SharedVideoDiskCache.get(appContext),
+        upstream,
+        thread.looper
+    )
+        .setListener(object : PreCacheHelper.Listener {
+            override fun onPreCacheProgress(
+                mediaItem: MediaItem,
+                contentLength: Long,
+                bytesDownloaded: Long,
+                percentageDownloaded: Float
+            ) {
+                if (bytesDownloaded >= maxBytes) {
+                    Log.d("VideoCache", "Next episode pre-cache reached its ${maxBytes / (1024L * 1024L)} MiB disk budget.")
+                    preCacheHelper?.stop()
+                }
+            }
+
+            override fun onPreCacheCompleted(mediaItem: MediaItem) {
+                Log.d("VideoCache", "Next episode disk pre-cache completed.")
+            }
+
+            override fun onDownloadError(mediaItem: MediaItem, error: java.io.IOException) {
+                Log.w("VideoCache", "Next episode disk pre-cache failed.", error)
+            }
+
+            override fun onPrepareError(mediaItem: MediaItem, error: java.io.IOException) {
+                Log.w("VideoCache", "Next episode media preparation failed.", error)
+            }
+        })
+        .create(MediaItem.fromUri(url))
+    preCacheHelper = helper
+    helper.preCache(0L, C.TIME_UNSET)
+
+    return AutoCloseable {
+        helper.release(false)
+        thread.quitSafely()
+    }
 }
 
 /**
