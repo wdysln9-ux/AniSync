@@ -988,6 +988,7 @@ fun VideoPlayer(
             context = context.applicationContext,
             url = nextUrl,
             headers = preloadHeaders,
+            mimeType = mimeType,
             trackSelectionParameters = exoPlayer.trackSelectionParameters,
             maxBytes = VideoDiskCacheBudget.NEXT_EPISODE_BYTES
         )
