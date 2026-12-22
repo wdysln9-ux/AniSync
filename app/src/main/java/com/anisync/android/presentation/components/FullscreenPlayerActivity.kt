@@ -340,7 +340,6 @@ internal fun FullscreenVideoContent(
     var stretchX by remember(stretchAnimeId) { mutableFloatStateOf(PlayerPreferences.stretchScale(context, stretchAnimeId)) }
     var isStretching by remember { mutableStateOf(false) }
     var snappedRatio by remember { mutableStateOf<Float?>(null) }
-    var snappedToScreenEdges by remember { mutableStateOf(false) }
     var cinematicIntensity by remember { mutableFloatStateOf(if (PlayerPreferences.cinematicEnabled(context)) PlayerPreferences.cinematicIntensity(context) else 0f) }
     LaunchedEffect(Unit) {
         FullscreenVideoBridge.cinematicIntensity.floatValue = cinematicIntensity
@@ -508,22 +507,16 @@ internal fun FullscreenVideoContent(
                                 } else 1f
                                 val maxStretch = (1f / fitWidthFactor).coerceIn(0.45f, 2.5f)
                                 var next = (baseStretch * span / baseSpan).coerceIn(0.45f, maxStretch)
-                                val edgeGapPx = size.width.toFloat() * (1f - fitWidthFactor * next)
-                                if (edgeGapPx <= 18.dp.toPx()) {
-                                    next = maxStretch
-                                    snappedToScreenEdges = true
-                                    snappedRatio = null
-                                } else {
-                                    snappedToScreenEdges = false
-                                    val targetAspect = aspect * next
-                                    val ratios = listOf(16f / 9f, 3f / 2f, 4f / 3f, 1f)
-                                    val nearest = ratios.minByOrNull { kotlin.math.abs(targetAspect - it) }
-                                    val distancePx = nearest?.let { kotlin.math.abs(targetAspect - it) * size.height } ?: Float.MAX_VALUE
-                                    if (nearest != null && distancePx <= 18.dp.toPx()) {
-                                        next = (nearest / aspect).coerceIn(0.45f, maxStretch)
-                                        snappedRatio = nearest
-                                    } else snappedRatio = null
-                                }
+                                // Keep the video inside the viewport by clamping its maximum scale.
+                                // The screen edge itself is no longer a snap target or visual guide.
+                                val targetAspect = aspect * next
+                                val ratios = listOf(16f / 9f, 3f / 2f, 4f / 3f, 1f)
+                                val nearest = ratios.minByOrNull { kotlin.math.abs(targetAspect - it) }
+                                val distancePx = nearest?.let { kotlin.math.abs(targetAspect - it) * size.height } ?: Float.MAX_VALUE
+                                if (nearest != null && distancePx <= 18.dp.toPx()) {
+                                    next = (nearest / aspect).coerceIn(0.45f, maxStretch)
+                                    snappedRatio = nearest
+                                } else snappedRatio = null
                                 stretchX = next
                                 PlayerPreferences.setStretchScale(context, stretchAnimeId, next)
                             }
@@ -533,7 +526,6 @@ internal fun FullscreenVideoContent(
                     if (pinched) {
                         isStretching = false
                         snappedRatio = null
-                        snappedToScreenEdges = false
                     }
                 }
             },
@@ -573,21 +565,15 @@ internal fun FullscreenVideoContent(
                     val guideWidth = minOf(size.width, size.height * ratio)
                     val guideHeight = guideWidth / ratio
                     val isActive = snappedRatio == ratio
-                    drawRect(
-                        color = if (isActive) snapGuideColor else Color.White.copy(alpha = 0.48f),
-                        topLeft = Offset((size.width - guideWidth) / 2f, (size.height - guideHeight) / 2f),
-                        size = Size(guideWidth, guideHeight),
-                        style = Stroke(width = if (isActive) 3.dp.toPx() else 1.dp.toPx())
-                    )
-                }
-                if (snappedToScreenEdges) {
-                    // Highlight both physical screen edges when the video reaches full width.
-                    drawRect(
-                        color = snapGuideColor,
-                        topLeft = Offset.Zero,
-                        size = Size(size.width, size.height),
-                        style = Stroke(width = 3.dp.toPx())
-                    )
+                    // Keep only the vertical guides; remove the horizontal top/bottom lines.
+                    val left = (size.width - guideWidth) / 2f
+                    val right = left + guideWidth
+                    val top = (size.height - guideHeight) / 2f
+                    val bottom = top + guideHeight
+                    val guideColor = if (isActive) snapGuideColor else Color.White.copy(alpha = 0.48f)
+                    val guideStroke = if (isActive) 3.dp.toPx() else 1.dp.toPx()
+                    drawLine(guideColor, Offset(left, top), Offset(left, bottom), strokeWidth = guideStroke)
+                    drawLine(guideColor, Offset(right, top), Offset(right, bottom), strokeWidth = guideStroke)
                 }
             }
         }
