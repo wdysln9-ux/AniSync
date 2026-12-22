@@ -662,6 +662,7 @@ internal fun FullscreenVideoContent(
                 onBack = closeFullscreenOnce,
                 openInYouTubeVideoId = FullscreenVideoBridge.youtubeVideoId.value,
                 controlsTransitionKey = mediaTransitionKey,
+                subtitleAnimeId = FullscreenVideoBridge.stretchAnimeId.value,
                 subtitleTracks = FullscreenVideoBridge.subtitleTracks.value,
                 onTranslateSubtitle = { subtitleUrl -> FullscreenVideoBridge.translateSubtitle?.invoke(subtitleUrl) },
                 onSelectSubtitle = { language ->
