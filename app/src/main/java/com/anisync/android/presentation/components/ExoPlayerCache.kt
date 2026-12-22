@@ -48,6 +48,14 @@ import java.util.concurrent.ConcurrentHashMap
  */
 val LocalExoPlayerCache = compositionLocalOf<ExoPlayerCache?> { null }
 
+/** Disk-only cache allocation targets. RAM sample queues remain separately bounded. */
+internal object VideoDiskCacheBudget {
+    const val FORWARD_BYTES = 500L * 1024L * 1024L
+    const val BACKWARD_BYTES = 350L * 1024L * 1024L
+    const val NEXT_EPISODE_BYTES = 150L * 1024L * 1024L
+    const val TOTAL_BYTES = FORWARD_BYTES + BACKWARD_BYTES + NEXT_EPISODE_BYTES
+}
+
 /**
  * A scoped cache of [ExoPlayer] instances keyed by video URL.
  */
@@ -215,7 +223,7 @@ internal fun startNextEpisodeDiskPreCache(
     context: Context,
     url: String,
     headers: Map<String, String> = emptyMap(),
-    maxBytes: Long = 150L * 1024L * 1024L
+    maxBytes: Long = VideoDiskCacheBudget.NEXT_EPISODE_BYTES
 ): AutoCloseable {
     val appContext = context.applicationContext
     val thread = HandlerThread("AniSync-NextEpisode-PreCache").apply { start() }
@@ -275,7 +283,7 @@ internal fun startForwardDiskCache(
     headers: Map<String, String> = emptyMap(),
     startPositionMs: Long = 0L,
     mimeType: String? = null,
-    maxBytes: Long = 500L * 1024L * 1024L
+    maxBytes: Long = VideoDiskCacheBudget.FORWARD_BYTES
 ): AutoCloseable {
     val appContext = context.applicationContext
     val thread = HandlerThread("AniSync-Forward-Disk-Cache").apply { start() }
@@ -335,7 +343,7 @@ internal fun startForwardDiskCache(
  */
 @OptIn(UnstableApi::class)
 private class HysteresisCacheEvictor : CacheEvictor {
-    private val triggerBytes = 1_024L * 1024L * 1024L
+    private val triggerBytes = VideoDiskCacheBudget.TOTAL_BYTES
     private val targetBytes = 960L * 1024L * 1024L
     private val leastRecentlyUsed = java.util.TreeSet<CacheSpan>(
         compareBy<CacheSpan> { it.lastTouchTimestamp }
