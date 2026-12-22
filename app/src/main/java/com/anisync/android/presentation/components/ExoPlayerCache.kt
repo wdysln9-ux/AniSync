@@ -20,6 +20,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheEvictor
+import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import okhttp3.OkHttpClient
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -201,8 +203,58 @@ internal fun buildVideoExoPlayer(
 }
 
 /**
- * Shared persistent cache for streamed video. The LRU evictor keeps the directory below 1.2 GB
- * and removes least-recently-used media when space is needed.
+ * LRU cache evictor with hysteresis: once the cache reaches 1 GB, remove the oldest
+ * spans until it falls to 900 MB. The 1.2 GB hard limit remains a safety ceiling.
+ */
+@OptIn(UnstableApi::class)
+private class HysteresisCacheEvictor : CacheEvictor {
+    private val triggerBytes = 1_000L * 1024L * 1024L
+    private val targetBytes = 900L * 1024L * 1024L
+    private val leastRecentlyUsed = java.util.TreeSet<CacheSpan>(
+        compareBy<CacheSpan> { it.lastTouchTimestamp }
+            .thenBy { it.key }
+            .thenBy { it.position }
+    )
+    private var cachedBytes = 0L
+
+    override fun onCacheInitialized() = Unit
+
+    override fun onStartFile(cache: Cache, key: String, position: Long, maxLength: Long) = Unit
+
+    override fun onSpanAdded(cache: Cache, span: CacheSpan) {
+        if (leastRecentlyUsed.add(span)) cachedBytes += span.length
+        if (cachedBytes >= triggerBytes) evictToTarget(cache)
+    }
+
+    override fun onSpanRemoved(cache: Cache, span: CacheSpan) {
+        if (leastRecentlyUsed.remove(span)) cachedBytes -= span.length
+    }
+
+    override fun onSpanTouched(cache: Cache, oldSpan: CacheSpan, newSpan: CacheSpan) {
+        if (leastRecentlyUsed.remove(oldSpan)) {
+            cachedBytes -= oldSpan.length
+            leastRecentlyUsed.add(newSpan)
+            cachedBytes += newSpan.length
+        }
+    }
+
+    override fun requiresCache(): Boolean = true
+
+    private fun evictToTarget(cache: Cache) {
+        while (cachedBytes > targetBytes && leastRecentlyUsed.isNotEmpty()) {
+            val oldest = leastRecentlyUsed.first()
+            val previousSize = cachedBytes
+            runCatching { cache.removeSpan(oldest) }
+                .onFailure { Log.w("VideoCache", "Failed to evict old cache span", it) }
+            if (cachedBytes >= previousSize) break
+        }
+        Log.d("VideoCache", "Cache cleanup complete: $cachedBytes bytes remain.")
+    }
+}
+
+/**
+ * Shared persistent cache for streamed video. Cleanup starts at 1 GB and trims toward
+ * 900 MB; 1.2 GB remains the hard safety limit.
  */
 @OptIn(UnstableApi::class)
 internal object SharedVideoDiskCache {
@@ -212,7 +264,7 @@ internal object SharedVideoDiskCache {
     fun get(context: Context): Cache = instance ?: synchronized(this) {
         instance ?: SimpleCache(
             File(context.applicationContext.cacheDir, "stream-video-cache"),
-            LeastRecentlyUsedCacheEvictor(MAX_CACHE_BYTES),
+            HysteresisCacheEvictor(),
             StandaloneDatabaseProvider(context.applicationContext)
         ).also { instance = it }
     }
