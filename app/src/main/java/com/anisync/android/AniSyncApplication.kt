@@ -198,6 +198,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             if (throwable is OutOfMemoryError) {
                 Log.e("AniSyncCrash", "Out of memory — skipping crash report UI")
+                DiagnosticLog.appendMemorySnapshot("uncaught-oom")
                 DiagnosticLog.append("AniSyncCrash", "F", "Out of memory on " + thread.name, throwable)
                 previous?.uncaughtException(thread, throwable)
                 Process.killProcess(Process.myPid())
@@ -206,6 +207,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
             }
             try {
                 Log.e("AniSyncCrash", "Uncaught exception on ${thread.name}", throwable)
+                DiagnosticLog.appendMemorySnapshot("uncaught-exception")
                 DiagnosticLog.append("AniSyncCrash", "F", "Uncaught exception on " + thread.name, throwable)
                 val intent = CrashReportActivity.newIntent(this, throwable)
                 startActivity(intent)
@@ -261,6 +263,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
     override fun onLowMemory() {
         super.onLowMemory()
         DiagnosticLog.append("Memory", "W", "onLowMemory called")
+        DiagnosticLog.appendMemorySnapshot("onLowMemory")
     }
 
     /**
@@ -275,6 +278,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         DiagnosticLog.append("Memory", "W", "onTrimMemory level=$level")
+        DiagnosticLog.appendMemorySnapshot("onTrimMemory-level-$level")
 
         // Matched on the documented states rather than compared numerically, because the
         // constants are not ordered by severity: BACKGROUND is 40 while RUNNING_CRITICAL is 15.
