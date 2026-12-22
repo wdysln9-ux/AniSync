@@ -224,6 +224,7 @@ internal fun startNextEpisodeDiskPreCache(
     context: Context,
     url: String,
     headers: Map<String, String> = emptyMap(),
+    mimeType: String? = null,
     trackSelectionParameters: TrackSelectionParameters? = null,
     maxBytes: Long = VideoDiskCacheBudget.NEXT_EPISODE_BYTES
 ): AutoCloseable {
@@ -269,7 +270,12 @@ internal fun startNextEpisodeDiskPreCache(
                 Log.w("VideoCache", "Next episode media preparation failed.", error)
             }
         })
-        .create(MediaItem.fromUri(url))
+        .create(
+            MediaItem.Builder()
+                .setUri(url)
+                .setMimeType(mimeType)
+                .build()
+        )
     preCacheHelper = helper
     helper.preCache(0L, C.TIME_UNSET)
 
