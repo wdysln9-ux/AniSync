@@ -265,6 +265,70 @@ internal fun startNextEpisodeDiskPreCache(
 }
 
 /**
+ * Fills the shared disk cache ahead of the active playhead. The cap is measured in
+ * downloaded bytes and does not change ExoPlayer's in-memory sample queue.
+ */
+@OptIn(UnstableApi::class)
+internal fun startForwardDiskCache(
+    context: Context,
+    url: String,
+    headers: Map<String, String> = emptyMap(),
+    startPositionMs: Long = 0L,
+    mimeType: String? = null,
+    maxBytes: Long = 500L * 1024L * 1024L
+): AutoCloseable {
+    val appContext = context.applicationContext
+    val thread = HandlerThread("AniSync-Forward-Disk-Cache").apply { start() }
+    var preCacheHelper: PreCacheHelper? = null
+    val upstream = OkHttpDataSource.Factory(MediaHttp.videoClient)
+        .setUserAgent(MediaHttp.USER_AGENT)
+        .setDefaultRequestProperties(headers)
+    val mediaItem = MediaItem.Builder()
+        .setUri(url)
+        .setMimeType(mimeType)
+        .build()
+    val helper = PreCacheHelper.Factory(
+        appContext,
+        SharedVideoDiskCache.get(appContext),
+        upstream,
+        thread.looper
+    )
+        .setListener(object : PreCacheHelper.Listener {
+            override fun onPreCacheProgress(
+                mediaItem: MediaItem,
+                contentLength: Long,
+                bytesDownloaded: Long,
+                percentageDownloaded: Float
+            ) {
+                if (bytesDownloaded >= maxBytes) {
+                    Log.d("VideoCache", "Forward disk cache reached its ${maxBytes / (1024L * 1024L)} MiB budget.")
+                    preCacheHelper?.stop()
+                }
+            }
+
+            override fun onPreCacheCompleted(mediaItem: MediaItem) {
+                Log.d("VideoCache", "Forward disk cache completed.")
+            }
+
+            override fun onDownloadError(mediaItem: MediaItem, error: java.io.IOException) {
+                Log.w("VideoCache", "Forward disk cache failed.", error)
+            }
+
+            override fun onPrepareError(mediaItem: MediaItem, error: java.io.IOException) {
+                Log.w("VideoCache", "Forward media preparation failed.", error)
+            }
+        })
+        .create(mediaItem)
+    preCacheHelper = helper
+    helper.preCache(startPositionMs.coerceAtLeast(0L), C.TIME_UNSET)
+
+    return AutoCloseable {
+        helper.release(false)
+        thread.quitSafely()
+    }
+}
+
+/**
  * LRU cache evictor with a 1 GiB disk-cache budget. Once the shared cache reaches
  * the budget, remove the oldest spans until it falls to 960 MiB. This is disk storage;
  * the active player's sample queues remain separately bounded by DefaultLoadControl.
