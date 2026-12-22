@@ -142,6 +142,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.VideoSize
 import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
@@ -1419,6 +1420,8 @@ private const val HTTP_GONE = 410
 private object AutoNextFrameFreeze {
     var autoNextEnabled: Boolean = false
     private var expectsNextEpisodeAtMs: Long = 0L
+    private var expectedFrameUrl: String? = null
+    private var lastRenderedFrameUrl: String? = null
     var frozenFrame by mutableStateOf<Bitmap?>(null)
         private set
     var isVisible by mutableStateOf(false)
@@ -1447,13 +1450,20 @@ private object AutoNextFrameFreeze {
         frozenFrame = captured
     }
 
-    fun showFrozenFrame() {
-        if (frozenFrame != null) isVisible = true
+    fun showFrozenFrame(nextUrl: String?) {
+        expectedFrameUrl = nextUrl
+        // Media3 may report the next item's first frame just before the media-item transition.
+        // If that already happened, don't cover a frame that is already visible.
+        isVisible = frozenFrame != null && nextUrl != null && lastRenderedFrameUrl != nextUrl
     }
 
-    fun clearAfterFirstFrame() {
-        isVisible = false
-        expectsNextEpisodeAtMs = 0L
+    fun onFirstFrameRendered(renderedUrl: String?) {
+        if (renderedUrl != null) lastRenderedFrameUrl = renderedUrl
+        if (renderedUrl != null && renderedUrl == expectedFrameUrl) {
+            isVisible = false
+            expectedFrameUrl = null
+            expectsNextEpisodeAtMs = 0L
+        }
     }
 }
 
@@ -1614,7 +1624,14 @@ internal fun PlayerSurface(
                 output: Any,
                 renderTimeMs: Long
             ) {
-                AutoNextFrameFreeze.clearAfterFirstFrame()
+                val timeline = eventTime.timeline
+                val renderedUrl = if (eventTime.windowIndex >= 0 && eventTime.windowIndex < timeline.windowCount) {
+                    timeline.getWindow(eventTime.windowIndex, Timeline.Window())
+                        .mediaItem.localConfiguration?.uri?.toString()
+                } else {
+                    null
+                }
+                AutoNextFrameFreeze.onFirstFrameRendered(renderedUrl)
             }
         }
         exoPlayer.addAnalyticsListener(frameListener)
@@ -1627,7 +1644,7 @@ internal fun PlayerSurface(
     LaunchedEffect(sourceUrl) {
         if (previousSourceUrl != sourceUrl) {
             if (AutoNextFrameFreeze.consumeExpectedTransition()) {
-                AutoNextFrameFreeze.showFrozenFrame()
+                AutoNextFrameFreeze.showFrozenFrame(sourceUrl)
             }
             previousSourceUrl = sourceUrl
         }
