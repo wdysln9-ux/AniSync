@@ -393,6 +393,12 @@ private fun CompactNavLayout(
     toastHost: @Composable () -> Unit
 ) {
     var barHeightPx by remember { mutableIntStateOf(0) }
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val routeNeedsBottomReserve = currentEntry?.destination?.let { destination ->
+        destination.hasRoute<Library>() ||
+            destination.hasRoute<Discover>() ||
+            destination.hasRoute<Profile>()
+    } == true
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -425,21 +431,27 @@ private fun CompactNavLayout(
         // Anchored bars already reduce the Scaffold content height, so adding their
         // measured height again as scroll padding creates a second empty area below lists.
         // Floating bars overlay content and still need a bottom reserve.
-        val barInset = if (navBarStyle == NavBarStyle.ANCHORED) {
+        val navBarInset = if (navBarStyle == NavBarStyle.ANCHORED) {
             0.dp
         } else if (barHeightPx > 0) {
             with(density) { barHeightPx.toDp() }
         } else {
             fallbackInset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         }
+        // Only the three primary pages that need a final scroll clearance receive it.
+        // Other destinations keep their original content bounds and get no added spacer.
+        val pageContentInset = if (routeNeedsBottomReserve) {
+            if (navBarStyle == NavBarStyle.ANCHORED) {
+                scaffoldPadding.calculateBottomPadding()
+            } else {
+                navBarInset
+            }
+        } else {
+            0.dp
+        }
 
-        // Scaffold already constrains its body to the area above an anchored bottomBar.
-        // Applying scaffoldPadding again here double-reserves the bar height and leaves a blank
-        // strip at the bottom of every destination. Floating bars remain overlays and use the
-        // route-specific LocalMainNavBarInset reserve instead.
         Box(modifier = Modifier.fillMaxSize()) {
-            // The NavHost handles its own status-bar insets; only the anchored bottom slot is applied here.
-            CompositionLocalProvider(LocalMainNavBarInset provides barInset) {
+            CompositionLocalProvider(LocalMainNavBarInset provides pageContentInset) {
                 MainNavHost(
                     navController = navController,
                     startDestination = startDestination,
@@ -467,7 +479,7 @@ private fun CompactNavLayout(
                 }
             }
 
-            supportPrompt(barInset + 12.dp)
+            supportPrompt(navBarInset + 12.dp)
 
             toastHost()
         }
