@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Brightness6
 import android.provider.Settings as AndroidSettings
 import android.media.AudioManager
 import android.view.TextureView
-import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.content.ContextWrapper
 import android.provider.OpenableColumns
@@ -34,7 +33,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.blur
@@ -116,7 +114,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -135,14 +132,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.common.Player
-import androidx.media3.common.Timeline
 import androidx.media3.common.VideoSize
 import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
@@ -878,7 +873,6 @@ fun VideoPlayer(
                 }
                 if (playbackState == Player.STATE_ENDED && !isHandedOff && !playbackEndHandled) {
                     playbackEndHandled = true
-                    if (AutoNextFrameFreeze.autoNextEnabled) AutoNextFrameFreeze.expectNextEpisode()
                     currentOnPlaybackEnded()
                 }
                 if (playbackState == Player.STATE_READY) {
@@ -986,7 +980,6 @@ fun VideoPlayer(
                 ) {
                     playbackEndHandled = true
                     exoPlayer.pause()
-                    if (AutoNextFrameFreeze.autoNextEnabled) AutoNextFrameFreeze.expectNextEpisode()
                     currentOnPlaybackEnded()
                     break
                 }
@@ -1055,13 +1048,9 @@ fun VideoPlayer(
     DisposableEffect(exoPlayer) {
         FullscreenVideoBridge.onPlaybackEnded = {
             // Auto Next changes the media item while the fullscreen overlay remains mounted.
-            if (AutoNextFrameFreeze.autoNextEnabled) AutoNextFrameFreeze.expectNextEpisode()
             currentOnPlaybackEnded()
         }
-        FullscreenVideoBridge.onAutoNextChange = { enabled ->
-            AutoNextFrameFreeze.autoNextEnabled = enabled
-            currentOnAutoNextChange(enabled)
-        }
+        FullscreenVideoBridge.onAutoNextChange = { currentOnAutoNextChange(it) }
         onDispose {
             // The parent fullscreen host may outlive the sheet's platform window during rotation.
             // Keep callbacks alive for the handed-off player until fullscreen actually exits.
@@ -1252,10 +1241,7 @@ fun VideoPlayer(
                 },
                 sourceOptions = sourceOptions,
                 onSelectSource = onSelectSource,
-                onAutoNextChange = { enabled ->
-                    AutoNextFrameFreeze.autoNextEnabled = enabled
-                    onAutoNextChange(enabled)
-                },
+                onAutoNextChange = onAutoNextChange,
                 onCinematicLightingChange = { intensity -> FullscreenVideoBridge.cinematicIntensity.floatValue = intensity },
                 displayMode = displayMode,
                 onDisplayModeChange = { mode ->
@@ -1414,60 +1400,6 @@ private const val HTTP_NOT_FOUND = 404
 private const val HTTP_GONE = 410
 
 /**
- * Holds the final visible frame across an Auto Next source change.
- * The player and audio continue normally; only the picture is temporarily covered.
- */
-private object AutoNextFrameFreeze {
-    var autoNextEnabled: Boolean = false
-    private var expectsNextEpisodeAtMs: Long = 0L
-    private var expectedFrameUrl: String? = null
-    private var lastRenderedFrameUrl: String? = null
-    var frozenFrame by mutableStateOf<Bitmap?>(null)
-        private set
-    var isVisible by mutableStateOf(false)
-        private set
-
-    fun expectNextEpisode() {
-        expectsNextEpisodeAtMs = android.os.SystemClock.elapsedRealtime()
-    }
-
-    fun consumeExpectedTransition(): Boolean {
-        val expected = expectsNextEpisodeAtMs > 0L &&
-            android.os.SystemClock.elapsedRealtime() - expectsNextEpisodeAtMs <= 5_000L
-        expectsNextEpisodeAtMs = 0L
-        return expected
-    }
-
-    fun capture(source: TextureView) {
-        if (!source.isAvailable || source.width <= 0 || source.height <= 0) return
-        val captured = runCatching {
-            source.getBitmap(
-                (source.width / 2).coerceAtLeast(1),
-                (source.height / 2).coerceAtLeast(1)
-            )
-        }.getOrNull() ?: return
-        frozenFrame?.takeIf { it !== captured }?.recycle()
-        frozenFrame = captured
-    }
-
-    fun showFrozenFrame(nextUrl: String?) {
-        expectedFrameUrl = nextUrl
-        // Media3 may report the next item's first frame just before the media-item transition.
-        // If that already happened, don't cover a frame that is already visible.
-        isVisible = frozenFrame != null && nextUrl != null && lastRenderedFrameUrl != nextUrl
-    }
-
-    fun onFirstFrameRendered(renderedUrl: String?) {
-        if (renderedUrl != null) lastRenderedFrameUrl = renderedUrl
-        if (renderedUrl != null && renderedUrl == expectedFrameUrl) {
-            isVisible = false
-            expectedFrameUrl = null
-            expectsNextEpisodeAtMs = 0L
-        }
-    }
-}
-
-/**
  * Tracks the one TextureView currently allowed to own an ExoPlayer output.
  *
  * During the inline/fullscreen handoff, Compose can dispose the old view after the new view has
@@ -1618,36 +1550,7 @@ internal fun PlayerSurface(
             override fun onCues(cueGroup: CueGroup) { subtitleCues = cueGroup.cues }
         }
         exoPlayer.addListener(listener)
-        val frameListener = object : AnalyticsListener {
-            override fun onRenderedFirstFrame(
-                eventTime: AnalyticsListener.EventTime,
-                output: Any,
-                renderTimeMs: Long
-            ) {
-                val timeline = eventTime.timeline
-                val renderedUrl = if (eventTime.windowIndex >= 0 && eventTime.windowIndex < timeline.windowCount) {
-                    timeline.getWindow(eventTime.windowIndex, Timeline.Window())
-                        .mediaItem.localConfiguration?.uri?.toString()
-                } else {
-                    null
-                }
-                AutoNextFrameFreeze.onFirstFrameRendered(renderedUrl)
-            }
-        }
-        exoPlayer.addAnalyticsListener(frameListener)
-        onDispose {
-            exoPlayer.removeListener(listener)
-            exoPlayer.removeAnalyticsListener(frameListener)
-        }
-    }
-    var previousSourceUrl by remember { mutableStateOf(sourceUrl) }
-    LaunchedEffect(sourceUrl) {
-        if (previousSourceUrl != sourceUrl) {
-            if (AutoNextFrameFreeze.consumeExpectedTransition()) {
-                AutoNextFrameFreeze.showFrozenFrame(sourceUrl)
-            }
-            previousSourceUrl = sourceUrl
-        }
+        onDispose { exoPlayer.removeListener(listener) }
     }
     val cinematicIntensity = FullscreenVideoBridge.cinematicIntensity.floatValue
     val blur = FullscreenVideoBridge.cinematicBlur.floatValue
@@ -1694,23 +1597,6 @@ internal fun PlayerSurface(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val cinematicActive = active && cinematicEnabled && cinematicIntensity > 0f
-    LaunchedEffect(exoPlayer, textureView, sourceUrl) {
-        val source = textureView ?: return@LaunchedEffect
-        var capturedForUrl: String? = null
-        while (true) {
-            val duration = exoPlayer.duration
-            val position = exoPlayer.currentPosition
-            if (AutoNextFrameFreeze.autoNextEnabled &&
-                duration > 0L && position >= duration - 300L && capturedForUrl != sourceUrl
-            ) {
-                if (source.isAttachedToWindow && source.isAvailable) {
-                    AutoNextFrameFreeze.capture(source)
-                    capturedForUrl = sourceUrl
-                }
-            }
-            delay(35L)
-        }
-    }
     // One ExoPlayer/decoder feeds the sharp TextureView. The ambient layer mirrors frames from
     // that same output at reduced resolution; it never creates or synchronizes a second player.
     LaunchedEffect(exoPlayer, textureView, cinematicBackdrop, cinematicActive, blur, zoom, resolutionPercent) {
@@ -1799,15 +1685,6 @@ internal fun PlayerSurface(
             // duplicated background surface receives cinematic zoom and blur.
             modifier = Modifier.fillMaxSize()
         )
-        val frozenFrame = AutoNextFrameFreeze.frozenFrame
-        if (AutoNextFrameFreeze.isVisible && frozenFrame != null) {
-            Image(
-                bitmap = frozenFrame.asImageBitmap(),
-                contentDescription = null,
-                contentScale = latestContentScale,
-                modifier = Modifier.fillMaxSize().background(Color.Black)
-            )
-        }
         // Live cues and the style preview share this exact AniSync subtitle renderer.
         val subtitleText = subtitleCues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) }
             .joinToString("\n")
