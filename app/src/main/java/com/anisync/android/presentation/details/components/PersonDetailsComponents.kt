@@ -157,7 +157,8 @@ fun PersonHero(
     imageContent: (@Composable () -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    onBackdropClick: (() -> Unit)? = null
+    onBackdropClick: (() -> Unit)? = null,
+    titleColor: Color? = null
 ) {
     val copiedNameMessage = stringResource(R.string.copied_name)
     // The banner carries the status-bar height so the portrait stays put below it.
@@ -278,7 +279,7 @@ fun PersonHero(
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = titleColor ?: MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.copyOnLongPress(name, nameClipLabel, copiedNameMessage)
