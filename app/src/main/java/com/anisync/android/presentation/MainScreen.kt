@@ -433,20 +433,11 @@ private fun CompactNavLayout(
             fallbackInset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // The anchored bar occupies Scaffold's bottom slot. Apply that slot's measured
-                // inset to the NavHost viewport; otherwise the pages are laid out behind the bar.
-                // Floating bars remain overlays and reserve their space through LocalMainNavBarInset.
-                .padding(
-                    bottom = if (navBarStyle == NavBarStyle.ANCHORED) {
-                        scaffoldPadding.calculateBottomPadding()
-                    } else {
-                        0.dp
-                    }
-                )
-        ) {
+        // Scaffold already constrains its body to the area above an anchored bottomBar.
+        // Applying scaffoldPadding again here double-reserves the bar height and leaves a blank
+        // strip at the bottom of every destination. Floating bars remain overlays and use the
+        // route-specific LocalMainNavBarInset reserve instead.
+        Box(modifier = Modifier.fillMaxSize()) {
             // The NavHost handles its own status-bar insets; only the anchored bottom slot is applied here.
             CompositionLocalProvider(LocalMainNavBarInset provides barInset) {
                 MainNavHost(
