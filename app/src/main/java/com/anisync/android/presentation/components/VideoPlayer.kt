@@ -954,49 +954,27 @@ fun VideoPlayer(
         }
     }
 
-    // Keep up to 500 MiB of the selected episode ahead of the playhead on disk.
-    // This is independent of the active player's 64 MiB RAM sample queue.
-    LaunchedEffect(exoPlayer, url, headers, mimeType) {
-        val activeMediaUrl = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
-        val activePositionMs = if (activeMediaUrl == url) {
-            exoPlayer.currentPosition.coerceAtLeast(0L)
-        } else {
-            0L
-        }
-        val forwardCacheSession = startForwardDiskCache(
-            context = context.applicationContext,
-            url = url,
-            headers = headers,
-            startPositionMs = activePositionMs,
-            mimeType = mimeType,
-            trackSelectionParameters = exoPlayer.trackSelectionParameters,
-            maxBytes = VideoDiskCacheBudget.FORWARD_BYTES
-        )
-        try {
-            awaitCancellation()
-        } finally {
-            forwardCacheSession.close()
-        }
-    }
-
     // Start warming the next source as soon as its URL is resolved. Waiting for the
     // current episode's large forward buffer delayed this work until playback was nearly over,
     // which made Auto Next visibly pause between episodes.
     LaunchedEffect(exoPlayer, preloadUrl, preloadHeaders) {
         val nextUrl = preloadUrl?.takeIf { it.isNotBlank() && it != url } ?: return@LaunchedEffect
-        val preCacheSession = startNextEpisodeDiskPreCache(
-            context = context.applicationContext,
-            url = nextUrl,
+        val nextPlayer = buildVideoExoPlayer(
+            context.applicationContext,
+            nextUrl,
+            muted = true,
+            loop = false,
+            autoPlay = false,
             headers = preloadHeaders,
-            mimeType = mimeType,
-            trackSelectionParameters = exoPlayer.trackSelectionParameters,
-            maxBytes = VideoDiskCacheBudget.NEXT_EPISODE_BYTES
+            useWsolaAudio = useWsolaAudio,
+            audioRenderer = selectedAudioRenderer,
+            preloadBufferPercent = 80
         )
         try {
-            // Media3 downloads the next episode into the shared disk cache, not the RAM sample queue.
+            // prepare() starts reading the opening segment into the shared disk cache.
             awaitCancellation()
         } finally {
-            preCacheSession.close()
+            nextPlayer.release()
         }
     }
 
@@ -2928,9 +2906,9 @@ internal fun VideoControlsOverlay(
                                     androidx.compose.material3.Switch(checked = cinematicEnabled, onCheckedChange = { enabled -> cinematicEnabled = enabled; PlayerPreferences.setCinematicEnabled(context, enabled); onCinematicLightingChange(if (enabled) cinematicIntensity else 0f) })
                                 }
                                 Text("Resolusi background")
-                                Slider(value = cinematicResolutionPercent, onValueChange = { val snapped = if (kotlin.math.abs(it - 50f) <= 2.5f) 50f else it; cinematicResolutionPercent = snapped; FullscreenVideoBridge.cinematicResolutionPercent.floatValue = snapped }, onValueChangeFinished = { PlayerPreferences.setCinematicResolutionPercent(context, cinematicResolutionPercent) }, valueRange = 0f..100f, enabled = cinematicEnabled)
+                                Slider(value = cinematicResolutionPercent, onValueChange = { val snapped = if (kotlin.math.abs(it - 50f) <= 2.5f) 50f else it; cinematicResolutionPercent = snapped; FullscreenVideoBridge.cinematicResolutionPercent.floatValue = snapped }, onValueChangeFinished = { PlayerPreferences.setCinematicResolutionPercent(context, cinematicResolutionPercent) }, valueRange = 0f..150f, enabled = cinematicEnabled)
                                 Text("Blur")
-                                Slider(value = cinematicBlur, onValueChange = { val snapped = if (kotlin.math.abs(it - 30f) <= 1.5f) 30f else it; cinematicBlur = snapped; FullscreenVideoBridge.cinematicBlur.floatValue = snapped }, onValueChangeFinished = { PlayerPreferences.setCinematicBlur(context, cinematicBlur) }, valueRange = 0f..150f, enabled = cinematicEnabled)
+                                Slider(value = cinematicBlur, onValueChange = { val snapped = if (kotlin.math.abs(it - 30f) <= 1.5f) 30f else it; cinematicBlur = snapped; FullscreenVideoBridge.cinematicBlur.floatValue = snapped }, onValueChangeFinished = { PlayerPreferences.setCinematicBlur(context, cinematicBlur) }, valueRange = 0f..100f, enabled = cinematicEnabled)
                                 Text("Kecerahan")
                                 Slider(value = cinematicBrightness, onValueChange = { val snapped = if (kotlin.math.abs(it) <= 0.05f) 0f else it; cinematicBrightness = snapped; FullscreenVideoBridge.cinematicBrightness.floatValue = snapped }, onValueChangeFinished = { PlayerPreferences.setCinematicBrightness(context, cinematicBrightness) }, valueRange = -1f..1f, enabled = cinematicEnabled)
                                 Text("Vignette")
