@@ -513,7 +513,9 @@ internal fun CloudStreamWatchContent(
 
     suspend fun resolvePreloadSource(
         chosen: Map<String, Any?>,
-        preferredServerName: String? = selectedStream?.get("name")?.toString()
+        preferredServerName: String?,
+        preferredResolution: Int?,
+        requestId: Int
     ): Map<String, Any?>? {
         val hit = selected ?: return null
         val number = episodeNumber(chosen)?.toInt()
@@ -531,7 +533,9 @@ internal fun CloudStreamWatchContent(
         val data = match["data"]?.toString().orEmpty()
         if (data.isBlank()) return null
         return try {
+            if (requestId != preloadRequestId) return null
             val first = withContext(Dispatchers.IO) { CloudStreamRuntime.resolve(hit.provider, data, true) }
+            if (requestId != preloadRequestId) return null
             var links = (first["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
             // Some providers include subtitles only in the initial resolve response; later
             // link polls may omit them. Keep the last non-empty subtitle list.
@@ -541,20 +545,24 @@ internal fun CloudStreamWatchContent(
             // Wait for the provider's resolve job to finish before choosing a source.
             // A matching server can appear in an early partial poll while other servers
             // (or qualities from the same server) are still being collected.
-            while (!done && System.currentTimeMillis() - started < 28_000L) {
+            while (!done && requestId == preloadRequestId && System.currentTimeMillis() - started < 28_000L) {
                 delay(650)
+                if (requestId != preloadRequestId) return null
                 val next = withContext(Dispatchers.IO) { CloudStreamRuntime.pollLinks(hit.provider, data) }
+                if (requestId != preloadRequestId) return null
                 links = (next["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
                 val nextSubtitles = (next["subtitles"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
                 if (nextSubtitles.isNotEmpty()) subs = nextSubtitles
                 done = next["done"] == true
             }
             val playable = links.filter { !it["url"]?.toString().isNullOrBlank() }
-            val preferredResolution = streamResolution(selectedStream ?: emptyMap())
+            // Preload only the exact server and resolution currently selected for playback.
+            // Never fall back to another quality or another server.
+            if (requestId != preloadRequestId) return null
             val chosenSource = playable.firstOrNull {
                 sameServer(it, preferredServerName) &&
                     (preferredResolution == null || streamResolution(it) == preferredResolution)
-            } ?: playable.firstOrNull { sameServer(it, preferredServerName) } ?: playable.firstOrNull()
+            }
             chosenSource?.plus("_anisync_subtitles" to subs)
         } catch (_: Throwable) {
             null
@@ -571,7 +579,12 @@ internal fun CloudStreamWatchContent(
         val sourceName = source["name"]?.toString()
         preloadStream = null
         scope.launch {
-            val resolved = resolvePreloadSource(nextEpisode, sourceName)
+            val resolved = resolvePreloadSource(
+                nextEpisode,
+                sourceName,
+                streamResolution(source),
+                requestId
+            )
             val currentEpisodeKey = episode?.get("data")?.toString()
                 ?: episode?.get("episode")?.toString()
             if (requestId == preloadRequestId &&
