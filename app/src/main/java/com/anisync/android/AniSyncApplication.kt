@@ -258,6 +258,11 @@ class AniSyncApplication : Application(), Configuration.Provider,
         com.anisync.android.worker.RecapWorker.schedule(this@AniSyncApplication, appSettings.get().recapTime.value)
     }
 
+    override fun onLowMemory() {
+        super.onLowMemory()
+        DiagnosticLog.append("Memory", "W", "onLowMemory called")
+    }
+
     /**
      * Hands memory back when the system asks for it. Nothing used to listen, so the two largest
      * in-memory holdings, decoded bitmaps and prepared players, survived every trim until the
@@ -269,6 +274,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
      */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        DiagnosticLog.append("Memory", "W", "onTrimMemory level=$level")
 
         // Matched on the documented states rather than compared numerically, because the
         // constants are not ordered by severity: BACKGROUND is 40 while RUNNING_CRITICAL is 15.
