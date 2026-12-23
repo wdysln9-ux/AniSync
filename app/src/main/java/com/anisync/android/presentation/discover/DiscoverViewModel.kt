@@ -984,11 +984,11 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private fun DiscoverUiState.shouldSearch(): Boolean =
-        searchQuery.trim().length >= if (activeCategory == ResultCategory.USERS) {
-            MIN_USER_SEARCH_QUERY_LENGTH
+        (if (activeCategory == ResultCategory.USERS) {
+            searchQuery.isNotBlank()
         } else {
-            MIN_SEARCH_QUERY_LENGTH
-        } ||
+            searchQuery.trim().length >= MIN_SEARCH_QUERY_LENGTH
+        }) ||
             searchFilters.hasActiveFilters ||
             isBrowsingStudios() ||
             (isSearchActive && searchQuery.isBlank())
@@ -1003,7 +1003,6 @@ class DiscoverViewModel @Inject constructor(
  * a search with a shorter/blank query.
  */
 private const val MIN_SEARCH_QUERY_LENGTH = 2
-private const val MIN_USER_SEARCH_QUERY_LENGTH = 3
 private const val USER_SEARCH_DEBOUNCE_MS = 700L
 
 /** How long the refresh spinner stays up even when the network beats it. */
