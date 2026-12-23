@@ -446,8 +446,7 @@ private fun PersonBannerCard(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.45f),
-                        0.45f to Color.Transparent,
+                        0f to Color.Transparent,
                         1f to Color.Black.copy(alpha = 0.35f)
                     )
                 )
