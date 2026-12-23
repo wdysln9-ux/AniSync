@@ -171,7 +171,20 @@ fun CalendarScreen(
                                 contentDescription = stringResource(R.string.navigate_back)
                             )
                         },
-                        actions = {},
+                        actions = {
+                            FilledIconToggleButton(
+                                checked = uiState.followingOnly,
+                                onCheckedChange = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.onAction(CalendarAction.ToggleFollowingOnly)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.FilterList,
+                                    contentDescription = stringResource(R.string.calendar_following_only)
+                                )
+                            }
+                        },
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = Color.Transparent,
                             scrolledContainerColor = Color.Transparent
