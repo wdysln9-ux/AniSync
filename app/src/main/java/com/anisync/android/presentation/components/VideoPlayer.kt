@@ -738,6 +738,7 @@ fun VideoPlayer(
                 PlayerSurfaceRegistry.captureTransitionFrame(exoPlayer)
             }
             playbackEndHandled = false
+            isScrubbing = false
             positionMs = 0L
             durationMs = 0L
             bufferedPositionMs = 0L
@@ -1026,7 +1027,7 @@ fun VideoPlayer(
     // Keep the timeline and buffered range moving during both playback and buffering.
     // isPlaying becomes false while Media3 is buffering, so gating this loop on isPlaying
     // freezes the buffer bar precisely when it needs to show progress.
-    LaunchedEffect(exoPlayer, isScrubbing) {
+    LaunchedEffect(exoPlayer, url, isScrubbing) {
         while (!isScrubbing) {
             // During Auto Next without a preload, the same ExoPlayer is kept mounted while
             // the next episode's source is resolved. Do not publish the previous item's playhead
