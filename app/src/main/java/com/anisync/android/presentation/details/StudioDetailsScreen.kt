@@ -381,6 +381,8 @@ private fun StudioDetailsContent(
         }
     }
 
+    val studioBannerTitleColor = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color.Black else Color.White
+
     val hero: @Composable () -> Unit = {
         PersonHero(
             imageUrl = null,
@@ -395,8 +397,9 @@ private fun StudioDetailsContent(
             onImageClick = null,
             imageContent = { StudioCoverMark(covers = markCovers, onCoverClick = onMediaClick) },
             backdropCredit = backdrop?.second,
+            backdropCreditColor = studioBannerTitleColor.copy(alpha = 0.6f),
             onBackdropClick = bannerAnimeId?.let { id -> { onMediaClick(id) } },
-            titleColor = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color.Black else Color.White
+            titleColor = studioBannerTitleColor
         )
     }
 
@@ -526,6 +529,7 @@ private fun StudioDetailsContent(
         PersonWideLayout(
             backdropUrl = backdrop?.first,
             backdropCredit = backdrop?.second,
+            backdropCreditColor = studioBannerTitleColor.copy(alpha = 0.7f),
             onBackClick = onBackClick,
             actions = chromeActions,
             portraitUrl = null,
