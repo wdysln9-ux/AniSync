@@ -277,7 +277,8 @@ fun PersonWideLayout(
     listContent: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    backdropCreditColor: Color = Color.White.copy(alpha = 0.7f)
 ) {
     val density = LocalDensity.current
     val collapse = remember(density, identityKey) { PersonCollapseState(density) }
@@ -293,6 +294,7 @@ fun PersonWideLayout(
             PersonBannerCard(
                 backdropUrl = backdropUrl,
                 backdropCredit = backdropCredit,
+                backdropCreditColor = backdropCreditColor,
                 onBackClick = onBackClick,
                 actions = actions,
                 modifier = Modifier
@@ -417,6 +419,7 @@ fun PersonWideLayout(
 private fun PersonBannerCard(
     backdropUrl: String?,
     backdropCredit: String?,
+    backdropCreditColor: Color,
     onBackClick: () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier
@@ -477,7 +480,7 @@ private fun PersonBannerCard(
             Text(
                 text = backdropCredit,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.7f),
+                color = backdropCreditColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
