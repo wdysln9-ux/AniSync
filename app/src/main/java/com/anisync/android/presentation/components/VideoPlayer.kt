@@ -603,7 +603,7 @@ fun VideoPlayer(
             FullscreenVideoBridge.aniSkipSegments.value = segments
         }
     }
-    var playbackEndHandled by remember(url) { mutableStateOf(false) }
+    var playbackEndHandled by remember { mutableStateOf(false) }
     var selectedAudioRenderer by remember(useWsolaAudio) {
         mutableStateOf(
             if (useWsolaAudio) EpisodeAudioRendererPreferences.get(context)
