@@ -481,10 +481,19 @@ internal fun CloudStreamWatchContent(
         restoreServerName: String? = null
     ): Map<String, Any?>? {
         if (available.isEmpty()) return null
-        val explicitServer = available.firstOrNull { sameServer(it, preferredServerName) }
-        if (explicitServer != null) return explicitServer
         val rememberedResolution = savedMediaStreamResolution()
             ?: prefs.getInt("remembered_stream_resolution", 0).takeIf { it > 0 }
+
+        // When reopening the episode sheet, restore the last server AND its quality.
+        // A provider can expose multiple entries for the same server (e.g. 1080p and
+        // 720p); choosing the first server match alone silently jumps back to 1080p.
+        val preferredServerStreams = available.filter { sameServer(it, preferredServerName) }
+        val preferredServerAndQuality = rememberedResolution?.let { target ->
+            preferredServerStreams.firstOrNull { streamResolution(it) == target }
+        }
+        if (preferredServerAndQuality != null) return preferredServerAndQuality
+        preferredServerStreams.firstOrNull()?.let { return it }
+
         val remembered = rememberedResolution?.let { target ->
             available.firstOrNull { streamResolution(it) == target }
         }
