@@ -148,7 +148,7 @@ internal fun buildVideoExoPlayer(
     val isPreloadPlayer = preloadBufferPercent != null
     val loadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
-            if (isPreloadPlayer) 5_000 else 15_000,
+            if (isPreloadPlayer) 5_000 else 8 * 60_000,
             if (isPreloadPlayer) 3 * 60_000 else 10 * 60_000,
             1_000,
             2_000
