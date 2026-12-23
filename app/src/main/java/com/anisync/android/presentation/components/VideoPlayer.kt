@@ -47,6 +47,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -2062,6 +2063,8 @@ internal fun VideoControlsOverlay(
     var seekFeedbackForward by remember { mutableStateOf(true) }
     var accumulatedSeekMs by remember { mutableLongStateOf(0L) }
     var quickSettingsExpanded by remember { mutableStateOf(false) }
+    val seekInteractionSource = remember { MutableInteractionSource() }
+    val isSeekDragging by seekInteractionSource.collectIsDraggedAsState()
     var subtitleSettingsExpanded by remember { mutableStateOf(false) }
     var subtitleStyleExpanded by remember { mutableStateOf(false) }
     var selectedSpeed by remember { mutableFloatStateOf(playbackSpeedOverride ?: PlayerPreferences.playbackSpeed(context)) }
@@ -2111,11 +2114,17 @@ internal fun VideoControlsOverlay(
     // Push the saved preference to the host player so auto-next behaves consistently after reopening.
     LaunchedEffect(Unit) { onAutoNextChange(autoNextEnabled) }
 
-    // Auto-hide while playing; idle countdown restarts whenever an interaction bumps [interactions].
-    LaunchedEffect(controlsVisible, isPlaying, isBuffering, interactions) {
-        if (controlsVisible && isPlaying && !isBuffering) {
+    // Keep controls pinned while a player panel is open or the seek bar is being dragged.
+    val controlsPinned = cinematicSettingsExpanded || quickSettingsExpanded ||
+        subtitleSettingsExpanded || subtitleStyleExpanded || isSeekDragging
+    LaunchedEffect(controlsPinned) {
+        if (controlsPinned) controlsVisible = true
+    }
+    // Auto-hide while playing, but never while the user is interacting with an open panel or seek bar.
+    LaunchedEffect(controlsVisible, isPlaying, isBuffering, interactions, controlsPinned) {
+        if (controlsVisible && isPlaying && !isBuffering && !controlsPinned) {
             delay(CONTROLS_HIDE_DELAY_MS)
-            controlsVisible = false
+            if (!controlsPinned) controlsVisible = false
         }
     }
     // A new media item (Auto Next) starts with controls hidden. Suppress the
@@ -2132,8 +2141,8 @@ internal fun VideoControlsOverlay(
     }
 
     // Always reveal controls when playback pauses or stalls.
-    LaunchedEffect(isPlaying, isBuffering) {
-        if (isBuffering) controlsVisible = false
+    LaunchedEffect(isPlaying, isBuffering, controlsPinned) {
+        if (isBuffering && !controlsPinned) controlsVisible = false
         else if (!isPlaying && !suppressPauseReveal) controlsVisible = true
     }
 
@@ -3166,6 +3175,7 @@ internal fun VideoControlsOverlay(
                     )
                     Slider(
                         state = seekState,
+                        interactionSource = seekInteractionSource,
                         onValueChange = { poke(); onSeek(it) },
                         onValueChangeFinished = onSeekFinished,
                         thumb = {
