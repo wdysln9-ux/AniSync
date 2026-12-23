@@ -511,7 +511,13 @@ class DiscoverViewModel @Inject constructor(
     private fun observeSearchQuery() {
         viewModelScope.launch {
             searchTrigger
-                .debounce { if (it.submitted) 0L else 350L }
+                .debounce { trigger ->
+                    when {
+                        trigger.submitted -> 0L
+                        trigger.category == ResultCategory.USERS -> USER_SEARCH_DEBOUNCE_MS
+                        else -> 350L
+                    }
+                }
                 .distinctUntilChanged { old, new -> old.isSameSearch(new) }
                 .collectLatest { trigger ->
                     val previousTrigger = lastRunTrigger
@@ -1001,7 +1007,11 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private fun DiscoverUiState.shouldSearch(): Boolean =
-        searchQuery.trim().length >= MIN_SEARCH_QUERY_LENGTH ||
+        searchQuery.trim().length >= if (activeCategory == ResultCategory.USERS) {
+            MIN_USER_SEARCH_QUERY_LENGTH
+        } else {
+            MIN_SEARCH_QUERY_LENGTH
+        } ||
             searchFilters.hasActiveFilters ||
             isBrowsingStudios() ||
             (isSearchActive && searchQuery.isBlank())
@@ -1016,6 +1026,8 @@ class DiscoverViewModel @Inject constructor(
  * a search with a shorter/blank query.
  */
 private const val MIN_SEARCH_QUERY_LENGTH = 2
+private const val MIN_USER_SEARCH_QUERY_LENGTH = 3
+private const val USER_SEARCH_DEBOUNCE_MS = 700L
 
 /** How long the refresh spinner stays up even when the network beats it. */
 private const val MIN_REFRESH_SPINNER_MS = 800L
