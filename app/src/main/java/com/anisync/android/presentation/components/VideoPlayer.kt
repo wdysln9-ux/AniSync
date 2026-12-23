@@ -735,12 +735,7 @@ fun VideoPlayer(
             durationMs = 0L
             bufferedPositionMs = 0L
             errorMessage = null
-            // Keep the last rendered frame visible during an in-place episode transition.
-            // Treat it as buffering (whose indicator is delayed and non-opaque), not initial
-            // loading (which draws a full-size shimmer over the TextureView). A first play or
-            // a player without a rendered video still uses the normal loading presentation.
-            val hasPreviousVideoFrame = currentUri != null && exoPlayer.videoSize.width > 0
-            playerState = if (hasPreviousVideoFrame) PlayerState.Buffering else PlayerState.Loading
+            playerState = PlayerState.Loading
             val subtitleConfigurations = subtitleTracks.mapNotNull { subtitle ->
                 val subtitleUrl = (subtitle["url"] ?: subtitle["file"] ?: subtitle["src"])?.toString()?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: return@mapNotNull null
                 val rawLanguage = (subtitle["label"] ?: subtitle["name"] ?: subtitle["lang"] ?: subtitle["language"] ?: subtitle["title"])?.toString()?.takeIf(String::isNotBlank) ?: "und"
