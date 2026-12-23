@@ -36,13 +36,8 @@ class CalendarViewModel @Inject constructor(
 
     init {
         viewModelScope.launch(requestSource("calendar.week")) {
-            // Opens on the viewer's own list when it has anime, which costs a page or two where the
-            // whole schedule costs several. Everything is one tap away, and the only view without a list.
-            val savedPreference = appSettings.getCalendarFollowingOnlyPreference()
-            val followingOnly = savedPreference ?: calendarRepository.hasListedAnime().also {
-                appSettings.setCalendarFollowingOnlyPreference(it)
-            }
-            _uiState.update { it.copy(followingOnly = followingOnly) }
+            // The calendar always shows the complete airing schedule.
+            _uiState.update { it.copy(followingOnly = false) }
             loadWeek(_uiState.value.weekStart)
         }
     }
@@ -54,16 +49,6 @@ class CalendarViewModel @Inject constructor(
             CalendarAction.ThisWeek -> {
                 val thisWeek = currentWeekStart()
                 if (_uiState.value.weekStart != thisWeek) changeWeek(thisWeek)
-            }
-
-            CalendarAction.ToggleFollowingOnly -> {
-                // The two views are different queries, so a toggle loads the other one. Either is
-                // answered from memory when it was shown lately.
-                val followingOnly = !_uiState.value.followingOnly
-                appSettings.setCalendarFollowingOnlyPreference(followingOnly)
-                _uiState.update { it.copy(followingOnly = followingOnly, days = emptyList()) }
-                loadWeek(_uiState.value.weekStart)
-                _uiState.value.month?.let { loadMonth(it.monthAnchor, it.selectedDate) }
             }
 
             CalendarAction.Refresh -> loadWeek(_uiState.value.weekStart, isRefresh = true)
@@ -105,14 +90,14 @@ class CalendarViewModel @Inject constructor(
     }
 
     private fun loadWeek(weekStart: LocalDate, isRefresh: Boolean = false) {
-        val mine = _uiState.value.followingOnly
+        val mine = false
         viewModelScope.launch(requestSource("calendar.week")) {
             _uiState.update { it.copy(isLoading = !isRefresh, isRefreshing = isRefresh, error = null) }
 
             val startSec = weekStart.atStartOfDay(zoneId).toEpochSecond()
             val endSec = weekStart.plusWeeks(1).atStartOfDay(zoneId).toEpochSecond()
 
-            val result = schedule(mine, startSec, endSec, isRefresh)
+            val result = calendarRepository.getWeekSchedule(startSec, endSec, isRefresh)
             // Another week or the other view was chosen while this one was out, so it is not wanted.
             if (_uiState.value.weekStart != weekStart || _uiState.value.followingOnly != mine) return@launch
 
@@ -176,7 +161,7 @@ class CalendarViewModel @Inject constructor(
             val endSec = gridStart.plusDays(GRID_DAYS.toLong()).atStartOfDay(zoneId).toEpochSecond()
 
             val mine = _uiState.value.followingOnly
-            val result = schedule(mine, startSec, endSec, isRefresh)
+            val result = calendarRepository.getWeekSchedule(startSec, endSec, isRefresh)
             // Drop the result if a newer month nav or the other view has since replaced the in-flight one.
             if (_uiState.value.month?.monthAnchor != anchor || _uiState.value.followingOnly != mine) return@launch
 
@@ -209,13 +194,6 @@ class CalendarViewModel @Inject constructor(
             }
         }
     }
-
-    private suspend fun schedule(mine: Boolean, startSec: Long, endSec: Long, refresh: Boolean) =
-        if (mine) {
-            calendarRepository.getViewerSchedule(startSec, endSec, refresh)
-        } else {
-            calendarRepository.getWeekSchedule(startSec, endSec, refresh)
-        }
 
     /** Default selected day for a month: today when today falls in it, otherwise the 1st. */
     private fun defaultSelectionFor(monthAnchor: LocalDate): LocalDate {
