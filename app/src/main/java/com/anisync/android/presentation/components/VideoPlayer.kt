@@ -34,6 +34,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.blur
@@ -114,6 +115,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -730,6 +732,11 @@ fun VideoPlayer(
     LaunchedEffect(exoPlayer, url, mimeType, subtitleTracks) {
         val currentUri = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
         if (currentUri != url || exoPlayer.currentMediaItem?.localConfiguration?.subtitleConfigurations?.size != subtitleTracks.size) {
+            // Auto Next reaches this effect after STATE_ENDED. Preserve the last visible frame
+            // before Media3 replaces the TextureView contents with the next media item.
+            if (playbackEndHandled && currentUri != null && currentUri != url) {
+                PlayerSurfaceRegistry.captureTransitionFrame(exoPlayer)
+            }
             playbackEndHandled = false
             positionMs = 0L
             durationMs = 0L
@@ -1443,6 +1450,26 @@ private object PlayerSurfaceRegistry {
         val surfaceTexture: android.graphics.SurfaceTexture?
     )
     private val attachedViews = java.util.WeakHashMap<ExoPlayer, AttachedSurface>()
+    private val transitionFrames = java.util.WeakHashMap<ExoPlayer, androidx.compose.runtime.MutableState<android.graphics.Bitmap?>>()
+
+    fun transitionFrameState(player: ExoPlayer): androidx.compose.runtime.MutableState<android.graphics.Bitmap?> =
+        synchronized(this) {
+            transitionFrames.getOrPut(player) { mutableStateOf(null) }
+        }
+
+    fun captureTransitionFrame(player: ExoPlayer) {
+        val view = synchronized(this) { attachedViews[player]?.view } ?: return
+        if (!view.isAttachedToWindow || !view.isAvailable || view.width <= 0 || view.height <= 0) return
+        val scale = minOf(1f, 720f / view.width.toFloat())
+        val bitmapWidth = (view.width * scale).roundToInt().coerceAtLeast(1)
+        val bitmapHeight = (view.height * scale).roundToInt().coerceAtLeast(1)
+        val bitmap = runCatching { view.getBitmap(bitmapWidth, bitmapHeight) }.getOrNull() ?: return
+        transitionFrameState(player).value = bitmap
+    }
+
+    fun clearTransitionFrame(player: ExoPlayer) {
+        transitionFrameState(player).value = null
+    }
 
     @Synchronized
     fun attach(player: ExoPlayer, view: TextureView, force: Boolean = false) {
@@ -1546,6 +1573,8 @@ internal fun PlayerSurface(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var textureView by remember(exoPlayer) { mutableStateOf<TextureView?>(null) }
+    val transitionFrameState = remember(exoPlayer) { PlayerSurfaceRegistry.transitionFrameState(exoPlayer) }
+    val transitionFrame by transitionFrameState
     var subtitleCues by remember(exoPlayer) { mutableStateOf<List<Cue>>(emptyList()) }
     var videoSize by remember(exoPlayer) { mutableStateOf(exoPlayer.videoSize) }
     val cinematicEnabled = PlayerPreferences.cinematicEnabled(context)
@@ -1577,6 +1606,9 @@ internal fun PlayerSurface(
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(size: VideoSize) { videoSize = size }
             override fun onCues(cueGroup: CueGroup) { subtitleCues = cueGroup.cues }
+            override fun onRenderedFirstFrame() {
+                PlayerSurfaceRegistry.clearTransitionFrame(exoPlayer)
+            }
         }
         exoPlayer.addListener(listener)
         onDispose { exoPlayer.removeListener(listener) }
@@ -1714,6 +1746,16 @@ internal fun PlayerSurface(
             // duplicated background surface receives cinematic zoom and blur.
             modifier = Modifier.fillMaxSize()
         )
+        // Keep the previous episode's final picture above TextureView until the next
+        // episode has actually rendered its first video frame.
+        transitionFrame?.let { frame ->
+            Image(
+                bitmap = frame.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         // Live cues and the style preview share this exact AniSync subtitle renderer.
         val subtitleText = subtitleCues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) }
             .joinToString("\n")
