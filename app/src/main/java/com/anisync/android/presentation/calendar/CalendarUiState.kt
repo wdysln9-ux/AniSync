@@ -56,6 +56,7 @@ sealed interface CalendarAction {
     data object PrevWeek : CalendarAction
     data object NextWeek : CalendarAction
     data object ThisWeek : CalendarAction
+    data object ToggleFollowingOnly : CalendarAction
     data object Refresh : CalendarAction
     data object Retry : CalendarAction
 
