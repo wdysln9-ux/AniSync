@@ -158,7 +158,6 @@ fun PersonHero(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     onBackdropClick: (() -> Unit)? = null,
-    titleColor: Color? = null,
     backdropCreditColor: Color? = null
 ) {
     val copiedNameMessage = stringResource(R.string.copied_name)
@@ -280,7 +279,7 @@ fun PersonHero(
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = titleColor ?: MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.copyOnLongPress(name, nameClipLabel, copiedNameMessage)
