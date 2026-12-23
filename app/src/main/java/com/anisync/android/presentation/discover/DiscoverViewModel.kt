@@ -831,14 +831,23 @@ class DiscoverViewModel @Inject constructor(
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis / 1000
-        // The Discover schedule rail always shows the complete airing schedule.
-        val result = calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS)
+        // Match the Calendar screen's scope: true means "Following only".
+        val calendarFollowingOnly = appSettings.getCalendarFollowingOnlyPreference() == true
+        val result = if (calendarFollowingOnly) {
+            calendarRepository.getViewerSchedule(dayStart, dayStart + DAY_SECONDS)
+        } else {
+            calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS)
+        }
         val feed = when (result) {
             is Result.Success -> SectionFeed(items = result.data, isLoading = false)
             is Result.Error -> SectionFeed<AiringEpisode>(isLoading = false, error = result.message)
         }
         _uiState.update {
-            if (it.mediaType != mediaType) {
+            // A previous scope request can finish after the user toggles the Calendar
+            // between "following only" and "everything". Never let that stale response
+            // overwrite the rail for the newly selected scope.
+            val currentFollowingOnly = appSettings.getCalendarFollowingOnlyPreference() == true
+            if (it.mediaType != mediaType || currentFollowingOnly != calendarFollowingOnly) {
                 it
             } else {
                 it.copy(feeds = it.feeds.copy(airingToday = feed))
