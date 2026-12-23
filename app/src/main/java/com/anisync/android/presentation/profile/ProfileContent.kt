@@ -1158,16 +1158,10 @@ internal fun ProfileRefreshList(
     }
 }
 
-/** Clears the share button when one floats, otherwise the bottom navigation. */
+/** Keeps the final content clear of the main bottom navigation on every profile tab. */
 @Composable
 internal fun profileBottomPadding(showShareFab: Boolean, uiState: ProfileUiState): Dp =
-    when {
-        showShareFab -> shareFabClearance()
-        uiState.selectedTab == ProfileTab.OVERVIEW ||
-            (uiState.selectedTab == ProfileTab.STATS && uiState.selectedStatsView == StatsView.RECAPS) ->
-            LocalMainNavBarInset.current
-        else -> 0.dp
-    }
+    if (showShareFab) shareFabClearance() else LocalMainNavBarInset.current
 
 /** A page's own rail: which favourites, which people, or which list is compared. */
 @Composable
