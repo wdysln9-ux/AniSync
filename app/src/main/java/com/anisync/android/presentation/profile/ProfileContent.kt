@@ -443,7 +443,7 @@ fun ProfileContent(
                     LazyColumn(
                         state = pageListState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = bottomPadding),
+                        contentPadding = PaddingValues(top = 16.dp, bottom = bottomPadding),
                         content = tabContentFor(pageUiState)
                     )
                 }
