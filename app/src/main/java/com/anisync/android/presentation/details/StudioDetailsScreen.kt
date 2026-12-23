@@ -399,7 +399,6 @@ private fun StudioDetailsContent(
             backdropCredit = backdrop?.second,
             backdropCreditColor = studioBannerTitleColor.copy(alpha = 0.6f),
             onBackdropClick = bannerAnimeId?.let { id -> { onMediaClick(id) } },
-            titleColor = studioBannerTitleColor
         )
     }
 
