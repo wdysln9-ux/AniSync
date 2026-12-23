@@ -1609,6 +1609,9 @@ internal fun PlayerSurface(
             override fun onRenderedFirstFrame() {
                 PlayerSurfaceRegistry.clearTransitionFrame(exoPlayer)
             }
+            override fun onPlayerError(error: PlaybackException) {
+                PlayerSurfaceRegistry.clearTransitionFrame(exoPlayer)
+            }
         }
         exoPlayer.addListener(listener)
         onDispose { exoPlayer.removeListener(listener) }
