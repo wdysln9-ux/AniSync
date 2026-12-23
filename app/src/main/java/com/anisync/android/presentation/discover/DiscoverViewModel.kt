@@ -266,10 +266,15 @@ class DiscoverViewModel @Inject constructor(
         _uiState.update {
             currentState.copy(
                 searchQuery = query,
+                groupedResults = if (currentState.activeCategory == ResultCategory.USERS) {
+                    currentState.groupedResults.copy(users = emptyList())
+                } else currentState.groupedResults,
                 loadedSearchCategories = if (query != currentState.searchQuery) emptySet()
                     else currentState.loadedSearchCategories
             )
         }
+        // User search is submitted explicitly with Enter; typing never starts a request.
+        if (currentState.activeCategory == ResultCategory.USERS) return
         searchTrigger.value = SearchTriggerState(
             query = query,
             filterHash = currentState.searchFilters.hashCode(),
@@ -508,6 +513,10 @@ class DiscoverViewModel @Inject constructor(
                 }
                 .distinctUntilChanged { old, new -> old.isSameSearch(new) }
                 .collectLatest { trigger ->
+                    // Users results are fetched only by an explicit Enter submission.
+                    if (trigger.category == ResultCategory.USERS && !trigger.submitted) {
+                        return@collectLatest
+                    }
                     val previousTrigger = lastRunTrigger
                     val sameCriteria = previousTrigger.query == trigger.query &&
                         previousTrigger.filterHash == trigger.filterHash &&
