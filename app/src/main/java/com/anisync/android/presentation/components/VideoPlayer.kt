@@ -20,6 +20,7 @@ import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalConfiguration
@@ -2228,7 +2229,7 @@ internal fun VideoControlsOverlay(
                             } else {
                                 previousSpan = 0f
                             }
-                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                            event.changes.forEach { if (it.position != it.previousPosition) it.consume() }
                             previousCentroid = centroid
                         } while (event.changes.any { it.pressed })
                     }
