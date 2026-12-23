@@ -105,7 +105,6 @@ class DiscoverViewModel @Inject constructor(
         observeAdultContent()
         observeTabReselect()
         observeRecentSearches()
-        observeCalendarFollowingOnly()
     }
 
     private fun observeRecentSearches() {
@@ -115,17 +114,6 @@ class DiscoverViewModel @Inject constructor(
             }
         }
     }    
-    /** Keep the Discover airing rail in sync with the Calendar screen's remembered scope. */
-    private fun observeCalendarFollowingOnly() {
-        viewModelScope.launch {
-            appSettings.calendarFollowingOnlyPreference.drop(1).collect {
-                val mediaType = _uiState.value.mediaType
-                if (mediaType == MediaType.ANIME) loadAiringToday(mediaType)
-            }
-        }
-    }
-
-
     /** The bottom bar's reselect gestures: scroll back to the top, or open the search overlay. */
     private fun observeTabReselect() {
         tabReselectBus.observeTab(
@@ -831,27 +819,16 @@ class DiscoverViewModel @Inject constructor(
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis / 1000
-        // Match the Calendar screen's scope: true means "Following only".
-        val calendarFollowingOnly = appSettings.getCalendarFollowingOnlyPreference() == true
-        val result = if (calendarFollowingOnly) {
-            calendarRepository.getViewerSchedule(dayStart, dayStart + DAY_SECONDS)
-        } else {
-            calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS)
-        }
+        // Discover's airing rail always shows every airing anime, independent of the
+        // Calendar screen's "Following only" preference.
+        val result = calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS)
         val feed = when (result) {
             is Result.Success -> SectionFeed(items = result.data, isLoading = false)
             is Result.Error -> SectionFeed<AiringEpisode>(isLoading = false, error = result.message)
         }
         _uiState.update {
-            // A previous scope request can finish after the user toggles the Calendar
-            // between "following only" and "everything". Never let that stale response
-            // overwrite the rail for the newly selected scope.
-            val currentFollowingOnly = appSettings.getCalendarFollowingOnlyPreference() == true
-            if (it.mediaType != mediaType || currentFollowingOnly != calendarFollowingOnly) {
-                it
-            } else {
-                it.copy(feeds = it.feeds.copy(airingToday = feed))
-            }
+            if (it.mediaType != mediaType) it
+            else it.copy(feeds = it.feeds.copy(airingToday = feed))
         }
     }
 
