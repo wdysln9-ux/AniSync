@@ -198,6 +198,8 @@ internal fun CloudStreamWatchContent(
     }
     fun savedPlaybackServer(item: Map<String, Any?>): String? = playbackStatePrefs.getString("${playbackKey(item)}_server", null)
     fun savedPlaybackQuality(item: Map<String, Any?>): Int? = playbackStatePrefs.getInt("${playbackKey(item)}_quality", 0).takeIf { it > 0 }
+    fun savedMediaServer(): String? = prefs.getString("media_${mediaId}_server", null)
+    fun savedMediaStreamResolution(): Int? = prefs.getInt("media_${mediaId}_stream_resolution", 0).takeIf { it > 0 }
     val providerPriorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
     val aliases = remember(mediaTitle, romajiTitle, englishTitle, synonyms) {
         val primaryTitles = listOfNotNull(mediaTitle, romajiTitle, englishTitle)
@@ -283,6 +285,9 @@ internal fun CloudStreamWatchContent(
         val streamName = selectedStream?.get("name")?.toString()?.takeIf(String::isNotBlank)
         if (item != null && streamName != null && PlayerPreferences.rememberPlaybackState(context)) {
             playbackStatePrefs.edit().putString("${playbackKey(item)}_server", streamName).apply()
+            // Keep the last chosen server for this anime, so manually opening another
+            // episode or reopening the episode sheet restores the same server too.
+            prefs.edit().putString("media_${mediaId}_server", streamName).apply()
         }
     }
 
@@ -478,7 +483,8 @@ internal fun CloudStreamWatchContent(
         if (available.isEmpty()) return null
         val explicitServer = available.firstOrNull { sameServer(it, preferredServerName) }
         if (explicitServer != null) return explicitServer
-        val rememberedResolution = prefs.getInt("remembered_stream_resolution", 0).takeIf { it > 0 }
+        val rememberedResolution = savedMediaStreamResolution()
+            ?: prefs.getInt("remembered_stream_resolution", 0).takeIf { it > 0 }
         val remembered = rememberedResolution?.let { target ->
             available.firstOrNull { streamResolution(it) == target }
         }
@@ -652,7 +658,7 @@ internal fun CloudStreamWatchContent(
         preloadStream = null
         resolving = true
         status = "Mencari sumber video…"
-        val serverToRestore = preferredServerName ?: restoreServer
+        val serverToRestore = preferredServerName ?: savedMediaServer() ?: restoreServer
         scope.launch {
             val number = episodeNumber(chosen)?.toInt()
             val activeHit = selected
@@ -662,7 +668,7 @@ internal fun CloudStreamWatchContent(
             if (cachedStreams != null) {
                 streams = cachedStreams.first
                 subtitles = cachedStreams.second
-                selectedStream = preferredStream(cachedStreams.first, preferredServerName, restoreServer)
+                selectedStream = preferredStream(cachedStreams.first, serverToRestore, restoreServer)
                 resolving = false
                 return@launch
             }
@@ -710,7 +716,7 @@ internal fun CloudStreamWatchContent(
                     if (success) break
                     if (links.isNotEmpty()) {
                         streams = links; subtitles = subs
-                        selectedStream = preferredStream(links, preferredServerName, restoreServer) ?: links.first(); selected = hit
+                        selectedStream = preferredStream(links, serverToRestore, restoreServer) ?: links.first(); selected = hit
                         CloudStreamWatchCache.streams[cacheKey] = links to subs
                         success = true
                         break
@@ -1257,7 +1263,10 @@ internal fun CloudStreamWatchContent(
                                     preloadRequestId++
                                     preloadStream = null
                                     streamResolution(source)?.let { resolution ->
-                                        prefs.edit().putInt("remembered_stream_resolution", resolution).apply()
+                                        prefs.edit()
+                                            .putInt("remembered_stream_resolution", resolution)
+                                            .putInt("media_${mediaId}_stream_resolution", resolution)
+                                            .apply()
                                     }
                                     selectedStream = source
                                 }
