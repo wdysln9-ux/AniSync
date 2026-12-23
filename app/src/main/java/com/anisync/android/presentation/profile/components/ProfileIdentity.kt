@@ -107,8 +107,6 @@ import com.anisync.android.presentation.components.DonatorBadge
 import com.anisync.android.presentation.components.DonatorBadgePlacement
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.WhatsNewPill
-import com.anisync.android.presentation.components.bannerScrimBrush
-import com.anisync.android.presentation.components.bannerScrimHeight
 import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.components.menu.MenuScope
 import com.anisync.android.presentation.components.navigation.BackTrailButton
@@ -203,7 +201,6 @@ fun ProfileBannerSurface(
             val scrimBrush = remember {
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color.Black.copy(alpha = 0.5f),
                         Color.Transparent,
                         Color.Black.copy(alpha = 0.2f)
                     )
@@ -214,17 +211,6 @@ fun ProfileBannerSurface(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(scrimBrush)
-            )
-        }
-
-        // The banner runs under the status bar, and its own gradient has faded too far by the time
-        // it reaches the clock to carry the system icons.
-        if (statusScrim) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(bannerScrimHeight())
-                    .background(bannerScrimBrush())
             )
         }
 
