@@ -1384,8 +1384,9 @@ private fun loadAniZip(malId: Int): Map<Int, AniZipEpisode> {
                 val title = if (rawTitle is JSONObject) rawTitle.optString("en").takeIf { it.isNotBlank() && it != "null" }
                     ?: rawTitle.optString("x-jat").takeIf { it.isNotBlank() && it != "null" }
                     else (rawTitle as? String)?.takeIf { it.isNotBlank() && it != "null" }
-                val summary = row.optString("summary").takeIf { it.isNotBlank() && it != "null" }
-                    ?: row.optString("overview").takeIf { it.isNotBlank() && it != "null" }
+                // Prefer AniZip's overview; use summary only when overview is absent or blank.
+                val summary = row.optString("overview").takeIf { it.isNotBlank() && it != "null" }
+                    ?: row.optString("summary").takeIf { it.isNotBlank() && it != "null" }
                 val image = row.optString("image").takeIf { it.startsWith("http") }
                 val releaseDate = row.optString("airdate").takeIf { it.isNotBlank() && it != "null" } ?: row.optString("airingAt").takeIf { it.isNotBlank() && it != "null" }
                 put(number, AniZipEpisode(title, summary, image, releaseDate))
