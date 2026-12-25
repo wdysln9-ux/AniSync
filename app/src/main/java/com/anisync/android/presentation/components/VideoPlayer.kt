@@ -2768,6 +2768,7 @@ internal fun VideoControlsOverlay(
                                         FullscreenVideoBridge.subtitleFont.value = ""
                                         FullscreenVideoBridge.subtitleFontWeight.intValue = 400
                                         FullscreenVideoBridge.subtitleBold.value = false
+                                        FullscreenVideoBridge.subtitleItalic.value = false
                                         FullscreenVideoBridge.subtitleTextColor.intValue = android.graphics.Color.WHITE
                                         FullscreenVideoBridge.subtitleEdgeColor.intValue = android.graphics.Color.BLACK
                                         FullscreenVideoBridge.subtitleShadowColor.intValue = android.graphics.Color.BLACK
@@ -2785,6 +2786,7 @@ internal fun VideoControlsOverlay(
                                         PlayerPreferences.setSubtitleFont(context, "")
                                         PlayerPreferences.setSubtitleFontWeight(context, 400)
                                         PlayerPreferences.setSubtitleBold(context, false)
+                                        PlayerPreferences.setSubtitleItalic(context, false)
                                         PlayerPreferences.setSubtitleTextColor(context, android.graphics.Color.WHITE)
                                         PlayerPreferences.setSubtitleEdgeColor(context, android.graphics.Color.BLACK)
                                         PlayerPreferences.setSubtitleShadowColor(context, android.graphics.Color.BLACK)
