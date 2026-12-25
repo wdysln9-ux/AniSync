@@ -603,6 +603,8 @@ fun VideoPlayer(
         FullscreenVideoBridge.subtitleTracks.value = subtitleTracks
         FullscreenVideoBridge.translatedSubtitleAvailable.value = false
         FullscreenVideoBridge.naturalizedSubtitleAvailable.value = false
+        FullscreenVideoBridge.processedSubtitleCues.value = emptyList()
+        FullscreenVideoBridge.processedSubtitleLanguage.value = null
         FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
         // Prefer native Indonesian, then English while an automatic translation is prepared.
         FullscreenVideoBridge.selectedSubtitleLanguage.value = preferredSubtitleLanguage(subtitleTracks)
@@ -842,7 +844,6 @@ fun VideoPlayer(
             exoPlayer.prepare()
             exoPlayer.playWhenReady = true
 
-            // Automatic subtitle translation is temporarily disabled.
             FullscreenVideoBridge.translatedSubtitleAvailable.value = false
             FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
         }
@@ -865,10 +866,7 @@ fun VideoPlayer(
         val alreadyProcessedIndonesian =
             FullscreenVideoBridge.processedSubtitleLanguage.value == "id" &&
                 FullscreenVideoBridge.processedSubtitleCues.value.isNotEmpty()
-        if (nativeSubtitleUrl != null &&
-            !alreadyProcessedIndonesian &&
-            FullscreenVideoBridge.selectedSubtitleLanguage.value == "id"
-        ) {
+        if (nativeSubtitleUrl != null && !alreadyProcessedIndonesian) {
             val naturalizedCues = runCatching {
                 withContext(Dispatchers.IO) {
                     val file = SubtitleTranslationUtils.naturalizeIndonesianSubtitle(
@@ -886,9 +884,11 @@ fun VideoPlayer(
                 FullscreenVideoBridge.processedSubtitleCues.value = naturalizedCues
                 FullscreenVideoBridge.processedSubtitleLanguage.value = "id"
                 FullscreenVideoBridge.naturalizedSubtitleAvailable.value = true
-                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                    .build()
+                if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id") {
+                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                        .build()
+                }
             }
         }
     }
