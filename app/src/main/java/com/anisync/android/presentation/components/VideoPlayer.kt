@@ -278,21 +278,12 @@ private fun SubtitleStylePreviewText(
     outlineWidthDp: Float, shadowColor: Int, shadowRadiusDp: Float,
     shadowSpreadDp: Float, shadowWidthDp: Float,
     shadowDistanceDp: Float, shadowAngleDegrees: Float,
-    backgroundColor: Int, backgroundOpacity: Float,
-    edgeMode: Int = 1
+    backgroundColor: Int, backgroundOpacity: Float
 ) {
     val density = LocalContext.current.resources.displayMetrics.density
-    val (edgeStrokeDp, edgeBlurDp, edgeAlpha) = when (edgeMode) {
-        0 -> Triple(0f, 0f, 0.0f) // none
-        2 -> Triple(outlineWidthDp, 0f, 1.0f) // outline
-        3 -> Triple(outlineWidthDp * 1.8f, 0f, 1.0f) // bold outline
-        4 -> Triple(outlineWidthDp * 0.35f, 0f, 1.0f) // drop shadow
-        5 -> Triple(outlineWidthDp * 0.5f, 8f + outlineWidthDp * 2f, 0.55f) // glow
-        // Match AnimeW's Flutter preview: Soft keeps the configured outline
-        // thickness and adds a low-alpha halo. The older half-width stroke made
-        // the live Android renderer visibly thinner than AnimeW's preview.
-        else -> Triple(outlineWidthDp, 4f + outlineWidthDp, 0.8f) // soft
-    }
+    val edgeStrokeDp = outlineWidthDp
+    val edgeBlurDp = 0f
+    val edgeAlpha = 1f
     val radians = Math.toRadians(shadowAngleDegrees.toDouble())
     val dx = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
     val dy = kotlin.math.sin(radians).toFloat() * shadowDistanceDp * density
@@ -560,7 +551,6 @@ fun VideoPlayer(
         FullscreenVideoBridge.subtitleTextColor.intValue = PlayerPreferences.subtitleTextColor(context)
         FullscreenVideoBridge.subtitleEdgeColor.intValue = PlayerPreferences.subtitleEdgeColor(context)
         FullscreenVideoBridge.subtitleShadowColor.intValue = PlayerPreferences.subtitleShadowColor(context)
-        FullscreenVideoBridge.subtitleEdgeMode.intValue = PlayerPreferences.subtitleEdgeMode(context)
         FullscreenVideoBridge.subtitleBackgroundColor.intValue = PlayerPreferences.subtitleBackgroundColor(context)
         FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = PlayerPreferences.subtitleBackgroundOpacity(context)
         FullscreenVideoBridge.subtitleItalic.value = PlayerPreferences.subtitleItalic(context)
@@ -1826,8 +1816,7 @@ internal fun PlayerSurface(
                     shadowDistanceDp = subtitleShadowDistance,
                     shadowAngleDegrees = subtitleShadowAngle,
                     backgroundColor = subtitleBackgroundBase,
-                    backgroundOpacity = subtitleBackgroundOpacity,
-                    edgeMode = FullscreenVideoBridge.subtitleEdgeMode.intValue
+                    backgroundOpacity = subtitleBackgroundOpacity
                 )
             }
         }
@@ -2776,7 +2765,6 @@ internal fun VideoControlsOverlay(
                                         FullscreenVideoBridge.subtitleEdgeColor.intValue = android.graphics.Color.BLACK
                                         FullscreenVideoBridge.subtitleShadowColor.intValue = android.graphics.Color.BLACK
                                         FullscreenVideoBridge.subtitleBackgroundColor.intValue = android.graphics.Color.BLACK
-                                        FullscreenVideoBridge.subtitleEdgeMode.intValue = 1
                                         FullscreenVideoBridge.subtitleOpacity.floatValue = 1f
                                         FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = 1f
                                         FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = 0f
@@ -2795,7 +2783,6 @@ internal fun VideoControlsOverlay(
                                         PlayerPreferences.setSubtitleEdgeColor(context, android.graphics.Color.BLACK)
                                         PlayerPreferences.setSubtitleShadowColor(context, android.graphics.Color.BLACK)
                                         PlayerPreferences.setSubtitleBackgroundColor(context, android.graphics.Color.BLACK)
-                                        PlayerPreferences.setSubtitleEdgeMode(context, 1)
                                         PlayerPreferences.setSubtitleOpacity(context, 1f)
                                         PlayerPreferences.setSubtitleOutlineOpacity(context, 1f)
                                         PlayerPreferences.setSubtitleBackgroundOpacity(context, 0f)
@@ -2840,8 +2827,7 @@ internal fun VideoControlsOverlay(
                                                     shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue,
                                                     shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue,
                                                     backgroundColor = FullscreenVideoBridge.subtitleBackgroundColor.intValue,
-                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue,
-                                                    edgeMode = FullscreenVideoBridge.subtitleEdgeMode.intValue
+                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue
                                                 )
                                                 Text("Subtitle Dialogue", color = Color.White, fontSize = 11.sp, modifier = Modifier.background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp))
                                                 SubtitleStylePreviewText(
@@ -2862,8 +2848,7 @@ internal fun VideoControlsOverlay(
                                                     shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue,
                                                     shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue,
                                                     backgroundColor = FullscreenVideoBridge.subtitleBackgroundColor.intValue,
-                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue,
-                                                    edgeMode = FullscreenVideoBridge.subtitleEdgeMode.intValue
+                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue
                                                 )
                                             }
                                         }
