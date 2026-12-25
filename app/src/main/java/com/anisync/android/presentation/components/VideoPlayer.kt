@@ -2912,6 +2912,11 @@ internal fun VideoControlsOverlay(
                                         FullscreenVideoBridge.subtitleShadowRadius.floatValue = it; PlayerPreferences.setSubtitleShadowRadius(context, it); poke()
                                     }
                                     SubtitleStyleColorRow("Warna Bayangan", Color(FullscreenVideoBridge.subtitleShadowColor.intValue)) { openColor("shadow") }
+                                    SubtitleStyleColorRow("Warna Latar", Color.Black) {
+                                        FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = 0f
+                                        PlayerPreferences.setSubtitleBackgroundOpacity(context, 0f)
+                                        poke()
+                                    }
                                     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
                                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
