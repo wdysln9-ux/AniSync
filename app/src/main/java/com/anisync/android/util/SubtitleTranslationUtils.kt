@@ -86,10 +86,15 @@ object SubtitleTranslationUtils {
             header("User-Agent", "AniSync/1.0")
         }.get().build()
 
-        val source = client.newCall(request).execute().use { response ->
+        val downloadedSource = client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return null
             response.body?.string()?.takeIf(String::isNotBlank) ?: return null
         }.removePrefix("\uFEFF").replace("\r\n", "\n").replace("\r", "\n")
+        // Normalize ASS/SSA dialogue events into timed SRT cues so the same translator and
+        // lightweight overlay can handle providers that publish styled subtitle files.
+        val source = if (downloadedSource.contains("[Events]", ignoreCase = true)) {
+            assToSrt(downloadedSource) ?: return null
+        } else downloadedSource
 
         val extension = if (url.substringBefore('?').lowercase().endsWith(".vtt") ||
             source.trimStart().startsWith("WEBVTT", ignoreCase = true)
@@ -170,6 +175,54 @@ object SubtitleTranslationUtils {
             temporary.delete()
         }
         return output.takeIf { it.isFile && it.length() > 0L }
+    }
+
+    private fun assToSrt(source: String): String? {
+        val formatLine = source.lineSequence().firstOrNull {
+            it.trim().startsWith("Format:", ignoreCase = true)
+        } ?: return null
+        val columns = formatLine.substringAfter(':').split(',').map { it.trim().lowercase() }
+        val startIndex = columns.indexOf("start")
+        val endIndex = columns.indexOf("end")
+        val textIndex = columns.indexOf("text")
+        if (startIndex < 0 || endIndex < 0 || textIndex < 0) return null
+
+        fun assTime(value: String): String? {
+            val parts = value.trim().split(':')
+            if (parts.size != 3) return null
+            val centiseconds = parts[2].split('.', limit = 2)
+            if (centiseconds.size != 2) return null
+            val hours = parts[0].toLongOrNull() ?: return null
+            val minutes = parts[1].toLongOrNull() ?: return null
+            val seconds = centiseconds[0].toLongOrNull() ?: return null
+            val fraction = centiseconds[1].take(2).padEnd(2, '0').toLongOrNull() ?: return null
+            val totalMs = ((hours * 3600L + minutes * 60L + seconds) * 1000L) + fraction * 10L
+            val h = totalMs / 3_600_000L
+            val m = (totalMs / 60_000L) % 60L
+            val s = (totalMs / 1_000L) % 60L
+            val ms = totalMs % 1_000L
+            return "%02d:%02d:%02d,%03d".format(h, m, s, ms)
+        }
+
+        val output = mutableListOf<String>()
+        source.lineSequence().filter { it.trim().startsWith("Dialogue:", ignoreCase = true) }.forEach { line ->
+            val fields = line.substringAfter(':').trimStart().split(',', limit = columns.size)
+            val start = fields.getOrNull(startIndex)?.let(::assTime) ?: return@forEach
+            val end = fields.getOrNull(endIndex)?.let(::assTime) ?: return@forEach
+            val dialogue = fields.getOrNull(textIndex)?.trim().orEmpty()
+                .replace(Regex("\\{[^}]*}"), "")
+                .replace("\\N", "\n", ignoreCase = true)
+                .replace("\\n", "\n")
+                .replace("\\h", " ")
+                .trim()
+            if (dialogue.isNotBlank()) {
+                output += (output.size + 1).toString()
+                output += "$start --> $end"
+                output += dialogue
+                output += ""
+            }
+        }
+        return output.joinToString("\n").takeIf(String::isNotBlank)
     }
 
     private fun sha256(value: String): String {
