@@ -13,6 +13,49 @@ import okhttp3.Request
  * Cue identifiers, timestamps, positioning/settings and blank-line structure are preserved.
  */
 object SubtitleTranslationUtils {
+    data class TimedCue(val startMs: Long, val endMs: Long, val text: String)
+
+    /** Parse the generated SRT/WebVTT file for the lightweight overlay renderer. */
+    fun parseTimedCues(file: File): List<TimedCue> {
+        if (!file.isFile || file.length() <= 0L) return emptyList()
+        val source = runCatching { file.readText(Charsets.UTF_8) }
+            .getOrNull()?.removePrefix("\uFEFF")?.replace("\r\n", "\n")?.replace("\r", "\n")
+            ?: return emptyList()
+
+        fun timestamp(value: String): Long? {
+            val clean = value.trim().substringBefore(' ').replace(',', '.')
+            val parts = clean.split(':')
+            if (parts.size !in 2..3) return null
+            val secondsPart = parts.last().split('.', limit = 2)
+            val seconds = secondsPart[0].toLongOrNull() ?: return null
+            val millis = secondsPart.getOrNull(1)?.take(3)?.padEnd(3, '0')?.toLongOrNull() ?: 0L
+            val minutes = parts[parts.size - 2].toLongOrNull() ?: return null
+            val hours = if (parts.size == 3) parts[0].toLongOrNull() ?: return null else 0L
+            return ((hours * 3600L + minutes * 60L + seconds) * 1000L) + millis
+        }
+
+        return source.split(Regex("\\n[ \\t]*\\n")).mapNotNull { block ->
+            val lines = block.lines()
+            val timeIndex = lines.indexOfFirst { "-->" in it }
+            if (timeIndex < 0) return@mapNotNull null
+            val timing = lines[timeIndex].split("-->", limit = 2)
+            if (timing.size != 2) return@mapNotNull null
+            val start = timestamp(timing[0]) ?: return@mapNotNull null
+            val end = timestamp(timing[1]) ?: return@mapNotNull null
+            if (end <= start) return@mapNotNull null
+            val rawText = lines.drop(timeIndex + 1).joinToString("\n").trim()
+            val plainText = rawText
+                .replace(Regex("<(?!/?(?:b|i|u|ruby|rt)\\b)[^>]*>", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("</?(?:b|i|u|ruby|rt)[^>]*>", RegexOption.IGNORE_CASE), "")
+                .replace("&nbsp;", " ")
+                .replace("&amp;", "&")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .trim()
+            plainText.takeIf(String::isNotBlank)?.let { TimedCue(start, end, it) }
+        }.sortedBy { it.startMs }
+    }
     fun translateEnglishSubtitle(
         context: Context,
         url: String,
