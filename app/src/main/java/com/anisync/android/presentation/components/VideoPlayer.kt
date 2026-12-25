@@ -280,74 +280,133 @@ private fun SubtitleStylePreviewText(
     shadowDistanceDp: Float, shadowAngleDegrees: Float,
     backgroundColor: Int, backgroundOpacity: Float
 ) {
-    val density = LocalContext.current.resources.displayMetrics.density
-    // AnimeW's custom panel uses the legacy Soft halo as the actual
-    // renderer style (there is no outline-preset picker in that panel).
-    // Flutter builds this from a ring of shadows at the configured radius,
-    // plus a blurred halo. Approximate the same stroke/halo on Android.
-    val edgeStrokeDp = outlineWidthDp * 2f
-    val edgeBlurDp = 4f + outlineWidthDp
-    val edgeAlpha = 0.8f
-    val radians = Math.toRadians(shadowAngleDegrees.toDouble())
-    val dx = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
-    val dy = kotlin.math.sin(radians).toFloat() * shadowDistanceDp * density
-    val face = resolveSubtitleTypeface(LocalContext.current, font, weight, italic)
-    fun withOpacity(color: Int, opacity: Float) = android.graphics.Color.argb(
-        (opacity.coerceIn(0f, 1f) * android.graphics.Color.alpha(color)).toInt(),
-        android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color)
-    )
-    // AnimeW applies overall subtitle opacity to the complete rendered
-    // layer (glyphs, edge, shadow and background), not only the glyph fill.
-    Box(Modifier.fillMaxWidth().graphicsLayer(alpha = textOpacity.coerceIn(0f, 1f)).background(Color(backgroundColor).copy(alpha = backgroundOpacity.coerceIn(0f, 1f))).padding(horizontal = 4.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
-        // Draw the shadow on its own layer. Its spread must never stroke the
-        // foreground glyphs, otherwise changing shadow settings makes the
-        // subtitle font itself look bold (unlike AnimeW's separate shadow pass).
-        if (shadowRadiusDp > 0f || shadowDistanceDp > 0f || shadowSpreadDp > 0f || shadowWidthDp > 0f) {
-            AndroidView(factory = { ctx -> android.widget.TextView(ctx).apply {
-                gravity = android.view.Gravity.CENTER; includeFontPadding = false
-                setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
-            } }, update = { view ->
-                view.text = text
-                view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
-                view.typeface = face
-                view.setTextColor(withOpacity(shadowColor, 1f))
-                val spread = shadowWidthDp * density
-                view.paint.style = if (spread > 0f) android.graphics.Paint.Style.FILL_AND_STROKE else android.graphics.Paint.Style.FILL
-                view.paint.strokeWidth = spread * 2f
-                view.paint.setShadowLayer(shadowRadiusDp * density, dx, dy, shadowColor)
-            }, modifier = Modifier.fillMaxWidth())
-        }
-        if (edgeStrokeDp > 0f && android.graphics.Color.alpha(withOpacity(outlineColor, outlineOpacity * edgeAlpha)) > 0) {
-            AndroidView(factory = { ctx -> android.widget.TextView(ctx).apply {
-                gravity = android.view.Gravity.CENTER; includeFontPadding = false
-                setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
-            } }, update = { view ->
-                view.text = text
-                view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
-                view.typeface = face
-                view.setTextColor(withOpacity(outlineColor, outlineOpacity * edgeAlpha))
-                view.paint.style = android.graphics.Paint.Style.STROKE
-                view.paint.strokeJoin = android.graphics.Paint.Join.ROUND
-                view.paint.strokeWidth = edgeStrokeDp * density
-                if (edgeBlurDp > 0f) {
-                    view.paint.setShadowLayer(edgeBlurDp * density, 0f, 0f, withOpacity(outlineColor, outlineOpacity * edgeAlpha))
-                } else {
-                    view.paint.clearShadowLayer()
+    Box(
+        Modifier.fillMaxWidth()
+            .graphicsLayer(alpha = textOpacity.coerceIn(0f, 1f))
+            .background(Color(backgroundColor).copy(alpha = backgroundOpacity.coerceIn(0f, 1f)))
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                AnimeWSubtitleTextView(ctx).apply {
+                    gravity = android.view.Gravity.CENTER
+                    includeFontPadding = false
+                    setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
                 }
-            }, modifier = Modifier.fillMaxWidth())
+            },
+            update = { view ->
+                view.text = text
+                view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
+                view.typeface = resolveSubtitleTypeface(view.context, font, weight, italic)
+                view.setTextColor(textColor)
+                view.outlineColor = outlineColor
+                view.outlineOpacity = outlineOpacity
+                view.outlineWidthDp = outlineWidthDp
+                view.shadowColor = shadowColor
+                view.shadowBlurDp = shadowRadiusDp
+                view.shadowWidthDp = shadowWidthDp
+                view.shadowDistanceDp = shadowDistanceDp
+                view.shadowAngleDegrees = shadowAngleDegrees
+                view.invalidate()
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/**
+ * Android equivalent of AnimeW's buildSubtitleShadows(): render the exact same
+ * ring of offset glyph shadows, the soft blurred halo, and the separate drop
+ * shadow ring. This avoids substituting a generic Android stroke preset.
+ */
+private class AnimeWSubtitleTextView(context: Context) : android.widget.TextView(context) {
+    var outlineColor: Int = android.graphics.Color.BLACK
+    var outlineOpacity: Float = 1f
+    var outlineWidthDp: Float = 2.5f
+    var shadowColor: Int = android.graphics.Color.BLACK
+    var shadowBlurDp: Float = 2.5f
+    var shadowWidthDp: Float = 2.5f
+    var shadowDistanceDp: Float = 2.5f
+    var shadowAngleDegrees: Float = 45f
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val textLayout = layout
+        if (textLayout != null && text.isNotEmpty()) {
+            val textPaint = paint
+            val originalColor = textPaint.color
+            val originalStyle = textPaint.style
+            val originalStrokeWidth = textPaint.strokeWidth
+            val density = resources.displayMetrics.density
+            val save = canvas.save()
+            canvas.translate(compoundPaddingLeft.toFloat(), extendedPaddingTop.toFloat())
+
+            fun alphaColor(color: Int, opacity: Float): Int = android.graphics.Color.argb(
+                (android.graphics.Color.alpha(color) * opacity.coerceIn(0f, 1f)).roundToInt(),
+                android.graphics.Color.red(color),
+                android.graphics.Color.green(color),
+                android.graphics.Color.blue(color)
+            )
+
+            fun drawPass(color: Int, blurPx: Float, dxPx: Float, dyPx: Float) {
+                textPaint.color = color
+                textPaint.style = android.graphics.Paint.Style.FILL
+                textPaint.strokeWidth = 0f
+                if (blurPx > 0f) textPaint.setShadowLayer(blurPx, 0f, 0f, color)
+                else textPaint.clearShadowLayer()
+                val layer = canvas.save()
+                canvas.translate(dxPx, dyPx)
+                textLayout.draw(canvas)
+                canvas.restoreToCount(layer)
+                textPaint.clearShadowLayer()
+            }
+
+            val edge = alphaColor(outlineColor, outlineOpacity * 0.8f)
+            if (outlineWidthDp > 0f && android.graphics.Color.alpha(edge) > 0) {
+                val radius = outlineWidthDp * density
+                val count = maxOf(12, (outlineWidthDp * 8f).roundToInt())
+                for (i in 0 until count) {
+                    val angle = 2.0 * Math.PI * i / count
+                    drawPass(
+                        edge, 0f,
+                        kotlin.math.cos(angle).toFloat() * radius,
+                        kotlin.math.sin(angle).toFloat() * radius
+                    )
+                }
+                drawPass(edge, (4f + outlineWidthDp) * density, 0f, 0f)
+            }
+
+            val shade = shadowColor
+            if (android.graphics.Color.alpha(shade) > 0 &&
+                (shadowDistanceDp > 0f || shadowBlurDp > 0f)
+            ) {
+                val radians = Math.toRadians(shadowAngleDegrees.toDouble())
+                val baseX = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
+                val baseY = kotlin.math.sin(radians).toFloat() * shadowDistanceDp * density
+                val blur = shadowBlurDp * density
+                if (shadowWidthDp <= 0f) {
+                    drawPass(shade, blur, baseX, baseY)
+                } else {
+                    val radius = shadowWidthDp * density
+                    val count = maxOf(12, (shadowWidthDp * 8f).roundToInt())
+                    for (i in 0 until count) {
+                        val angle = 2.0 * Math.PI * i / count
+                        drawPass(
+                            shade, blur,
+                            baseX + kotlin.math.cos(angle).toFloat() * radius,
+                            baseY + kotlin.math.sin(angle).toFloat() * radius
+                        )
+                    }
+                }
+            }
+
+            textPaint.color = originalColor
+            textPaint.style = originalStyle
+            textPaint.strokeWidth = originalStrokeWidth
+            textPaint.clearShadowLayer()
+            canvas.restoreToCount(save)
         }
-        AndroidView(factory = { ctx -> android.widget.TextView(ctx).apply {
-            gravity = android.view.Gravity.CENTER; includeFontPadding = false
-            setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
-        } }, update = { view ->
-            view.text = text
-            view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
-            view.typeface = face
-            view.setTextColor(withOpacity(textColor, 1f))
-            view.paint.style = android.graphics.Paint.Style.FILL
-            view.paint.strokeWidth = 0f
-            view.paint.clearShadowLayer()
-        }, modifier = Modifier.fillMaxWidth())
+        super.onDraw(canvas)
     }
 }
 
