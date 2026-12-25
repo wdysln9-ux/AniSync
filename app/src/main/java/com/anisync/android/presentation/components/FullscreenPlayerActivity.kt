@@ -197,7 +197,7 @@ internal object PlayerPreferences {
     fun subtitleItalic(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_ITALIC, false)
     fun setSubtitleItalic(context: android.content.Context, value: Boolean) { prefs(context).edit().putBoolean(SUBTITLE_ITALIC, value).apply() }
     fun subtitleOutlineWidth(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE_WIDTH, 2.5f).coerceIn(0f, 8f)
-    fun setSubtitleOutlineWidth(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_WIDTH, value.coerceIn(0.5f, 8f)).apply() }
+    fun setSubtitleOutlineWidth(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_WIDTH, value.coerceIn(0f, 8f)).apply() }
     fun subtitleShadowRadius(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_RADIUS, 2.5f).coerceIn(0f, 20f)
     fun subtitleShadowWidth(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_WIDTH, 2.5f).coerceIn(0f, 8f)
     fun setSubtitleShadowWidth(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_WIDTH, value.coerceIn(0f, 8f)).apply() }
