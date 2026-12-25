@@ -278,9 +278,18 @@ private fun SubtitleStylePreviewText(
     outlineWidthDp: Float, shadowColor: Int, shadowRadiusDp: Float,
     shadowSpreadDp: Float, shadowWidthDp: Float,
     shadowDistanceDp: Float, shadowAngleDegrees: Float,
-    backgroundColor: Int, backgroundOpacity: Float
+    backgroundColor: Int, backgroundOpacity: Float,
+    edgeMode: Int = 1
 ) {
     val density = LocalContext.current.resources.displayMetrics.density
+    val (edgeStrokeDp, edgeBlurDp, edgeAlpha) = when (edgeMode) {
+        0 -> Triple(0f, 0f, 0.0f) // none
+        2 -> Triple(outlineWidthDp, 0f, 1.0f) // outline
+        3 -> Triple(outlineWidthDp * 1.8f, 0f, 1.0f) // bold outline
+        4 -> Triple(outlineWidthDp * 0.35f, 0f, 1.0f) // drop shadow
+        5 -> Triple(outlineWidthDp * 0.5f, 8f + outlineWidthDp * 2f, 0.55f) // glow
+        else -> Triple(outlineWidthDp * 0.5f, 3f + outlineWidthDp, 0.8f) // soft
+    }
     val radians = Math.toRadians(shadowAngleDegrees.toDouble())
     val dx = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
     val dy = kotlin.math.sin(radians).toFloat() * shadowDistanceDp * density
@@ -308,7 +317,7 @@ private fun SubtitleStylePreviewText(
                 view.paint.setShadowLayer(shadowRadiusDp * density, dx, dy, shadowColor)
             }, modifier = Modifier.fillMaxWidth())
         }
-        if (outlineWidthDp > 0f && android.graphics.Color.alpha(withOpacity(outlineColor, outlineOpacity)) > 0) {
+        if (edgeStrokeDp > 0f && android.graphics.Color.alpha(withOpacity(outlineColor, outlineOpacity * edgeAlpha)) > 0) {
             AndroidView(factory = { ctx -> android.widget.TextView(ctx).apply {
                 gravity = android.view.Gravity.CENTER; includeFontPadding = false
                 setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
@@ -316,11 +325,15 @@ private fun SubtitleStylePreviewText(
                 view.text = text
                 view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
                 view.typeface = face
-                view.setTextColor(withOpacity(outlineColor, outlineOpacity))
+                view.setTextColor(withOpacity(outlineColor, outlineOpacity * edgeAlpha))
                 view.paint.style = android.graphics.Paint.Style.STROKE
                 view.paint.strokeJoin = android.graphics.Paint.Join.ROUND
-                view.paint.strokeWidth = outlineWidthDp * density
-                view.paint.clearShadowLayer()
+                view.paint.strokeWidth = edgeStrokeDp * density
+                if (edgeBlurDp > 0f) {
+                    view.paint.setShadowLayer(edgeBlurDp * density, 0f, 0f, withOpacity(outlineColor, outlineOpacity * edgeAlpha))
+                } else {
+                    view.paint.clearShadowLayer()
+                }
             }, modifier = Modifier.fillMaxWidth())
         }
         AndroidView(factory = { ctx -> android.widget.TextView(ctx).apply {
@@ -1810,7 +1823,8 @@ internal fun PlayerSurface(
                     shadowDistanceDp = subtitleShadowDistance,
                     shadowAngleDegrees = subtitleShadowAngle,
                     backgroundColor = subtitleBackgroundBase,
-                    backgroundOpacity = subtitleBackgroundOpacity
+                    backgroundOpacity = subtitleBackgroundOpacity,
+                    edgeMode = FullscreenVideoBridge.subtitleEdgeMode.intValue
                 )
             }
         }
@@ -2823,7 +2837,8 @@ internal fun VideoControlsOverlay(
                                                     shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue,
                                                     shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue,
                                                     backgroundColor = FullscreenVideoBridge.subtitleBackgroundColor.intValue,
-                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue
+                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue,
+                                                    edgeMode = FullscreenVideoBridge.subtitleEdgeMode.intValue
                                                 )
                                                 Text("Subtitle Dialogue", color = Color.White, fontSize = 11.sp, modifier = Modifier.background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp))
                                                 SubtitleStylePreviewText(
@@ -2844,7 +2859,8 @@ internal fun VideoControlsOverlay(
                                                     shadowDistanceDp = FullscreenVideoBridge.subtitleShadowDistance.floatValue,
                                                     shadowAngleDegrees = FullscreenVideoBridge.subtitleShadowAngle.floatValue,
                                                     backgroundColor = FullscreenVideoBridge.subtitleBackgroundColor.intValue,
-                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue
+                                                    backgroundOpacity = FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue,
+                                                    edgeMode = FullscreenVideoBridge.subtitleEdgeMode.intValue
                                                 )
                                             }
                                         }
@@ -2900,6 +2916,31 @@ internal fun VideoControlsOverlay(
                                         FullscreenVideoBridge.subtitleOutlineWidth.floatValue = it; PlayerPreferences.setSubtitleOutlineWidth(context, it); poke()
                                     }
                                     SubtitleStyleColorRow("Warna Garis Tepi", Color(FullscreenVideoBridge.subtitleEdgeColor.intValue)) { openColor("outline") }
+                                    Text("Gaya Garis Tepi", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            listOf(0 to "None", 1 to "Soft", 2 to "Outline").forEach { (mode, label) ->
+                                                Box(Modifier.weight(1f)) {
+                                                    SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) {
+                                                        FullscreenVideoBridge.subtitleEdgeMode.intValue = mode
+                                                        PlayerPreferences.setSubtitleEdgeMode(context, mode)
+                                                        poke()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            listOf(3 to "Bold", 4 to "Shadow", 5 to "Glow").forEach { (mode, label) ->
+                                                Box(Modifier.weight(1f)) {
+                                                    SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) {
+                                                        FullscreenVideoBridge.subtitleEdgeMode.intValue = mode
+                                                        PlayerPreferences.setSubtitleEdgeMode(context, mode)
+                                                        poke()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                     SubtitleStyleStepper("Sudut Bayangan", FullscreenVideoBridge.subtitleShadowAngle.floatValue, 0f, 360f, 15f, "%.0f°".format(FullscreenVideoBridge.subtitleShadowAngle.floatValue)) {
                                         FullscreenVideoBridge.subtitleShadowAngle.floatValue = it; PlayerPreferences.setSubtitleShadowAngle(context, it); poke()
                                     }
