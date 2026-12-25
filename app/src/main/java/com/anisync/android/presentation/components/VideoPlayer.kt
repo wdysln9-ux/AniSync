@@ -67,6 +67,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -1613,6 +1614,13 @@ internal fun PlayerSurface(
     val transitionFrameState = remember(exoPlayer) { PlayerSurfaceRegistry.transitionFrameState(exoPlayer) }
     val transitionFrame by transitionFrameState
     var subtitleCues by remember(exoPlayer) { mutableStateOf<List<Cue>>(emptyList()) }
+    var subtitlePlaybackPositionMs by remember(exoPlayer) { mutableLongStateOf(exoPlayer.currentPosition.coerceAtLeast(0L)) }
+    LaunchedEffect(exoPlayer) {
+        while (true) {
+            subtitlePlaybackPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
+            delay(100L)
+        }
+    }
     var videoSize by remember(exoPlayer) { mutableStateOf(exoPlayer.videoSize) }
     val cinematicEnabled = PlayerPreferences.cinematicEnabled(context)
     val latestContentScale by rememberUpdatedState(contentScale)
@@ -1797,8 +1805,23 @@ internal fun PlayerSurface(
             )
         }
         // Live cues and the style preview share this exact AniSync subtitle renderer.
-        val subtitleText = subtitleCues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) }
-            .joinToString("\n")
+        val processedSubtitleLanguage = FullscreenVideoBridge.processedSubtitleLanguage.value
+        val selectedLanguage = FullscreenVideoBridge.selectedSubtitleLanguage.value
+        val processedSubtitleText = if (
+            processedSubtitleLanguage != null && selectedLanguage == processedSubtitleLanguage
+        ) {
+            FullscreenVideoBridge.processedSubtitleCues.value
+                .filter { subtitlePlaybackPositionMs >= it.startMs && subtitlePlaybackPositionMs < it.endMs }
+                .joinToString("\n") { it.text }
+        } else ""
+        val subtitleText = if (processedSubtitleText.isNotBlank()) {
+            processedSubtitleText
+        } else if (processedSubtitleLanguage != null && selectedLanguage == processedSubtitleLanguage) {
+            ""
+        } else {
+            subtitleCues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) }
+                .joinToString("\n")
+        }
         val subtitleTextOpacity = FullscreenVideoBridge.subtitleOpacity.floatValue
         val subtitleOutlineOpacity = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue
         val subtitleTextBase = FullscreenVideoBridge.subtitleTextColor.intValue
@@ -1822,10 +1845,10 @@ internal fun PlayerSurface(
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = maxHeight * subtitlePosition.coerceIn(0.02f, 0.35f))
+                    .padding(bottom = maxHeight * subtitlePosition.coerceIn(0f, 0.75f))
                     .fillMaxWidth(0.94f)
-                    .height(140.dp),
-                contentAlignment = Alignment.Center
+                    .wrapContentHeight(),
+                contentAlignment = Alignment.BottomCenter
             ) {
                 SubtitleStylePreviewText(
                     text = subtitleText,
