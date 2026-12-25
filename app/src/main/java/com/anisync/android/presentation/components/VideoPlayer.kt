@@ -281,9 +281,13 @@ private fun SubtitleStylePreviewText(
     backgroundColor: Int, backgroundOpacity: Float
 ) {
     val density = LocalContext.current.resources.displayMetrics.density
-    val edgeStrokeDp = outlineWidthDp
-    val edgeBlurDp = 0f
-    val edgeAlpha = 1f
+    // AnimeW's custom panel uses the legacy Soft halo as the actual
+    // renderer style (there is no outline-preset picker in that panel).
+    // Flutter builds this from a ring of shadows at the configured radius,
+    // plus a blurred halo. Approximate the same stroke/halo on Android.
+    val edgeStrokeDp = outlineWidthDp * 2f
+    val edgeBlurDp = 4f + outlineWidthDp
+    val edgeAlpha = 0.8f
     val radians = Math.toRadians(shadowAngleDegrees.toDouble())
     val dx = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
     val dy = kotlin.math.sin(radians).toFloat() * shadowDistanceDp * density
@@ -2803,18 +2807,18 @@ internal fun VideoControlsOverlay(
                                 ) {
                                     Surface(Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(16.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
                                         Box(
-                                            Modifier.fillMaxWidth().padding(12.dp).height(174.dp).clip(RoundedCornerShape(12.dp))
+                                            Modifier.fillMaxWidth(0.72f).padding(0.dp).height(190.dp).clip(RoundedCornerShape(16.dp))
                                                 .background(Brush.linearGradient(listOf(Color(0xFF5A4A48), Color(0xFFB87972), Color(0xFF463B3B)))),
                                             contentAlignment = Alignment.BottomCenter
                                         ) {
                                             Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                 Text("Subtitle Non Dialogue", color = Color.White, fontSize = 11.sp, modifier = Modifier.background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp))
                                                 SubtitleStylePreviewText(
-                                                    text = "Love AniSync!!!",
-                                                    font = FullscreenVideoBridge.subtitleFont.value,
-                                                    sizeSp = (screenHeight * FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(10f, 34f),
-                                                    weight = FullscreenVideoBridge.subtitleFontWeight.intValue,
-                                                    italic = FullscreenVideoBridge.subtitleItalic.value,
+                                                    text = "Love Anidesu!!!",
+                                                    font = "sans-serif",
+                                                    sizeSp = 14f,
+                                                    weight = 700,
+                                                    italic = false,
                                                     textColor = FullscreenVideoBridge.subtitleTextColor.intValue,
                                                     textOpacity = FullscreenVideoBridge.subtitleOpacity.floatValue,
                                                     outlineColor = FullscreenVideoBridge.subtitleEdgeColor.intValue,
@@ -2831,9 +2835,9 @@ internal fun VideoControlsOverlay(
                                                 )
                                                 Text("Subtitle Dialogue", color = Color.White, fontSize = 11.sp, modifier = Modifier.background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp))
                                                 SubtitleStylePreviewText(
-                                                    text = "Ini contoh subtitle dialog.",
+                                                    text = "Love Anidesu!!!",
                                                     font = FullscreenVideoBridge.subtitleFont.value,
-                                                    sizeSp = (screenHeight * FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(10f, 34f),
+                                                    sizeSp = 18f,
                                                     weight = FullscreenVideoBridge.subtitleFontWeight.intValue,
                                                     italic = FullscreenVideoBridge.subtitleItalic.value,
                                                     textColor = FullscreenVideoBridge.subtitleTextColor.intValue,
