@@ -724,9 +724,9 @@ fun VideoPlayer(
         ) {
             translationScope.launch {
                 FullscreenVideoBridge.subtitleTranslationProgress.floatValue = 0f
-                val translatedFile = runCatching {
+                val translatedCues = runCatching {
                     withContext(Dispatchers.IO) {
-                        SubtitleTranslationUtils.translateEnglishSubtitle(
+                        val file = SubtitleTranslationUtils.translateEnglishSubtitle(
                             context = context,
                             url = englishUrl,
                             headers = headers,
@@ -734,39 +734,22 @@ fun VideoPlayer(
                         ) { percent ->
                             FullscreenVideoBridge.subtitleTranslationProgress.floatValue = percent.toFloat()
                         }
+                        file?.let(SubtitleTranslationUtils::parseTimedCues).orEmpty()
                     }
-                }.getOrNull()
-                if (translatedFile != null &&
+                }.getOrDefault(emptyList())
+
+                if (translatedCues.isNotEmpty() &&
                     exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() == url
                 ) {
-                    val baseConfigurations = exoPlayer.currentMediaItem?.localConfiguration?.subtitleConfigurations.orEmpty()
-                    val translatedConfiguration = MediaItem.SubtitleConfiguration.Builder(
-                        android.net.Uri.fromFile(translatedFile)
-                    )
-                        .setMimeType(if (translatedFile.extension.equals("vtt", true)) "text/vtt" else "application/x-subrip")
-                        .setLanguage("id-translated")
-                        .setLabel("Indonesia (translated)")
-                        .setSelectionFlags(0)
-                        .build()
-                    val resumePosition = exoPlayer.currentPosition.coerceAtLeast(0L)
-                    val shouldResume = exoPlayer.playWhenReady
-                    val currentItem = exoPlayer.currentMediaItem
-                    if (currentItem != null) {
-                        exoPlayer.setMediaItem(
-                            currentItem.buildUpon()
-                                .setSubtitleConfigurations(baseConfigurations + translatedConfiguration)
-                                .build(),
-                            resumePosition
-                        )
-                    }
-                    exoPlayer.prepare()
-                    exoPlayer.playWhenReady = shouldResume
-                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                        .setPreferredTextLanguage("id-translated")
-                        .build()
+                    // Render the processed subtitle as a sidecar overlay. Do not replace the
+                    // MediaItem or call prepare(): that would reload the video and interrupt playback.
+                    FullscreenVideoBridge.processedSubtitleCues.value = translatedCues
+                    FullscreenVideoBridge.processedSubtitleLanguage.value = "id-translated"
                     FullscreenVideoBridge.selectedSubtitleLanguage.value = "id-translated"
                     FullscreenVideoBridge.translatedSubtitleAvailable.value = true
+                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                        .build()
                 }
                 FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
             }
@@ -838,6 +821,8 @@ fun VideoPlayer(
             }
             FullscreenVideoBridge.translatedSubtitleAvailable.value = false
             FullscreenVideoBridge.naturalizedSubtitleAvailable.value = false
+            FullscreenVideoBridge.processedSubtitleCues.value = emptyList()
+            FullscreenVideoBridge.processedSubtitleLanguage.value = null
             FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
             val selectedLanguage = preferredSubtitleLanguage(subtitleTracks)
             FullscreenVideoBridge.selectedSubtitleLanguage.value = selectedLanguage
@@ -870,64 +855,39 @@ fun VideoPlayer(
             if (exoPlayer.playbackState == Player.STATE_READY) exoPlayer.seekTo(initialPositionMs)
         }
 
-        // Automatically prepare a naturalized copy when the provider supplies Indonesian.
+        // Prepare naturalized Indonesian as an overlay, without replacing the active MediaItem.
         val nativeIndonesian = subtitleTracks.firstOrNull { track ->
             subtitleTrackLanguage(track) == "id"
         }
         val nativeSubtitleUrl = (nativeIndonesian?.get("url") ?: nativeIndonesian?.get("file") ?: nativeIndonesian?.get("src"))
             ?.toString()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-        val nativeExtension = nativeSubtitleUrl?.substringBefore('?')?.substringAfterLast('.')?.lowercase()
-        if (nativeSubtitleUrl != null) {
-            val existingItem = exoPlayer.currentMediaItem
-            val alreadyAdded = existingItem?.localConfiguration?.subtitleConfigurations
-                ?.any { it.language == "id-naturalized" } == true
-            if (!alreadyAdded && FullscreenVideoBridge.selectedSubtitleLanguage.value == "id") {
-                val naturalizedFile = runCatching {
-                    withContext(Dispatchers.IO) {
-                        SubtitleTranslationUtils.naturalizeIndonesianSubtitle(
-                            context = context,
-                            url = nativeSubtitleUrl,
-                            headers = headers,
-                            httpClient = httpClient
-                        ) { }
-                    }
-                }.getOrNull()
-                val currentItem = exoPlayer.currentMediaItem
-                if (naturalizedFile != null && currentItem != null &&
-                    currentItem.localConfiguration?.uri?.toString() == url &&
-                    currentItem.localConfiguration?.subtitleConfigurations?.none { it.language == "id-naturalized" } == true
-                ) {
-                    val wasPlaying = exoPlayer.playWhenReady
-                    val resumePosition = exoPlayer.currentPosition.coerceAtLeast(0L)
-                    val existingConfigurations = currentItem.localConfiguration?.subtitleConfigurations.orEmpty()
-                    // Replace the existing Indonesian track in-place. Keep its language code and
-                    // label so the subtitle menu still shows exactly one Indonesian option.
-                    val naturalizedConfigurations = existingConfigurations.map { configuration ->
-                        if (configuration.language == "id") {
-                            MediaItem.SubtitleConfiguration.Builder(android.net.Uri.fromFile(naturalizedFile))
-                                .setMimeType(if (naturalizedFile.extension.equals("vtt", true)) "text/vtt" else "application/x-subrip")
-                                .setLanguage("id")
-                                .setLabel(configuration.label ?: "Indonesia")
-                                .setSelectionFlags(configuration.selectionFlags)
-                                .build()
-                        } else {
-                            configuration
-                        }
-                    }
-                    val updatedItem = currentItem.buildUpon()
-                        .setSubtitleConfigurations(naturalizedConfigurations)
-                        .build()
-                    exoPlayer.setMediaItem(updatedItem, resumePosition)
-                    exoPlayer.prepare()
-                    exoPlayer.playWhenReady = wasPlaying
-                    if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id") {
-                        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                            .setPreferredTextLanguage("id")
-                            .build()
-                    }
-                    FullscreenVideoBridge.naturalizedSubtitleAvailable.value = true
+        val alreadyProcessedIndonesian =
+            FullscreenVideoBridge.processedSubtitleLanguage.value == "id" &&
+                FullscreenVideoBridge.processedSubtitleCues.value.isNotEmpty()
+        if (nativeSubtitleUrl != null &&
+            !alreadyProcessedIndonesian &&
+            FullscreenVideoBridge.selectedSubtitleLanguage.value == "id"
+        ) {
+            val naturalizedCues = runCatching {
+                withContext(Dispatchers.IO) {
+                    val file = SubtitleTranslationUtils.naturalizeIndonesianSubtitle(
+                        context = context,
+                        url = nativeSubtitleUrl,
+                        headers = headers,
+                        httpClient = httpClient
+                    ) { }
+                    file?.let(SubtitleTranslationUtils::parseTimedCues).orEmpty()
                 }
+            }.getOrDefault(emptyList())
+            if (naturalizedCues.isNotEmpty() &&
+                exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() == url
+            ) {
+                FullscreenVideoBridge.processedSubtitleCues.value = naturalizedCues
+                FullscreenVideoBridge.processedSubtitleLanguage.value = "id"
+                FullscreenVideoBridge.naturalizedSubtitleAvailable.value = true
+                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    .build()
             }
         }
     }
@@ -1371,9 +1331,12 @@ fun VideoPlayer(
                 onSelectSubtitle = { language ->
                     val languageCode = if (language == "id-translated") "id-translated" else language?.let(::normalizeSubtitleLanguage)
                     FullscreenVideoBridge.selectedSubtitleLanguage.value = languageCode
+                    val useProcessedOverlay = languageCode != null &&
+                        languageCode == FullscreenVideoBridge.processedSubtitleLanguage.value &&
+                        FullscreenVideoBridge.processedSubtitleCues.value.isNotEmpty()
                     exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, languageCode == null)
-                        .apply { if (languageCode != null) setPreferredTextLanguage(languageCode) }
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, languageCode == null || useProcessedOverlay)
+                        .apply { if (languageCode != null && !useProcessedOverlay) setPreferredTextLanguage(languageCode) }
                         .build()
                 }
             )
