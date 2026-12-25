@@ -2919,31 +2919,6 @@ internal fun VideoControlsOverlay(
                                         FullscreenVideoBridge.subtitleOutlineWidth.floatValue = it; PlayerPreferences.setSubtitleOutlineWidth(context, it); poke()
                                     }
                                     SubtitleStyleColorRow("Warna Garis Tepi", Color(FullscreenVideoBridge.subtitleEdgeColor.intValue)) { openColor("outline") }
-                                    Text("Gaya Garis Tepi", color = Color.White, style = MaterialTheme.typography.bodyMedium)
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            listOf(0 to "None", 1 to "Soft", 2 to "Outline").forEach { (mode, label) ->
-                                                Box(Modifier.weight(1f)) {
-                                                    SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) {
-                                                        FullscreenVideoBridge.subtitleEdgeMode.intValue = mode
-                                                        PlayerPreferences.setSubtitleEdgeMode(context, mode)
-                                                        poke()
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            listOf(3 to "Bold", 4 to "Shadow", 5 to "Glow").forEach { (mode, label) ->
-                                                Box(Modifier.weight(1f)) {
-                                                    SubtitleChoiceChip(label, FullscreenVideoBridge.subtitleEdgeMode.intValue == mode) {
-                                                        FullscreenVideoBridge.subtitleEdgeMode.intValue = mode
-                                                        PlayerPreferences.setSubtitleEdgeMode(context, mode)
-                                                        poke()
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
                                     SubtitleStyleStepper("Sudut Bayangan", FullscreenVideoBridge.subtitleShadowAngle.floatValue, 0f, 360f, 15f, "%.0f°".format(FullscreenVideoBridge.subtitleShadowAngle.floatValue)) {
                                         FullscreenVideoBridge.subtitleShadowAngle.floatValue = it; PlayerPreferences.setSubtitleShadowAngle(context, it); poke()
                                     }
