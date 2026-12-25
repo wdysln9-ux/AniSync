@@ -735,7 +735,7 @@ fun VideoPlayer(
                         ) { percent ->
                             FullscreenVideoBridge.subtitleTranslationProgress.floatValue = percent.toFloat()
                         }
-                        file?.let(SubtitleTranslationUtils::parseTimedCues).orEmpty()
+                        file?.let { SubtitleTranslationUtils.parseTimedCues(it) }.orEmpty()
                     }
                 }.getOrDefault(emptyList())
 
@@ -2323,7 +2323,7 @@ internal fun VideoControlsOverlay(
                             if (panY != 0f) {
                                 val current = FullscreenVideoBridge.subtitlePosition.floatValue
                                 val moved = (current - panY / size.height.coerceAtLeast(1).toFloat())
-                                    .coerceIn(0.02f, 0.35f)
+                                    .coerceIn(0f, 0.75f)
                                 FullscreenVideoBridge.subtitlePosition.floatValue = moved
                                 PlayerPreferences.setSubtitlePositionForAnime(context, subtitleAnimeId, moved)
                             }
@@ -2334,7 +2334,7 @@ internal fun VideoControlsOverlay(
                                 if (previousSpan > 0f && span > 0f) {
                                     val zoom = span / previousSpan
                                     val current = FullscreenVideoBridge.subtitleSize.floatValue
-                                    val resized = (current * zoom).coerceIn(2.5f, 9f)
+                                    val resized = (current * zoom).coerceIn(16f, 80f)
                                     FullscreenVideoBridge.subtitleSize.floatValue = resized
                                     PlayerPreferences.setSubtitleSize(context, resized)
                                 }
