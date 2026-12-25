@@ -296,7 +296,9 @@ private fun SubtitleStylePreviewText(
         (opacity.coerceIn(0f, 1f) * android.graphics.Color.alpha(color)).toInt(),
         android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color)
     )
-    Box(Modifier.fillMaxWidth().background(Color(backgroundColor).copy(alpha = backgroundOpacity.coerceIn(0f, 1f))).padding(horizontal = 4.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+    // AnimeW applies overall subtitle opacity to the complete rendered
+    // layer (glyphs, edge, shadow and background), not only the glyph fill.
+    Box(Modifier.fillMaxWidth().graphicsLayer(alpha = textOpacity.coerceIn(0f, 1f)).background(Color(backgroundColor).copy(alpha = backgroundOpacity.coerceIn(0f, 1f))).padding(horizontal = 4.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
         // Draw the shadow on its own layer. Its spread must never stroke the
         // foreground glyphs, otherwise changing shadow settings makes the
         // subtitle font itself look bold (unlike AnimeW's separate shadow pass).
@@ -341,7 +343,7 @@ private fun SubtitleStylePreviewText(
             view.text = text
             view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
             view.typeface = face
-            view.setTextColor(withOpacity(textColor, textOpacity))
+            view.setTextColor(withOpacity(textColor, 1f))
             view.paint.style = android.graphics.Paint.Style.FILL
             view.paint.strokeWidth = 0f
             view.paint.clearShadowLayer()
