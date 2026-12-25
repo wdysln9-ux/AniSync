@@ -875,7 +875,7 @@ fun VideoPlayer(
                         headers = headers,
                         httpClient = httpClient
                     ) { }
-                    file?.let(SubtitleTranslationUtils::parseTimedCues).orEmpty()
+                    file?.let { SubtitleTranslationUtils.parseTimedCues(it) }.orEmpty()
                 }
             }.getOrDefault(emptyList())
             if (naturalizedCues.isNotEmpty() &&
