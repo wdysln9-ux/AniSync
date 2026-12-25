@@ -2726,6 +2726,7 @@ internal fun VideoControlsOverlay(
                         val card = Color(0xFF211914)
                         val line = Color(0xFF35271E)
                         var colorTarget by remember { mutableStateOf<String?>(null) }
+                        var fontPickerExpanded by remember { mutableStateOf(false) }
                         var colorHex by remember { mutableStateOf("FFFFFF") }
                         var hue by remember { mutableFloatStateOf(0f) }
                         var saturation by remember { mutableFloatStateOf(0f) }
@@ -2761,12 +2762,11 @@ internal fun VideoControlsOverlay(
                                 ) {
                                     Text("Kustomisasi Subtitle", Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
                                     TextButton(onClick = {
-                                        FullscreenVideoBridge.subtitleSize.floatValue = 5.5f
-                                        FullscreenVideoBridge.subtitlePosition.floatValue = 0.08f
-                                        FullscreenVideoBridge.subtitleFont.value = "sans-serif"
+                                        FullscreenVideoBridge.subtitleSize.floatValue = 25f
+                                        FullscreenVideoBridge.subtitlePosition.floatValue = 0.04f
+                                        FullscreenVideoBridge.subtitleFont.value = ""
                                         FullscreenVideoBridge.subtitleFontWeight.intValue = 400
                                         FullscreenVideoBridge.subtitleBold.value = false
-                                        FullscreenVideoBridge.subtitleItalic.value = false
                                         FullscreenVideoBridge.subtitleTextColor.intValue = android.graphics.Color.WHITE
                                         FullscreenVideoBridge.subtitleEdgeColor.intValue = android.graphics.Color.BLACK
                                         FullscreenVideoBridge.subtitleShadowColor.intValue = android.graphics.Color.BLACK
@@ -2779,12 +2779,11 @@ internal fun VideoControlsOverlay(
                                         FullscreenVideoBridge.subtitleShadowDistance.floatValue = 2.5f
                                         FullscreenVideoBridge.subtitleShadowRadius.floatValue = 2.5f
                                         FullscreenVideoBridge.subtitleShadowSpread.floatValue = 2.5f
-                                        PlayerPreferences.setSubtitleSize(context, 5.5f)
-                                        PlayerPreferences.setSubtitlePosition(context, 0.08f)
-                                        PlayerPreferences.setSubtitleFont(context, "sans-serif")
+                                        PlayerPreferences.setSubtitleSize(context, 25f)
+                                        PlayerPreferences.setSubtitlePosition(context, 0.04f)
+                                        PlayerPreferences.setSubtitleFont(context, "")
                                         PlayerPreferences.setSubtitleFontWeight(context, 400)
                                         PlayerPreferences.setSubtitleBold(context, false)
-                                        PlayerPreferences.setSubtitleItalic(context, false)
                                         PlayerPreferences.setSubtitleTextColor(context, android.graphics.Color.WHITE)
                                         PlayerPreferences.setSubtitleEdgeColor(context, android.graphics.Color.BLACK)
                                         PlayerPreferences.setSubtitleShadowColor(context, android.graphics.Color.BLACK)
@@ -2912,13 +2911,6 @@ internal fun VideoControlsOverlay(
                                         FullscreenVideoBridge.subtitleShadowRadius.floatValue = it; PlayerPreferences.setSubtitleShadowRadius(context, it); poke()
                                     }
                                     SubtitleStyleColorRow("Warna Bayangan", Color(FullscreenVideoBridge.subtitleShadowColor.intValue)) { openColor("shadow") }
-                                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
-                                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text("Transparansi Subtitle", color = Color.White)
-                                            Text((FullscreenVideoBridge.subtitleOpacity.floatValue * 100).roundToInt().toString() + "%", color = Color(0xFF82958A))
-                                            Slider(value = FullscreenVideoBridge.subtitleOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOpacity.floatValue = it; PlayerPreferences.setSubtitleOpacity(context, it); poke() }, valueRange = 0f..1f)
-                                        }
-                                    }
                                     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), color = card, border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
                                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2951,6 +2943,49 @@ internal fun VideoControlsOverlay(
                                     }
                                 }
                             }
+                        }
+
+                        if (fontPickerExpanded) {
+                            val fonts = listOf(
+                                "" to "Bawaan Anidesu (Roboto Medium)",
+                                "Inter" to "Inter",
+                                "Poppins" to "Poppins",
+                                "Roboto" to "Roboto",
+                                "Open Sans" to "Open Sans",
+                                "Lato" to "Lato",
+                                "Montserrat" to "Montserrat",
+                                "Nunito" to "Nunito",
+                                "Rubik" to "Rubik",
+                                "Noto Sans" to "Noto Sans",
+                                "Source Sans 3" to "Source Sans 3"
+                            )
+                            AlertDialog(
+                                onDismissRequest = { fontPickerExpanded = false },
+                                containerColor = card,
+                                title = { Text("Gaya Font", color = Color.White) },
+                                text = {
+                                    Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                                        fonts.forEach { (font, label) ->
+                                            Row(
+                                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                                    .background(if (FullscreenVideoBridge.subtitleFont.value == font) accent.copy(alpha = 0.16f) else Color.Transparent)
+                                                    .clickable {
+                                                        FullscreenVideoBridge.subtitleFont.value = font
+                                                        PlayerPreferences.setSubtitleFont(context, font)
+                                                        fontPickerExpanded = false
+                                                        poke()
+                                                    }
+                                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(label, Modifier.weight(1f), color = Color.White)
+                                                if (FullscreenVideoBridge.subtitleFont.value == font) Text("✓", color = accent)
+                                            }
+                                        }
+                                    }
+                                },
+                                confirmButton = { TextButton(onClick = { fontPickerExpanded = false }) { Text("Tutup", color = accent) } }
+                            )
                         }
 
                         if (colorTarget != null) {
