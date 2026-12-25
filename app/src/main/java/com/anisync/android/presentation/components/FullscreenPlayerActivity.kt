@@ -158,9 +158,9 @@ internal object PlayerPreferences {
     fun setRememberPlaybackState(context: android.content.Context, value: Boolean) {
         prefs(context).edit().putBoolean(REMEMBER_PLAYBACK_STATE, value).apply()
     }
-    fun subtitleSize(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SIZE, 5.5f).coerceIn(2.5f, 9f)
-    fun setSubtitleSize(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SIZE, value.coerceIn(2.5f, 9f)).apply() }
-    fun subtitlePosition(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_POSITION, 0.08f).coerceIn(0.02f, 0.35f)
+    fun subtitleSize(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SIZE, 25f).coerceIn(16f, 80f)
+    fun setSubtitleSize(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SIZE, value.coerceIn(16f, 80f)).apply() }
+    fun subtitlePosition(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_POSITION, 0.04f).coerceIn(0.02f, 0.35f)
     fun setSubtitlePosition(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_POSITION, value.coerceIn(0.02f, 0.35f)).apply() }
     // Compatibility wrappers: subtitle appearance is global and shared by every anime.
     // Keep the existing call signatures so player entry points do not need anime-specific logic.
@@ -180,7 +180,7 @@ internal object PlayerPreferences {
     fun setSubtitleOutlineOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_OPACITY, value.coerceIn(0f, 1f)).apply() }
     fun subtitleBold(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_BOLD, false)
     fun setSubtitleBold(context: android.content.Context, value: Boolean) { prefs(context).edit().putBoolean(SUBTITLE_BOLD, value).apply() }
-    fun subtitleFont(context: android.content.Context) = prefs(context).getString(SUBTITLE_FONT, "sans-serif") ?: "sans-serif"
+    fun subtitleFont(context: android.content.Context) = prefs(context).getString(SUBTITLE_FONT, "") ?: ""
     fun setSubtitleFont(context: android.content.Context, value: String) { prefs(context).edit().putString(SUBTITLE_FONT, value).apply() }
     fun subtitleTextColor(context: android.content.Context) = prefs(context).getInt(SUBTITLE_TEXT_COLOR, android.graphics.Color.WHITE)
     fun setSubtitleTextColor(context: android.content.Context, value: Int) { prefs(context).edit().putInt(SUBTITLE_TEXT_COLOR, value).apply() }
@@ -196,14 +196,14 @@ internal object PlayerPreferences {
     fun setSubtitleBackgroundOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_BACKGROUND_OPACITY, value.coerceIn(0f, 1f)).apply() }
     fun subtitleItalic(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_ITALIC, false)
     fun setSubtitleItalic(context: android.content.Context, value: Boolean) { prefs(context).edit().putBoolean(SUBTITLE_ITALIC, value).apply() }
-    fun subtitleOutlineWidth(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE_WIDTH, 2.5f).coerceIn(0.5f, 8f)
+    fun subtitleOutlineWidth(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE_WIDTH, 2.5f).coerceIn(0f, 8f)
     fun setSubtitleOutlineWidth(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_WIDTH, value.coerceIn(0.5f, 8f)).apply() }
-    fun subtitleShadowRadius(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_RADIUS, 2.5f).coerceIn(0f, 12f)
+    fun subtitleShadowRadius(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_RADIUS, 2.5f).coerceIn(0f, 20f)
     fun subtitleShadowWidth(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_WIDTH, 2.5f).coerceIn(0f, 8f)
     fun setSubtitleShadowWidth(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_WIDTH, value.coerceIn(0f, 8f)).apply() }
-    fun setSubtitleShadowRadius(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_RADIUS, value.coerceIn(0f, 12f)).apply() }
-    fun subtitleShadowDistance(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_DISTANCE, 2.5f).coerceIn(0f, 12f)
-    fun setSubtitleShadowDistance(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_DISTANCE, value.coerceIn(0f, 12f)).apply() }
+    fun setSubtitleShadowRadius(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_RADIUS, value.coerceIn(0f, 20f)).apply() }
+    fun subtitleShadowDistance(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_DISTANCE, 2.5f).coerceIn(0f, 20f)
+    fun setSubtitleShadowDistance(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_DISTANCE, value.coerceIn(0f, 20f)).apply() }
     fun subtitleShadowAngle(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SHADOW_ANGLE, 45f).coerceIn(0f, 360f)
     fun setSubtitleShadowAngle(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SHADOW_ANGLE, value.coerceIn(0f, 360f)).apply() }
     fun subtitleFontWeight(context: android.content.Context): Int {
