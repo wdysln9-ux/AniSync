@@ -288,7 +288,10 @@ private fun SubtitleStylePreviewText(
         3 -> Triple(outlineWidthDp * 1.8f, 0f, 1.0f) // bold outline
         4 -> Triple(outlineWidthDp * 0.35f, 0f, 1.0f) // drop shadow
         5 -> Triple(outlineWidthDp * 0.5f, 8f + outlineWidthDp * 2f, 0.55f) // glow
-        else -> Triple(outlineWidthDp * 0.5f, 3f + outlineWidthDp, 0.8f) // soft
+        // Match AnimeW's Flutter preview: Soft keeps the configured outline
+        // thickness and adds a low-alpha halo. The older half-width stroke made
+        // the live Android renderer visibly thinner than AnimeW's preview.
+        else -> Triple(outlineWidthDp, 4f + outlineWidthDp, 0.8f) // soft
     }
     val radians = Math.toRadians(shadowAngleDegrees.toDouble())
     val dx = kotlin.math.cos(radians).toFloat() * shadowDistanceDp * density
