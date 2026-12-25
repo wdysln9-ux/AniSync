@@ -311,7 +311,7 @@ private fun SubtitleStylePreviewText(
                 view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
                 view.typeface = face
                 view.setTextColor(withOpacity(shadowColor, 1f))
-                val spread = (shadowSpreadDp + shadowWidthDp) * density
+                val spread = shadowWidthDp * density
                 view.paint.style = if (spread > 0f) android.graphics.Paint.Style.FILL_AND_STROKE else android.graphics.Paint.Style.FILL
                 view.paint.strokeWidth = spread * 2f
                 view.paint.setShadowLayer(shadowRadiusDp * density, dx, dy, shadowColor)
@@ -358,13 +358,14 @@ private fun resolveSubtitleTypeface(
     weight: Int,
     italic: Boolean
 ): Typeface {
-    val base = if (font.startsWith("custom-font:")) {
-        val extension = font.substringAfter(':').lowercase()
+    val family = if (font.isBlank()) "sans-serif-medium" else font
+    val base = if (family.startsWith("custom-font:")) {
+        val extension = family.substringAfter(':').lowercase()
         runCatching {
             Typeface.createFromFile(File(context.filesDir, "subtitle_fonts/subtitle-font.$extension"))
         }.getOrElse { Typeface.create("sans-serif", Typeface.NORMAL) }
     } else {
-        Typeface.create(font, Typeface.NORMAL)
+        Typeface.create(family, Typeface.NORMAL)
     }
     return Typeface.create(base, weight.coerceIn(100, 900), italic)
 }
@@ -1807,7 +1808,7 @@ internal fun PlayerSurface(
                 SubtitleStylePreviewText(
                     text = subtitleText,
                     font = subtitleFontName,
-                    sizeSp = (subtitleContainerHeight.value * subtitleSize / 100f).coerceIn(10f, 54f),
+                    sizeSp = subtitleSize.coerceIn(16f, 80f),
                     weight = subtitleFontWeight,
                     italic = subtitleItalic,
                     textColor = subtitleTextBase,
@@ -2797,9 +2798,9 @@ internal fun VideoControlsOverlay(
                                         PlayerPreferences.setSubtitleShadowRadius(context, 2.5f)
                                         PlayerPreferences.setSubtitleShadowSpread(context, 2.5f)
                                         poke()
-                                    }) { Text("Reset", color = accent) }
+                                    }) { Icon(Icons.Default.Refresh, contentDescription = "Reset", tint = accent) }
                                     IconButton(onClick = { subtitleStyleExpanded = false }) {
-                                        Icon(Icons.Default.Refresh, contentDescription = "Tutup", tint = Color.White)
+                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Tutup", tint = Color.White)
                                     }
                                 }
                                 Column(
@@ -2826,7 +2827,7 @@ internal fun VideoControlsOverlay(
                                                     font = "sans-serif",
                                                     sizeSp = 14f,
                                                     weight = 700,
-                                                    italic = false,
+                                                    italic = FullscreenVideoBridge.subtitleItalic.value,
                                                     textColor = FullscreenVideoBridge.subtitleTextColor.intValue,
                                                     textOpacity = FullscreenVideoBridge.subtitleOpacity.floatValue,
                                                     outlineColor = FullscreenVideoBridge.subtitleEdgeColor.intValue,
@@ -2938,9 +2939,12 @@ internal fun VideoControlsOverlay(
                                     Spacer(Modifier.height(12.dp))
                                 }
                                 Surface(color = bg) {
-                                    TextButton(onClick = { subtitleStyleExpanded = false }, modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                                        Text("Simpan", color = accent, modifier = Modifier.padding(vertical = 8.dp))
-                                    }
+                                    androidx.compose.material3.Button(
+                                        onClick = { subtitleStyleExpanded = false },
+                                        modifier = Modifier.fillMaxWidth().height(52.dp).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 0.dp),
+                                        shape = RoundedCornerShape(30.dp),
+                                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
+                                    ) { Text("Simpan") }
                                 }
                             }
                         }
