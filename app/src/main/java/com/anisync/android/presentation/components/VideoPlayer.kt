@@ -304,7 +304,7 @@ private fun SubtitleStylePreviewText(
                 view.outlineColor = outlineColor
                 view.outlineOpacity = outlineOpacity
                 view.outlineWidthDp = outlineWidthDp
-                view.shadowColor = shadowColor
+                view.subtitleShadowColor = shadowColor
                 view.shadowBlurDp = shadowRadiusDp
                 view.shadowWidthDp = shadowWidthDp
                 view.shadowDistanceDp = shadowDistanceDp
@@ -325,7 +325,7 @@ private class AnimeWSubtitleTextView(context: Context) : android.widget.TextView
     var outlineColor: Int = android.graphics.Color.BLACK
     var outlineOpacity: Float = 1f
     var outlineWidthDp: Float = 2.5f
-    var shadowColor: Int = android.graphics.Color.BLACK
+    var subtitleShadowColor: Int = android.graphics.Color.BLACK
     var shadowBlurDp: Float = 2.5f
     var shadowWidthDp: Float = 2.5f
     var shadowDistanceDp: Float = 2.5f
@@ -377,7 +377,7 @@ private class AnimeWSubtitleTextView(context: Context) : android.widget.TextView
                 drawPass(edge, (4f + outlineWidthDp) * density, 0f, 0f)
             }
 
-            val shade = shadowColor
+            val shade = subtitleShadowColor
             if (android.graphics.Color.alpha(shade) > 0 &&
                 (shadowDistanceDp > 0f || shadowBlurDp > 0f)
             ) {
