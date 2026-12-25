@@ -160,8 +160,8 @@ internal object PlayerPreferences {
     }
     fun subtitleSize(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SIZE, 25f).coerceIn(16f, 80f)
     fun setSubtitleSize(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SIZE, value.coerceIn(16f, 80f)).apply() }
-    fun subtitlePosition(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_POSITION, 0.04f).coerceIn(0.02f, 0.35f)
-    fun setSubtitlePosition(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_POSITION, value.coerceIn(0.02f, 0.35f)).apply() }
+    fun subtitlePosition(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_POSITION, 0.04f).coerceIn(0f, 0.75f)
+    fun setSubtitlePosition(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_POSITION, value.coerceIn(0f, 0.75f)).apply() }
     // Compatibility wrappers: subtitle appearance is global and shared by every anime.
     // Keep the existing call signatures so player entry points do not need anime-specific logic.
     fun subtitleSizeForAnime(context: android.content.Context, animeId: Int?) = subtitleSize(context)
@@ -272,6 +272,8 @@ internal object FullscreenVideoBridge {
     val selectedSubtitleLanguage = mutableStateOf<String?>(null)
     val translatedSubtitleAvailable = mutableStateOf(false)
     val naturalizedSubtitleAvailable = mutableStateOf(false)
+    val processedSubtitleCues = mutableStateOf<List<com.anisync.android.util.SubtitleTranslationUtils.TimedCue>>(emptyList())
+    val processedSubtitleLanguage = mutableStateOf<String?>(null)
     val subtitleTranslationProgress = mutableFloatStateOf(-1f)
     var translateSubtitle: ((String) -> Unit)? = null
     val subtitleSize = mutableFloatStateOf(5.5f)
