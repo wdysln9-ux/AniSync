@@ -262,12 +262,6 @@ fun DiscoverSpotlight(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Visibility,
-                            contentDescription = "Popularitas",
-                            tint = Color.White.copy(alpha = 0.9f),
-                            modifier = Modifier.size(13.dp)
-                        )
                         Text(
                             text = formatSpotlightPopularity(popularity),
                             style = MaterialTheme.typography.bodySmall,
