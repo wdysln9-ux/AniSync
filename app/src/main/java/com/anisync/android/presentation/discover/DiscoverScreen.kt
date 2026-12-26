@@ -86,7 +86,6 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.EmbeddedFullScreenSearchBar
 import com.anisync.android.presentation.components.HideKeyboardOnCollapse
-import com.anisync.android.presentation.components.RecentSearches
 import com.anisync.android.presentation.components.SearchBarAnchor
 import com.anisync.android.presentation.components.searchBarAnchor
 import com.anisync.android.presentation.components.rememberSearchFieldCollapse
@@ -1065,11 +1064,6 @@ private fun DiscoverSearchOverlay(
                 titleLanguage = titleLanguage,
                 onAction = onAction,
                 actions = actions,
-                onRecentSearch = { query ->
-                    textFieldState.setTextAndPlaceCursorAtEnd(query)
-                    focusManager.clearFocus()
-                    onAction(DiscoverAction.OnSearch(query))
-                },
                 resultsModifier = Modifier.nestedScroll(fieldCollapse.nestedScrollConnection)
             )
         }
@@ -1112,7 +1106,6 @@ private fun SearchResultsContent(
     titleLanguage: com.anisync.android.data.TitleLanguage,
     onAction: (DiscoverAction) -> Unit,
     actions: SearchResultActions,
-    onRecentSearch: (String) -> Unit,
     resultsModifier: Modifier = Modifier
 ) {
     val category = state.activeCategory
@@ -1156,13 +1149,6 @@ private fun SearchResultsContent(
                             hasFilters = state.searchFilters.hasNarrowingFilters,
                             onClearFilters = { onAction(DiscoverAction.ClearFilters) }
                         )
-
-                    state.recentSearches.isNotEmpty() -> RecentSearches(
-                        searches = state.recentSearches,
-                        onSearch = onRecentSearch,
-                        onRemove = { onAction(DiscoverAction.RemoveRecentSearch(it)) },
-                        onClearAll = { onAction(DiscoverAction.ClearRecentSearches) }
-                    )
                 }
 
                 // Expanded widths open a result in a detail pane beside the list, compact and
