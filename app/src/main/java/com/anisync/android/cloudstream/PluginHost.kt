@@ -1026,6 +1026,12 @@ class PluginHost(private val context: Context) {
         val h = HashMap(headers ?: emptyMap())
         fun has(k: String) = h.keys.any { it.equals(k, ignoreCase = true) }
 
+        // ExoPlayer requests the stream directly, so preserve the extractor's
+        // Referer instead of relying on CloudStream's internal HTTP session.
+        if (!has("Referer") && !referer.isNullOrBlank()) {
+            h["Referer"] = referer
+        }
+
         // Origin, synthesized from the Referer (many WAFs check it alongside Referer).
         if (!has("Origin") && !referer.isNullOrBlank()) {
             runCatching {
