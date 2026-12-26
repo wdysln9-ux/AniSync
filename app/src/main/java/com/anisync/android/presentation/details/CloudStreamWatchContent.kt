@@ -1099,6 +1099,12 @@ internal fun CloudStreamWatchContent(
                             headers = (stream["headers"] as? Map<*, *>)?.entries?.associate {
                                 it.key.toString() to it.value.toString()
                             }.orEmpty(),
+                            // Some extractors return signed/extensionless HLS URLs.
+                            // Preserve CloudStream's isM3u8 hint so Media3 selects
+                            // HLS instead of misclassifying the manifest as a file.
+                            mimeType = if (stream["isM3u8"] == true ||
+                                url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
+                            ) androidx.media3.common.MimeTypes.APPLICATION_M3U8 else null,
                             modifier = Modifier.fillMaxWidth(),
                             playerCache = null,
                             startMuted = false,
