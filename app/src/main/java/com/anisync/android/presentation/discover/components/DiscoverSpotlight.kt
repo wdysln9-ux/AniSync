@@ -251,6 +251,13 @@ fun DiscoverSpotlight(
                     )
                 }
                 item.popularity?.takeIf { it > 0 }?.let { popularity ->
+                    if (formattedScore != null || meta.isNotEmpty()) {
+                        Text(
+                            text = "·",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.86f)
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
