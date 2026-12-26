@@ -67,6 +67,43 @@ private fun formatEpisodeReleaseDate(value: String?): String {
     }
 }
 
+/**
+ * Give Media3 an explicit type for adaptive streams whose URLs are signed or
+ * extensionless. Progressive files are left to extractor sniffing unless the
+ * response explicitly identifies their MIME type.
+ */
+private fun cloudStreamMimeType(
+    url: String,
+    headers: Map<*, *>?,
+    isM3u8: Boolean,
+): String? {
+    if (isM3u8) return "application/x-mpegURL"
+
+    val contentType = headers?.entries
+        ?.firstOrNull { it.key?.toString().equals("content-type", ignoreCase = true) }
+        ?.value?.toString()
+        ?.substringBefore(';')
+        ?.trim()
+        ?.lowercase()
+    when (contentType) {
+        "application/vnd.apple.mpegurl", "application/x-mpegurl", "audio/mpegurl" ->
+            return "application/x-mpegURL"
+        "application/dash+xml" -> return "application/dash+xml"
+        "application/vnd.ms-sstr+xml" -> return "application/vnd.ms-sstr+xml"
+    }
+
+    val path = runCatching {
+        android.net.Uri.parse(url).path.orEmpty().lowercase()
+    }.getOrDefault(url.substringBefore('?').substringBefore('#').lowercase())
+    return when {
+        path.endsWith(".m3u8") -> "application/x-mpegURL"
+        path.endsWith(".mpd") -> "application/dash+xml"
+        path.endsWith(".ism/manifest") || path.endsWith(".isml/manifest") ->
+            "application/vnd.ms-sstr+xml"
+        else -> null
+    }
+}
+
 @Composable
 private fun EpisodeSkeletonCard() {
     val transition = rememberInfiniteTransition(label = "episode_skeleton")
@@ -1115,13 +1152,14 @@ internal fun CloudStreamWatchContent(
                             headers = (stream["headers"] as? Map<*, *>)?.entries?.associate {
                                 it.key.toString() to it.value.toString()
                             }.orEmpty(),
-                            // Preserve CloudStream's HLS hint: some providers return
-                            // signed or extensionless manifest URLs that Media3 cannot
-                            // identify from the URL alone.
-                            mimeType = if (stream["isM3u8"] == true ||
-                                url.substringBefore('?').substringBefore('#')
-                                    .endsWith(".m3u8", ignoreCase = true)
-                            ) androidx.media3.common.MimeTypes.APPLICATION_M3U8 else null,
+                            // Preserve CloudStream's adaptive-stream hints and infer
+                            // manifest types from response headers or URL when extensions
+                            // are hidden behind signed/extensionless links.
+                            mimeType = cloudStreamMimeType(
+                                url = url,
+                                headers = stream["headers"] as? Map<*, *>,
+                                isM3u8 = stream["isM3u8"] == true,
+                            ),
                             modifier = Modifier.fillMaxWidth(),
                             playerCache = null,
                             startMuted = false,
