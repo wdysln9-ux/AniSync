@@ -68,9 +68,11 @@ private fun formatEpisodeReleaseDate(value: String?): String {
 }
 
 /**
- * Give Media3 an explicit type for adaptive streams whose URLs are signed or
- * extensionless. Progressive files are left to extractor sniffing unless the
- * response explicitly identifies their MIME type.
+ * Give Media3 an explicit type when a CloudStream URL is signed, extensionless,
+ * or uses a container whose MIME type is not reliably inferred from the URL.
+ *
+ * Keep unknown types null: Media3's extractor sniffing is safer than forcing a
+ * possibly incorrect MIME type. Codec support still depends on Android decoders.
  */
 private fun cloudStreamMimeType(
     url: String,
@@ -84,26 +86,54 @@ private fun cloudStreamMimeType(
         ?.value?.toString()
         ?.substringBefore(';')
         ?.trim()
-        ?.lowercase()
-    when (contentType) {
-        "application/vnd.apple.mpegurl", "application/x-mpegurl", "audio/mpegurl" ->
-            return "application/x-mpegURL"
-        "application/dash+xml" -> return "application/dash+xml"
-        "application/vnd.ms-sstr+xml" -> return "application/vnd.ms-sstr+xml"
+        ?.lowercase(Locale.ROOT)
+
+    val headerMime = when (contentType) {
+        "application/vnd.apple.mpegurl", "application/x-mpegurl", "audio/mpegurl",
+        "audio/x-mpegurl" -> "application/x-mpegURL"
+        "application/dash+xml" -> "application/dash+xml"
+        "application/vnd.ms-sstr+xml", "application/smoothstreaming" ->
+            "application/vnd.ms-sstr+xml"
+        "video/mp4", "application/mp4", "audio/mp4", "video/m4v" -> "video/mp4"
+        "video/webm", "audio/webm" -> "video/webm"
+        "video/x-matroska", "application/x-matroska" -> "video/x-matroska"
+        "video/mp2t", "video/mpegts" -> "video/mp2t"
+        "video/x-flv" -> "video/x-flv"
+        "audio/mpeg", "audio/mp3" -> "audio/mpeg"
+        "audio/aac", "audio/aacp" -> "audio/aac"
+        "audio/flac", "audio/x-flac" -> "audio/flac"
+        "audio/ogg", "application/ogg" -> "audio/ogg"
+        "audio/wav", "audio/x-wav", "audio/vnd.wave" -> "audio/wav"
+        "audio/amr", "audio/3gpp" -> "audio/amr"
+        else -> null
     }
+    if (headerMime != null) return headerMime
 
     val path = runCatching {
-        android.net.Uri.parse(url).path.orEmpty().lowercase()
-    }.getOrDefault(url.substringBefore('?').substringBefore('#').lowercase())
+        android.net.Uri.parse(url).path.orEmpty().lowercase(Locale.ROOT)
+    }.getOrDefault(url.substringBefore('?').substringBefore('#').lowercase(Locale.ROOT))
     return when {
         path.endsWith(".m3u8") -> "application/x-mpegURL"
         path.endsWith(".mpd") -> "application/dash+xml"
         path.endsWith(".ism/manifest") || path.endsWith(".isml/manifest") ->
             "application/vnd.ms-sstr+xml"
+        path.endsWith(".mp4") || path.endsWith(".m4v") || path.endsWith(".m4a") ||
+            path.endsWith(".m4s") || path.endsWith(".mov") -> "video/mp4"
+        path.endsWith(".webm") -> "video/webm"
+        path.endsWith(".mkv") || path.endsWith(".mka") -> "video/x-matroska"
+        path.endsWith(".ts") || path.endsWith(".m2ts") || path.endsWith(".mts") ->
+            "video/mp2t"
+        path.endsWith(".flv") -> "video/x-flv"
+        path.endsWith(".mp3") -> "audio/mpeg"
+        path.endsWith(".aac") || path.endsWith(".adts") -> "audio/aac"
+        path.endsWith(".flac") -> "audio/flac"
+        path.endsWith(".ogg") || path.endsWith(".oga") || path.endsWith(".ogv") ->
+            "audio/ogg"
+        path.endsWith(".wav") -> "audio/wav"
+        path.endsWith(".amr") || path.endsWith(".3gp") -> "audio/amr"
         else -> null
     }
 }
-
 @Composable
 private fun EpisodeSkeletonCard() {
     val transition = rememberInfiniteTransition(label = "episode_skeleton")
