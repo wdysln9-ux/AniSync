@@ -968,9 +968,16 @@ class PluginHost(private val context: Context) {
 
     /** Serialises a session's links + subtitles for the Flutter bridge. Shared by
      *  [loadLinks] and [polledLinks] so the two can never drift apart. */
-    private fun sessionResult(session: LinkSession, done: Boolean): Map<String, Any?> =
-        mapOf(
-            "sources" to session.links.toList().map { el ->
+    private fun sessionResult(session: LinkSession, done: Boolean): Map<String, Any?> {
+        // Collections.synchronizedList protects individual add() calls, but its
+        // iterator/toList() must still run under the list monitor. Resolve callbacks
+        // can append links while the UI polls this snapshot; an unsynchronised copy
+        // could throw ConcurrentModificationException and make a healthy provider
+        // look like it returned no servers.
+        val linkSnapshot = synchronized(session.links) { session.links.toList() }
+        val subtitleSnapshot = synchronized(session.subs) { session.subs.toList() }
+        return mapOf(
+            "sources" to linkSnapshot.map { el ->
                 // ClearKey-DRM sources (DrmExtractorLink — e.g. CNC/PlayzTV live
                 // channels' CENC/DASH streams) carry a key id + key. mpv can't
                 // decrypt DRM, so pass them through and let Dart route the source
@@ -987,12 +994,13 @@ class PluginHost(private val context: Context) {
                     "drmKey" to drm?.key,
                 )
             },
-            "subtitles" to session.subs.toList()
+            "subtitles" to subtitleSnapshot
                 .map { sf -> mapOf("lang" to sf.lang, "url" to sf.url) },
             // Whether more links may still arrive. Callers that only want the
             // batch (today's behaviour) simply ignore it.
             "done" to done,
         )
+    }
 
     // A real browser UA for mpv, matching what CloudStream's OkHttp already sends.
     // mpv would otherwise fetch with ffmpeg's default UA, which anti-leech CDNs 403.
