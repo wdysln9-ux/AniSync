@@ -27,6 +27,7 @@ import okhttp3.OkHttpClient
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.Loader
@@ -160,6 +161,12 @@ internal fun buildVideoExoPlayer(
         .setPrioritizeTimeOverSizeThresholds(false)
         .build()
 
+    // Force software decoding for video while leaving audio decoder selection unchanged.
+    val softwareVideoCodecSelector = MediaCodecSelector { mimeType, secure, tunneling ->
+        val available = MediaCodecSelector.DEFAULT.getDecoderInfos(mimeType, secure, tunneling)
+        if (mimeType.startsWith("video/")) available.filter { it.softwareOnly } else available
+    }
+
     // Keep every available audio path selectable for direct A/B testing in episode playback.
     val renderersFactory = when (audioRenderer) {
         EpisodeAudioRenderer.RUBBER_BAND ->
@@ -174,7 +181,8 @@ internal fun buildVideoExoPlayer(
         EpisodeAudioRenderer.MEDIA3_SONIC ->
             DefaultRenderersFactory(context).setEnableAudioFloatOutput(false)
                 .setEnableAudioOutputPlaybackParameters(false)
-    }.setEnableDecoderFallback(true)
+    }.setMediaCodecSelector(softwareVideoCodecSelector)
+        .setEnableDecoderFallback(true)
 
     val diskCache = cache ?: SharedVideoDiskCache.get(context)
     return ExoPlayer.Builder(context, renderersFactory)
