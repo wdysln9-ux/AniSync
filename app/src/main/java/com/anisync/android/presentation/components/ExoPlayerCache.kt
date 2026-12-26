@@ -164,17 +164,17 @@ internal fun buildVideoExoPlayer(
     val renderersFactory = when (audioRenderer) {
         EpisodeAudioRenderer.RUBBER_BAND ->
             RubberBandRenderersFactory(context).setEnableAudioFloatOutput(true)
-                .setEnableAudioOutputPlaybackParameters(false)
+                .setEnableAudioOutputPlaybackParams(false)
         EpisodeAudioRenderer.WSOLA ->
             WsolaRenderersFactory(context).setEnableAudioFloatOutput(false)
-                .setEnableAudioOutputPlaybackParameters(false)
+                .setEnableAudioOutputPlaybackParams(false)
         EpisodeAudioRenderer.PLATFORM ->
             DefaultRenderersFactory(context).setEnableAudioFloatOutput(false)
-                .setEnableAudioOutputPlaybackParameters(true)
+                .setEnableAudioOutputPlaybackParams(true)
         EpisodeAudioRenderer.MEDIA3_SONIC ->
             DefaultRenderersFactory(context).setEnableAudioFloatOutput(false)
-                .setEnableAudioOutputPlaybackParameters(false)
-    }
+                .setEnableAudioOutputPlaybackParams(false)
+    }.setEnableDecoderFallback(true)
 
     val diskCache = cache ?: SharedVideoDiskCache.get(context)
     return ExoPlayer.Builder(context, renderersFactory)
