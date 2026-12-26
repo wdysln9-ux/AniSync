@@ -560,7 +560,7 @@ internal fun CloudStreamWatchContent(
             // Wait for the provider's resolve job to finish before choosing a source.
             // A matching server can appear in an early partial poll while other servers
             // (or qualities from the same server) are still being collected.
-            while (!done && requestId == preloadRequestId && System.currentTimeMillis() - started < 28_000L) {
+            while (!done && requestId == preloadRequestId && System.currentTimeMillis() - started < 58_000L) {
                 delay(650)
                 if (requestId != preloadRequestId) return null
                 val next = withContext(Dispatchers.IO) { CloudStreamRuntime.pollLinks(hit.provider, data) }
@@ -711,7 +711,7 @@ internal fun CloudStreamWatchContent(
                     var subs = (first["subtitles"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
                     var done = first["done"] == true
                     val started = System.currentTimeMillis()
-                    while (!done && System.currentTimeMillis() - started < 28000L) {
+                    while (!done && System.currentTimeMillis() - started < 58000L) {
                         delay(650)
                         val next = withContext(Dispatchers.IO) { CloudStreamRuntime.pollLinks(hit.provider, data) }
                         if (resolveRequestId != episodeResolveRequestId) return@launch
