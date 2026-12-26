@@ -329,17 +329,33 @@ internal fun CloudStreamWatchContent(
                 var detail: Map<String, Any?>? = null
                 var episodeList = emptyList<Map<String, Any?>>()
                 for (candidate in candidates) {
-                    val loaded = withContext(Dispatchers.IO) {
-                        CloudStreamRuntime.loadAnime(candidate.provider, candidate.item["url"]?.toString().orEmpty())
+                    val providerUrl = candidate.item["url"]?.toString().orEmpty()
+                    // Provider detail pages occasionally fail transiently (network/anti-bot
+                    // response) even though the same title was found moments earlier.
+                    // Retry only the episode-detail request; title search/Auto Resolve is
+                    // deliberately left untouched.
+                    var loaded: Map<String, Any?>? = null
+                    var loadedEpisodes = emptyList<Map<String, Any?>>()
+                    repeat(2) { attempt ->
+                        if (requestId != sourceLoadRequestId || loadedEpisodes.isNotEmpty()) return@repeat
+                        if (attempt > 0) delay(900L)
+                        val result = withContext(Dispatchers.IO) {
+                            CloudStreamRuntime.loadAnime(candidate.provider, providerUrl)
+                        }
+                        val resultEpisodes = (result?.get("episodes") as? List<*>)
+                            ?.filterIsInstance<Map<String, Any?>>().orEmpty()
+                        if (resultEpisodes.isNotEmpty()) {
+                            loaded = result
+                            loadedEpisodes = resultEpisodes
+                        }
                     }
-                    val loadedEpisodes = (loaded?.get("episodes") as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
-                    if (loadedEpisodes.isNotEmpty()) {
+                    if (requestId != sourceLoadRequestId) return@launch
+                    if (loaded != null && loadedEpisodes.isNotEmpty()) {
                         chosen = candidate
                         detail = loaded
                         episodeList = loadedEpisodes
                         break
                     }
-                    if (requestId != sourceLoadRequestId) return@launch
                 }
                 if (requestId != sourceLoadRequestId) return@launch
                 if (chosen != null) {
