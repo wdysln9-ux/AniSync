@@ -766,8 +766,14 @@ class PluginHost(private val context: Context) {
         val res = try {
             runBlocking {
                 withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
+                    // An empty list is not proof that this provider's search API
+                    // is implemented: several CloudStream sources override only
+                    // the paginated or quick-search overload. Try the next API
+                    // whenever the previous one throws OR returns no results.
                     runCatching { api.search(query) }.getOrNull()
+                        ?.takeIf { it.isNotEmpty() }
                         ?: runCatching { api.search(query, 1)?.items }.getOrNull()
+                            ?.takeIf { it.isNotEmpty() }
                         ?: runCatching { api.quickSearch(query) }.getOrNull()
                 }
             }
@@ -800,10 +806,14 @@ class PluginHost(private val context: Context) {
                 withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
                     // Try each overload; remember the last failure so an
                     // all-failed run surfaces the real error, not just empty.
+                    // Empty results from one overload must not prevent trying
+                    // the other CloudStream search contracts.
                     runCatching { api.search(query) }
                         .onFailure { lastError = it }.getOrNull()
+                        ?.takeIf { it.isNotEmpty() }
                         ?: runCatching { api.search(query, 1)?.items }
                             .onFailure { lastError = it }.getOrNull()
+                            ?.takeIf { it.isNotEmpty() }
                         ?: runCatching { api.quickSearch(query) }
                             .onFailure { lastError = it }.getOrNull()
                 }
@@ -1078,11 +1088,17 @@ class PluginHost(private val context: Context) {
                 subCount = byStatus[DubStatus.Subbed]?.size ?: 0
                 dubCount = byStatus[DubStatus.Dubbed]?.size ?: 0
                 val wantDub = category.equals("dub", ignoreCase = true)
-                val chosen = if (wantDub) {
-                    byStatus[DubStatus.Dubbed] ?: byStatus[DubStatus.Subbed]
+                // Prefer the requested audio category, but do not treat an
+                // existing EMPTY list as a successful match. Providers commonly
+                // expose only Subbed or only Dubbed for a particular title.
+                val preferredStatuses = if (wantDub) {
+                    listOf(DubStatus.Dubbed, DubStatus.Subbed)
                 } else {
-                    byStatus[DubStatus.Subbed] ?: byStatus[DubStatus.Dubbed]
-                } ?: byStatus.values.flatten() // sources keyed under None, etc.
+                    listOf(DubStatus.Subbed, DubStatus.Dubbed)
+                }
+                val chosen = preferredStatuses.firstNotNullOfOrNull { status ->
+                    byStatus[status]?.takeIf { it.isNotEmpty() }
+                } ?: byStatus.values.firstOrNull { it.isNotEmpty() }.orEmpty()
                 chosen.map { it.toMap() }
             }
             is MovieLoadResponse -> listOf(
