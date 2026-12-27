@@ -1,7 +1,6 @@
 package com.anisync.android.presentation
 
-import androidx.compose.animation.core.settlingAt
-import androidx.compose.material3.motionScheme
+import com.anisync.android.presentation.util.settlingAt
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
