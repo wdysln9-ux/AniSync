@@ -2,7 +2,6 @@ package com.anisync.android.presentation.library.components
 
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.navigation.MorphCardHost
-import com.anisync.android.presentation.navigation.coverCacheKey
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -130,6 +129,7 @@ fun LibraryQueueRow(
         label = "QueueProgress"
     )
 
+    val transitionPrefix = TransitionKeys.LIBRARY
     val shape = RoundedCornerShape(16.dp)
     val coverData = entry.cover.url() ?: entry.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
@@ -267,7 +267,7 @@ internal fun QueueCover(
     // radius: 18 on a 70dp-wide cover eats a quarter of its width.
     val shape = RoundedCornerShape(12.dp)
     val coverData = entry.cover.url() ?: entry.coverUrl
-    val cacheKey = coverCacheKey(transitionPrefix, entry.mediaId, coverData)
+    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, entry.mediaId, LocalCoverQuality.current.name, coverData)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         Modifier.coverFlight(
