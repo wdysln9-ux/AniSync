@@ -146,12 +146,11 @@ fun CharacterItem(
                 }
             )
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
-            .morphCard(morphKey, imageShape)
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
             imageSizeModifier
                 .coverFlight(
-                    TransitionKeys.staffImage(staff.id),
+                    TransitionKeys.characterImage(character.id),
                     sharedTransitionScope,
                     animatedVisibilityScope,
                     imageShape
@@ -162,36 +161,36 @@ fun CharacterItem(
             imageSizeModifier
                 .clip(imageShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
+        } else {
+            imageSizeModifier
+                .clip(imageShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         }
 
         AsyncImage(
-            model = staff.imageUrl,
+            model = character.imageUrl,
             contentDescription = stringResource(
-                R.string.a11y_staff_image,
-                staff.nameUserPreferred
+                R.string.a11y_character_image,
+                character.nameUserPreferred
             ),
             contentScale = ContentScale.Crop,
             modifier = imageModifier
         )
         Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
         Text(
-            text = staff.nameUserPreferred,
+            text = character.nameUserPreferred,
             style = MaterialTheme.typography.labelMedium.emphasis(),
             textAlign = TextAlign.Start,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.primary
         )
-        if (roleText.isNotEmpty()) {
-            Text(
-                text = roleText,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Start,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = character.role,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Start
+        )
     }
 }
 
