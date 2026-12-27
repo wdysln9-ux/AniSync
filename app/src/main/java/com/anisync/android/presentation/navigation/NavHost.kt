@@ -442,10 +442,7 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "https://anilist.co/manga/{mediaId}" },
                     // AniList manga URLs with a slug or a deeper tab (e.g., https://anilist.co/manga/30002/berserk/stats)
                     navDeepLink { uriPattern = "https://anilist.co/manga/{mediaId}/.*" }
-                ), // Fade only: the shared cover/title/container morph (card → page) carries the
-                // spatial motion. A horizontal slide here competed with that morph — the page
-                // arrived while the cover was still flying. Let the shared bounds own the movement.
-                enterTransition = { fadeIn(animationSpec = effectsSpec) }) { backStackEntry ->
+                )) { backStackEntry ->
                 val details: MediaDetails = backStackEntry.toRoute()
 
                 MediaDetailsScreen(
@@ -547,8 +544,7 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "https://anilist.co/review/{reviewId}" },
                     navDeepLink { uriPattern = "https://anilist.co/review/{reviewId}/.*" }
                 ), // Fade only: the review card's banner morphs into the detail hero banner
-                // (shared bounds); a slide would double-move it, like the media cover did.
-                enterTransition = { fadeIn(animationSpec = effectsSpec) }) { backStackEntry ->
+                // (shared bounds); a slide would double-move it) { backStackEntry ->
                 val route: ReviewDetail = backStackEntry.toRoute()
                 ReviewDetailScreen(
                     reviewId = route.reviewId,
@@ -631,8 +627,7 @@ fun AniSyncNavHost(
                     // AniList character URLs with a slug
                     navDeepLink { uriPattern = "https://anilist.co/character/{characterId}/.*" }
                 ), // Fade only: the character image morphs from the cast row / VA card (shared
-                // bounds); a slide would double-move it, like the media cover did.
-                enterTransition = { fadeIn(animationSpec = effectsSpec) }) { backStackEntry ->
+                // bounds); a slide would double-move it) { backStackEntry ->
                 val character: CharacterDetails = backStackEntry.toRoute()
                 CharacterDetailsScreen(
                     characterId = character.characterId,
@@ -657,8 +652,7 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "https://anilist.co/staff/{staffId}" },
                     navDeepLink { uriPattern = "https://anilist.co/staff/{staffId}/.*" }
                 ), // Fade only: the staff image morphs from the staff row (shared bounds);
-                // a slide would double-move it, like the media cover did.
-                enterTransition = { fadeIn(animationSpec = effectsSpec) }) { backStackEntry ->
+                // a slide would double-move it) { backStackEntry ->
                 val staff: StaffDetails = backStackEntry.toRoute()
                 StaffDetailsScreen(
                     staffId = staff.staffId,
