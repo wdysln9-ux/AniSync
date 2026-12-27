@@ -1,5 +1,12 @@
 package com.anisync.android.presentation.components
 
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.domain.url
 
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -132,15 +139,14 @@ fun LibraryMediaCard(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
-    // Use memoized motion specs from AppMotion
-    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val effectsSpec = AppMotion.rememberSlowEffectsSpec()
-
-    // Use TransitionKeys for consistent key generation
+    val cardShape = RoundedCornerShape(16.dp)
     val containerKey = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId)
     val coverKey = TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId)
     val titleKey = TransitionKeys.title(TransitionKeys.LIBRARY, entry.mediaId)
-    val cacheKey = (TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) + "-" + com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl))
+    val coverUrl = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
+        "-" + com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverUrl)
 
     val total: Int? = if (mediaType == MediaType.MANGA) entry.totalChapters else entry.totalEpisodes
     val progressPercent = if ((total ?: 0) > 0) entry.progress.toFloat() / total!! else 0f
@@ -152,93 +158,65 @@ fun LibraryMediaCard(
         label = "Progress"
     )
 
-    val cardModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            modifier
-                .fillMaxWidth()
-                .wrapContentHeight()
-                .then(
-                    if (config.showAdjusters && onEdit != null) {
-                        Modifier.bouncyCombinedClickable(
-                            onClick = onClick,
-                            onLongClick = onEdit,
-                            role = Role.Button,
-                            onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                            onLongClickLabel = stringResource(R.string.a11y_action_edit_entry),
-                            clipShape = RoundedCornerShape(16.dp)
-                        )
-                    } else {
-                        Modifier.bouncyClickable(
-                            onClick = onClick,
-                            role = Role.Button,
-                            onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                            clipShape = RoundedCornerShape(16.dp)
-                        )
-                    }
-                )
-                .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = containerKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(16.dp))
-                )
-        }
+    val open = {
+        entry.offerAsHandoff(onList = entry.status)
+        MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
+        onClick()
+    }
+    val clickModifier = if (config.showAdjusters && onEdit != null) {
+        Modifier.bouncyCombinedClickable(
+            onClick = open,
+            onLongClick = onEdit,
+            role = Role.Button,
+            onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+            onLongClickLabel = stringResource(R.string.a11y_action_edit_entry),
+            clipShape = cardShape
+        )
     } else {
-        modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .then(
-                if (config.showAdjusters && onEdit != null) {
-                    Modifier.bouncyCombinedClickable(
-                        onClick = onClick,
-                        onLongClick = onEdit,
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                        onLongClickLabel = stringResource(R.string.a11y_action_edit_entry),
-                        clipShape = RoundedCornerShape(16.dp)
-                    )
-                } else {
-                    Modifier.bouncyClickable(
-                        onClick = onClick,
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                        clipShape = RoundedCornerShape(16.dp)
-                    )
-                }
-            )
+        Modifier.bouncyClickable(
+            onClick = open,
+            role = Role.Button,
+            onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+            clipShape = cardShape
+        )
     }
 
-    val coverShape = RoundedCornerShape(16.dp)
-    val coverSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+    val cardMorphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = coverKey),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(coverShape)
-            )
+            coverMorphCard(containerKey, animatedVisibilityScope, cardShape)
         }
+    } else {
+        Modifier
+    }
+    val coverSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        Modifier.coverFlight(coverKey, sharedTransitionScope, animatedVisibilityScope, coverShape = cardShape)
     } else {
         Modifier
     }
     val titleSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
+            val titleState = rememberCoverState(key = titleKey)
+            val joinsMove = animatedVisibilityScope.rememberJoinsMove()
             Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = titleKey),
+                sharedContentState = titleState,
                 animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
                 resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-            )
+            ).then(joinsMove)
         }
     } else {
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = cardModifier
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
+            .then(clickModifier)
+            .then(cardMorphModifier)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Image section
@@ -692,5 +670,6 @@ private fun PreviewLibraryCardCompleted() {
                 config = CompletedCardConfig
             )
         }
+    }
     }
 }
