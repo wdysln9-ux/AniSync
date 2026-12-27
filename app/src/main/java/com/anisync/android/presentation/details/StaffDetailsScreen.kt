@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -515,7 +517,11 @@ private fun StaffDetailsContent(
                             role = primary?.characterRole,
                             primaryTitle = primary?.getTitle(titleLanguage),
                             otherTitles = (character.mediaAppearances.size - 1).coerceAtLeast(0),
-                            onClick = { onCharacterClick(character.characterId) },
+                            onClick = {
+                                morph?.offer()
+                                onCharacterClick(character.characterId)
+                            },
+                            morphKey = morph?.key,
                             modifier = Modifier.weight(1f)
                         )
                     }
