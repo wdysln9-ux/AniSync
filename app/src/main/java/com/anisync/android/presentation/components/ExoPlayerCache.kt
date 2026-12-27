@@ -161,10 +161,17 @@ internal fun buildVideoExoPlayer(
         .setPrioritizeTimeOverSizeThresholds(false)
         .build()
 
-    // Force software decoding for video while leaving audio decoder selection unchanged.
-    val softwareVideoCodecSelector = MediaCodecSelector { mimeType, secure, tunneling ->
+    // Prefer software video decoders when available, but keep hardware decoders as
+    // fallbacks. Restricting the list to software-only codecs makes otherwise playable
+    // streams fail with "format not supported" on devices that expose no software decoder
+    // for the stream's codec/profile.
+    val compatibleVideoCodecSelector = MediaCodecSelector { mimeType, secure, tunneling ->
         val available = MediaCodecSelector.DEFAULT.getDecoderInfos(mimeType, secure, tunneling)
-        if (mimeType.startsWith("video/")) available.filter { it.softwareOnly } else available
+        if (mimeType.startsWith("video/")) {
+            available.sortedByDescending { it.softwareOnly }
+        } else {
+            available
+        }
     }
 
     // Keep every available audio path selectable for direct A/B testing in episode playback.
@@ -181,7 +188,7 @@ internal fun buildVideoExoPlayer(
         EpisodeAudioRenderer.MEDIA3_SONIC ->
             DefaultRenderersFactory(context).setEnableAudioFloatOutput(false)
                 .setEnableAudioOutputPlaybackParameters(false)
-    }.setMediaCodecSelector(softwareVideoCodecSelector)
+    }.setMediaCodecSelector(compatibleVideoCodecSelector)
         .setEnableDecoderFallback(true)
 
     val diskCache = cache ?: SharedVideoDiskCache.get(context)
