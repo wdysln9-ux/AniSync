@@ -4,7 +4,6 @@ import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.coverCacheKey
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -360,7 +359,7 @@ fun RelationItem(
     val imageShape = ExpressiveShapes.mediaCover
     val listStatus = LocalLibraryStatuses.current[relation.id]
     val coverData = relation.cover.url() ?: relation.coverUrl
-    val cacheKey = coverCacheKey(transitionPrefix, relation.id, coverData)
+    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, relation.id, LocalCoverQuality.current.name, coverData)
     val title = relation.titleUserPreferred
     val open = {
         relation.offerAsHandoff(onList = listStatus)
@@ -458,7 +457,7 @@ fun RecommendationItem(
     val imageShape = ExpressiveShapes.mediaCover
     val listStatus = LocalLibraryStatuses.current[recommendation.id]
     val coverData = recommendation.cover.url() ?: recommendation.coverUrl
-    val cacheKey = coverCacheKey(transitionPrefix, recommendation.id, coverData)
+    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, recommendation.id, LocalCoverQuality.current.name, coverData)
     val title = recommendation.titleUserPreferred
     val isUpvoted = recommendation.userRating == "RATE_UP"
     val isDownvoted = recommendation.userRating == "RATE_DOWN"
