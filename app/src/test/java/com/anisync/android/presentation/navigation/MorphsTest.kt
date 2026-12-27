@@ -83,6 +83,23 @@ class MorphsTest {
     fun `only title sources whose cards carry the container key morph a title`() {
         assertNotNull(Morphs.titleKey(TransitionKeys.LIBRARY, 21))
         assertNotNull(Morphs.titleKey(TransitionKeys.DISCOVER_SPOTLIGHT, 21))
+        // Every full-screen title route that has a corresponding source card must be
+        // eligible for a morph. These were missing from the allowlist, so those cards
+        // silently fell back to the ordinary page slide.
+        listOf(
+            TransitionKeys.DISCOVER_TBA,
+            TransitionKeys.STAFF,
+            TransitionKeys.STAFF_GRID,
+            TransitionKeys.PROFILE_FAV,
+            TransitionKeys.POSTER,
+            "user_profile",
+            "review",
+            "recap",
+            "forum",
+            "watch_history",
+        ).forEach { source ->
+            assertNotNull("Expected title morph source: $source", Morphs.titleKey(source, 21))
+        }
         assertNull(Morphs.titleKey("link", 21))
         assertNull(Morphs.titleKey(Morphs.INLINE_LINK, 21))
         assertNull(Morphs.titleKey(null, 21))
