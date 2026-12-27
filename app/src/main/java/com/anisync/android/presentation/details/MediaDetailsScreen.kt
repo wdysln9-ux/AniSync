@@ -459,7 +459,6 @@ fun MediaDetailsScreen(
                                     containerColor = animateColorAsState(
                                         if (isScrolled) MaterialTheme.colorScheme.surfaceContainer
                                         else Color.Transparent,
-                                        animationSpec = tween(durationMillis = 120),
                                         label = "DetailsAppBarContainer"
                                     ).value,
                                     titleContentColor = MaterialTheme.colorScheme.onSurface,
