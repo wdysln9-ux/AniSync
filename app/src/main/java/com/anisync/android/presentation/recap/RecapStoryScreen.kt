@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.recap
 
+import com.anisync.android.presentation.util.AppMotion
 import android.Manifest
 import android.content.Context
 import android.graphics.Bitmap
@@ -535,9 +536,10 @@ private fun StoryCanvas(
                     drawLayer(pageLayer)
                 }
         ) {
+            val pageFade = AppMotion.rememberEffectsSpec()
             AnimatedContent(
                 targetState = state.page,
-                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+                transitionSpec = { fadeIn(pageFade) togetherWith fadeOut(pageFade) },
                 label = "recap_page",
             ) { index ->
                 val shown = story.pages[index]
