@@ -305,6 +305,10 @@ class AppTransitions(
         hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() ||
             hasRoute<Forum>() || hasRoute<Profile>()
 
+    /** Rail inset applies only to destinations that actually occupy the rail. */
+    internal fun isRailDestination(destination: NavDestination): Boolean =
+        settingsInRail() && (destination.isMainTab() || destination.hasRoute<Settings>())
+
     private fun NavDestination.tabOrder(): Int = when {
         hasRoute<Library>() -> 0
         hasRoute<Discover>() -> 1
@@ -479,7 +483,7 @@ inline fun <reified T : Any> NavGraphBuilder.page(
         popEnterTransition = { with(transitions) { popEnter() } },
         popExitTransition = { with(transitions) { popExit() } },
     ) { entry ->
-        DepthScrim(entry, transitions, besideRail = entry.destination.hasRoute<Settings>()) { content(entry) }
+        DepthScrim(entry, transitions, besideRail = transitions.isRailDestination(entry.destination)) { content(entry) }
     }
 }
 
