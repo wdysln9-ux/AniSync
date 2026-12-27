@@ -61,6 +61,12 @@ import com.anisync.android.presentation.util.LocalLibraryEntryEditor
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.type.MediaType
 import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
@@ -123,25 +129,34 @@ fun DiscoverSpotlight(
     val lengthLabel = remember(item) { item.lengthLabel() }
     val genreLabel = remember(item.genres) { item.genres.take(3).joinToString(" · ") }
 
-    val rootModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSpatialSpec()
+    val morph = rememberMorphSource(
+        Morphs.TITLE,
+        item.mediaId,
+        TransitionKeys.DISCOVER_SPOTLIGHT,
+        enabled = sharedTransitionScope != null && animatedVisibilityScope != null
+    )
+    val morphModifier = if (morph != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
-            )
+            coverMorphCard(morph.key, animatedVisibilityScope, shape)
         }
-    } else {
-        modifier
-    }
+    } else Modifier
+    val backdropFlightModifier = if (
+        item.bannerUrl != null && sharedTransitionScope != null && animatedVisibilityScope != null
+    ) {
+        Modifier.coverFlight(
+            key = TransitionKeys.banner(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId),
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+            shape = shape,
+            renderInOverlayDuringTransition = false
+        )
+    } else Modifier
+
 
     val isCompact = LocalAdaptiveInfo.current.isCompact
+    MorphCardHost(modifier = modifier) {
     Box(
-        modifier = rootModifier
+        modifier = morphModifier
             .fillMaxWidth()
             .then(
                 if (isCompact) Modifier.aspectRatio(SpotlightAspect)
@@ -150,7 +165,10 @@ fun DiscoverSpotlight(
             .clip(shape)
             .background(item.coverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
             .bouncyCombinedClickable(
-                onClick = onClick,
+                onClick = {
+                    morph?.offer()
+                    onClick()
+                },
                 onLongClick = if (item.type == MediaType.ANIME) ({ onEditEntry(item) }) else null,
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
@@ -330,6 +348,8 @@ private fun formatSpotlightPopularity(value: Int): String = when {
     value >= 10_000 -> "${value / 1_000}rb"
     value >= 1_000 -> compactSpotlightCount(value / 1_000.0, "rb")
     else -> value.toString()
+    }
+
 }
 
 private fun compactSpotlightCount(value: Double, suffix: String): String =
