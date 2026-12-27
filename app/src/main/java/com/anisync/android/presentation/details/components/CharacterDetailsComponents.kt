@@ -1,5 +1,9 @@
 package com.anisync.android.presentation.details.components
 
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.domain.url
@@ -100,20 +104,7 @@ fun DetailHeroImage(
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bannerHeight = topInset + 280.dp
     val portraitShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
-    val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spatialSpec = AppMotion.rememberSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier
-                .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = transitionKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(portraitShape)
-                )
-        }
-    } else {
-        Modifier
-    }
+    val imageModifier = Modifier
 
     Box(
         modifier = Modifier
@@ -406,7 +397,7 @@ fun FeaturedMediaItem(
 ) {
     val cardShape = ExpressiveShapes.mediaCover
     val spatialSpec = if (sharedTransitionScope != null) {
-        AppMotion.rememberSpatialSpec()
+        AppMotion.rememberSlowSpatialSpec()
     } else {
         null
     }
@@ -426,22 +417,15 @@ fun FeaturedMediaItem(
             .fillMaxWidth()
     }
 
-    val cardModifier = if (
-        sharedTransitionScope != null &&
-        animatedVisibilityScope != null &&
-        spatialSpec != null
-    ) {
-        with(sharedTransitionScope) {
+    // The card grows into the title page and only its cover flies to the detail header.
+    val shared = sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
+    val cardModifier = if (shared) {
+        with(sharedTransitionScope!!) {
             modifier
                 .then(widthModifier)
-                .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = coverKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(cardShape)
-                )
                 .clip(cardShape)
                 .clickable(onClick = onClick)
+                .then(coverMorphCard(Morphs.titleKey(transitionPrefix, mediaId), animatedVisibilityScope!!, cardShape))
         }
     } else {
         modifier
@@ -449,24 +433,11 @@ fun FeaturedMediaItem(
             .clip(cardShape)
             .clickable(onClick = onClick)
     }
+    val coverModifier = if (shared) {
+        Modifier.coverFlight(coverKey, sharedTransitionScope!!, animatedVisibilityScope!!, cardShape, spec = spatialSpec!!)
+    } else Modifier
 
-    val titleModifier = if (
-        sharedTransitionScope != null &&
-        animatedVisibilityScope != null &&
-        spatialSpec != null
-    ) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = titleKey),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-            )
-        }
-    } else {
-        Modifier
-    }
-
+    MorphCardHost(modifier = modifier) {
     Column(
         modifier = cardModifier
     ) {
@@ -476,6 +447,7 @@ fun FeaturedMediaItem(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = coverSizeModifier
+                    .then(coverModifier)
                     .clip(cardShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             )
@@ -523,6 +495,8 @@ fun FeaturedMediaItem(
             )
         }
     }
+    }
+
 }
 
 @Composable
