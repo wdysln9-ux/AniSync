@@ -2067,6 +2067,9 @@ private fun statusBarInset(): Dp =
 @Composable
 fun PageHeaderSection(
     details: MediaDetails,
+    headerKnown: Boolean = true,
+    factsKnown: Boolean = true,
+    bannerKnown: Boolean = true,
     bannerPainter: Painter,
     sourceScreen: String,
     sharedTransitionScope: SharedTransitionScope,
@@ -2114,11 +2117,12 @@ fun PageHeaderSection(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(headerHeight(details))
+            .height(headerHeight(details, bannerKnown))
     ) {
         HeaderBanner(
             details = details,
             painter = bannerPainter,
+            bannerKnown = bannerKnown,
             modifier = Modifier.hiddenWhilePulled(),
             sourceScreen = sourceScreen,
             sharedTransitionScope = sharedTransitionScope,
@@ -2129,9 +2133,10 @@ fun PageHeaderSection(
             onTrailerClick = { details.trailer?.id?.let(onTrailerClick) }
         )
 
-        // Content Row (Cover + Title + Metadata)
-        ContentRow(
+        // Keep the cover/title geometry while the opening card's data is still unknown.
+        if (headerKnown) ContentRow(
             details = details,
+            factsKnown = factsKnown,
             displayTitle = displayTitle,
             formattedScore = formattedScore,
             coverKey = coverKey,
@@ -2149,7 +2154,7 @@ fun PageHeaderSection(
             onEnglishTitleClick = onEnglishTitleClick,
             onStudioClick = onStudioClick,
             titleLanguage = titleLanguage,
-        )
+        ) else HeaderContentPlaceholder()
     }
 }
 
@@ -2159,8 +2164,8 @@ fun PageHeaderSection(
  * fills it and the rest stays put.
  */
 @Composable
-private fun headerHeight(details: MediaDetails): Dp =
-    statusBarInset() + if (details.headerBanner != null) 330.dp else 250.dp
+private fun headerHeight(details: MediaDetails, bannerKnown: Boolean = true): Dp =
+    statusBarInset() + if (!bannerKnown || details.headerBanner != null) 330.dp else 250.dp
 
 /** What the header draws behind the cover and the title: the banner, its trailer chip and its fade. */
 @Composable
@@ -2168,6 +2173,7 @@ private fun HeaderBanner(
     details: MediaDetails,
     painter: Painter,
     modifier: Modifier = Modifier,
+    bannerKnown: Boolean = true,
     onBannerClick: (() -> Unit)? = null,
     onTrailerClick: (() -> Unit)? = null,
     sourceScreen: String? = null,
@@ -2192,11 +2198,17 @@ private fun HeaderBanner(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(headerHeight(details))
+            .height(headerHeight(details, bannerKnown))
     ) {
-        // 1. Banner Image Layer. Only real artwork opens the viewer: the trailer thumbnail that
-        // stands in for a missing banner isn't in the viewer's list.
-        if (bannerModel != null) {
+        // Unknown banner geometry is reserved until the real banner metadata arrives.
+        if (!bannerKnown) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(topInset + BannerHeight)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            )
+        } else if (bannerModel != null) {
             val isArtwork = details.bannerUrl != null
             BannerImage(
                 painter = painter,
@@ -2242,7 +2254,7 @@ private fun HeaderBanner(
         }
 
         // 3. Gradient Overlays (Visual integration)
-        if (bannerModel != null) {
+        if (bannerModel != null || !bannerKnown) {
             BannerGradients(
                 themeBackground = themeBackground,
                 modifier = if (bannerInFlight != null) {
@@ -2402,6 +2414,7 @@ private fun TrailerChip(
 @Composable
 private fun ContentRow(
     details: MediaDetails,
+    factsKnown: Boolean = true,
     displayTitle: String?,
     formattedScore: String?,
     coverKey: Any,
