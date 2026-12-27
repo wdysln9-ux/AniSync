@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.profile.components
 
+import com.anisync.android.presentation.navigation.morphCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,6 +77,7 @@ internal fun ActivityListCard(
     onLikeClick: (() -> Unit)? = null,
     onSubscribeClick: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
+    morphKey: String? = null,
     onCommentToggle: (() -> Unit)? = null,
     showInlineReplies: Boolean = false,
     inlineReplies: List<ActivityReply> = emptyList(),
@@ -95,7 +97,8 @@ internal fun ActivityListCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .selectedPaneItem(selected, shape),
+            .selectedPaneItem(selected, shape)
+            .morphCard(morphKey, shape, MaterialTheme.colorScheme.surfaceContainerLow),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
