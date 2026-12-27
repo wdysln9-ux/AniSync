@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.presentation.util.shimmerEffect
 import androidx.activity.compose.BackHandler
 
 import androidx.compose.foundation.background
@@ -136,26 +137,6 @@ private fun cloudStreamMimeType(
 }
 @Composable
 private fun EpisodeSkeletonCard() {
-    val transition = rememberInfiniteTransition(label = "episode_skeleton")
-    val shimmerOffset by transition.animateFloat(
-        initialValue = -300f,
-        targetValue = 900f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1100),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "episode_skeleton_shimmer"
-    )
-    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-    val shimmer = Brush.linearGradient(
-        colors = listOf(
-            base,
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
-            base
-        ),
-        start = Offset(shimmerOffset - 180f, 0f),
-        end = Offset(shimmerOffset, 100f)
-    )
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
@@ -168,16 +149,16 @@ private fun EpisodeSkeletonCard() {
             Box(
                 Modifier.size(112.dp, 66.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(shimmer)
+                    .shimmerEffect()
             )
             Column(
                 Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(Modifier.fillMaxWidth(0.34f).height(11.dp).clip(RoundedCornerShape(6.dp)).background(shimmer))
-                Box(Modifier.fillMaxWidth(0.78f).height(13.dp).clip(RoundedCornerShape(6.dp)).background(shimmer))
-                Box(Modifier.fillMaxWidth(0.92f).height(9.dp).clip(RoundedCornerShape(6.dp)).background(shimmer))
-                Box(Modifier.fillMaxWidth(0.42f).height(8.dp).clip(RoundedCornerShape(6.dp)).background(shimmer))
+                Box(Modifier.fillMaxWidth(0.34f).height(11.dp).clip(RoundedCornerShape(6.dp)).shimmerEffect())
+                Box(Modifier.fillMaxWidth(0.78f).height(13.dp).clip(RoundedCornerShape(6.dp)).shimmerEffect())
+                Box(Modifier.fillMaxWidth(0.92f).height(9.dp).clip(RoundedCornerShape(6.dp)).shimmerEffect())
+                Box(Modifier.fillMaxWidth(0.42f).height(8.dp).clip(RoundedCornerShape(6.dp)).shimmerEffect())
             }
         }
     }
