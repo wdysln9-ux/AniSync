@@ -133,7 +133,7 @@ fun LibraryQueueRow(
     val shape = RoundedCornerShape(16.dp)
     val coverData = entry.cover.url() ?: entry.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
-        "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
+        "-" + com.anisync.android.domain.com.anisync.android.domain.LocalCoverQuality.current.name +
         TransitionKeys.coverVersion(coverData)
     val open = {
         MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
@@ -267,7 +267,7 @@ internal fun QueueCover(
     // radius: 18 on a 70dp-wide cover eats a quarter of its width.
     val shape = RoundedCornerShape(12.dp)
     val coverData = entry.cover.url() ?: entry.coverUrl
-    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, entry.mediaId, LocalCoverQuality.current.name, coverData)
+    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, entry.mediaId, com.anisync.android.domain.LocalCoverQuality.current.name, coverData)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         Modifier.coverFlight(
