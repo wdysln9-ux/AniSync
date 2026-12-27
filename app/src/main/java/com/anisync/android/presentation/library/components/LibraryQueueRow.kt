@@ -80,7 +80,7 @@ import com.anisync.android.ui.theme.listIndicatorColor
 import com.anisync.android.util.getTitle
 
 /** Card height. Fixed so the right-hand action column lines up down the whole list. */
-private val RowHeight = 112.dp
+internal val RowHeight = 112.dp
 private val CoverWidth = 70.dp
 private val ActionSize = 56.dp
 
