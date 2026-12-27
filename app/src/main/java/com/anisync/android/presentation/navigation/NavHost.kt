@@ -21,8 +21,6 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -102,40 +100,6 @@ import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 
 // =============================================================================
-// TAB ORDER HELPER
-// =============================================================================
-// Defines the order of tabs for determining slide direction during navigation.
-// Lower order = further left in the navigation hierarchy.
-
-private val tabOrder = mapOf(
-    Library::class.qualifiedName to 0,
-    Discover::class.qualifiedName to 1,
-    Feed::class.qualifiedName to 2,
-    Forum::class.qualifiedName to 3,
-    Profile::class.qualifiedName to 4
-)
-
-/** Destinations whose pops use the tab X-axis motion rather than a detail pop. */
-private fun NavDestination.popsLikeTab(): Boolean =
-    hasRoute<Login>() || hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() ||
-        hasRoute<Forum>() || hasRoute<Profile>()
-
-/** Details that pop with a fade so the shared cover morph carries the motion. */
-private fun NavDestination.popsWithMorph(): Boolean =
-    hasRoute<MediaDetails>() || hasRoute<ReviewDetail>() || hasRoute<CharacterDetails>() ||
-        hasRoute<StaffDetails>()
-
-/**
- * Determines slide direction for tab transitions based on relative position.
- * @return true if navigating forward (left to right), false if backward (right to left)
- */
-private fun isForwardNavigation(fromRoute: String?, toRoute: String?): Boolean {
-    val fromOrder = tabOrder[fromRoute] ?: 0
-    val toOrder = tabOrder[toRoute] ?: 0
-    return toOrder > fromOrder
-}
-
-// =============================================================================
 // MAIN NAVIGATION HOST
 // =============================================================================
 
@@ -168,6 +132,9 @@ fun AniSyncNavHost(
     }
 
     val motionScheme = MaterialTheme.motionScheme
+    // The recap story keeps its own zoom transition from the original AniSync motion system.
+    val effectsSpec = remember(motionScheme) { motionScheme.defaultEffectsSpec<Float>() }
+    val scaleSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<Float>() }
     val adaptive = LocalAdaptiveInfo.current
     val allowFullScreenMorph by rememberUpdatedState(!adaptive.supportsTwoPane)
     val hasRail by rememberUpdatedState(!adaptive.isCompact && !adaptive.isCompactHeight)
@@ -257,6 +224,9 @@ fun AniSyncNavHost(
             },
             LocalAniLinkCallbacks provides aniLinkCallbacks,
             LocalBackTrailHost provides backTrailHost,
+            LocalCoverViewports provides coverViewports,
+            LocalCoverMorph provides coverMorph,
+            LocalNavSharedScope provides sharedScope,
         ) {
         NavHost(
             navController = navController,
@@ -264,25 +234,6 @@ fun AniSyncNavHost(
             modifier = Modifier,
             predictivePopEnterTransition = { swipeEdge -> with(transitions) { predictivePopEnter(swipeEdge) } },
             predictivePopExitTransition = { swipeEdge -> with(transitions) { predictivePopExit(swipeEdge) } },
-            // A back gesture never reads a destination's own pop transitions, only these. Each
-            // mirrors what that destination does on a plain pop, except that a detail follows the
-            // edge the swipe started from.
-            predictivePopEnterTransition = {
-                val target = targetState.destination
-                when {
-                    target.popsLikeTab() -> sharedAxisXEnter(forward = false)
-                    target.popsWithMorph() -> fadeIn(animationSpec = effectsSpec)
-                    else -> sharedAxisZPopEnter()
-                }
-            },
-            predictivePopExitTransition = { swipeEdge ->
-                val initial = initialState.destination
-                when {
-                    initial.popsLikeTab() -> sharedAxisXExit(forward = false)
-                    initial.popsWithMorph() -> fadeOut(animationSpec = effectsSpec)
-                    else -> predictivePopExit(swipeEdge)
-                }
-            }
         ) {
             // =================================================================
             // LOGIN SCREEN
