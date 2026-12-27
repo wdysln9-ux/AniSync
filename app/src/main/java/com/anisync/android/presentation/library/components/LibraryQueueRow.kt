@@ -2,6 +2,7 @@ package com.anisync.android.presentation.library.components
 
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.coverCacheKey
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -265,17 +266,15 @@ internal fun QueueCover(
     // A list thumbnail this small takes the shape scale's list-item radius, not the 18dp poster
     // radius: 18 on a 70dp-wide cover eats a quarter of its width.
     val shape = RoundedCornerShape(12.dp)
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
-        "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
-        TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
+    val coverData = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = coverCacheKey(transitionPrefix, entry.mediaId, coverData)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         Modifier.coverFlight(
             TransitionKeys.cover(transitionPrefix, entry.mediaId),
             sharedTransitionScope,
             animatedVisibilityScope,
-            shape,
-            spec = AppMotion.rememberSlowSpatialSpec()
+            shape
         )
     } else {
         Modifier
