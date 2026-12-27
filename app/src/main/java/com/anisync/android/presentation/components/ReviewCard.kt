@@ -100,17 +100,12 @@ fun ReviewCard(
                 val bannerShape = RoundedCornerShape(16.dp)
                 val bannerModifier =
                     if (sharedTransitionScope != null && animatedVisibilityScope != null && transitionPrefix != null) {
-                        val spatialSpec = AppMotion.rememberSpatialSpec()
-                        with(sharedTransitionScope) {
-                            Modifier.sharedBounds(
-                                sharedContentState = rememberSharedContentState(
-                                    key = TransitionKeys.reviewBanner(transitionPrefix, review.id)
-                                ),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ -> spatialSpec },
-                                clipInOverlayDuringTransition = OverlayClip(bannerShape)
-                            )
-                        }
+                        Modifier.coverFlight(
+                            TransitionKeys.reviewBanner(transitionPrefix, review.id),
+                            sharedTransitionScope,
+                            animatedVisibilityScope,
+                            bannerShape
+                        )
                     } else {
                         Modifier
                     }
