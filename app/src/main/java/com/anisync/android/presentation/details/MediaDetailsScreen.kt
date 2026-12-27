@@ -195,6 +195,7 @@ import com.anisync.android.presentation.details.components.WatchOnRowPlaceholder
 import com.anisync.android.presentation.details.components.ExpandableSynopsis
 import com.anisync.android.presentation.details.components.ExternalLinksSection
 import com.anisync.android.presentation.details.components.MediaThemesSection
+import com.anisync.android.presentation.details.components.PendingLine
 import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.FollowingListSheet
 import com.anisync.android.presentation.settings.components.SettingsPickerSheet
@@ -2531,7 +2532,7 @@ private fun ContentRow(
                 )
             }
 
-            // Show the English title beneath the primary title, as in the original media header.
+            // Facts are progressively revealed after the opening card has supplied its header.
             details.titleEnglish
                 ?.takeIf { it.isNotBlank() && !it.equals(displayTitle, ignoreCase = true) }
                 ?.let { englishTitle ->
@@ -2544,16 +2545,22 @@ private fun ContentRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clickable { onEnglishTitleClick(englishTitle) }
                     )
+                } ?: if (!factsKnown) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    PendingLine(width = 96.dp, style = MaterialTheme.typography.labelMedium)
                 }
 
             Spacer(modifier = Modifier.height(8.dp))
+            if (factsKnown) MetadataTags(details, onMetadataFilterClick)
+            else PendingLine(width = 140.dp, style = MaterialTheme.typography.labelMedium)
 
-            // Row 1: Format · Season Year · Duration
-            MetadataTags(details, onMetadataFilterClick)
-
-            Spacer(modifier = Modifier.height(6.dp))
-            // Keep AniList score and popularity together directly below the title.
-            ScoreLine(details = details, formattedScore = formattedScore, onClick = onScoreClick)
+            if (formattedScore == null && !factsKnown) {
+                Spacer(modifier = Modifier.height(6.dp))
+                PendingLine(width = 120.dp, style = MaterialTheme.typography.titleSmall)
+            } else if (formattedScore != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                ScoreLine(details = details, formattedScore = formattedScore, onClick = onScoreClick)
+            }
         }
     }
 }
