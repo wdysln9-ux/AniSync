@@ -1,5 +1,10 @@
 package com.anisync.android.presentation.components.result
 
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
@@ -87,12 +92,24 @@ fun DiscoverResultPoster(
     val coverUrl = entry.cover.url() ?: entry.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER, entry.mediaId) +
         "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverUrl)
+    val open = {
+        entry.offerAsHandoff(onList = listStatus)
+        onClick()
+    }
 
-    PosterFrame(title = title, onClick = onClick, onLongClick = if (entry.type == MediaType.ANIME) ({ onEditEntry(entry) }) else null, selected = selected, modifier = modifier) {
+    PosterFrame(
+        title = title,
+        onClick = open,
+        onLongClick = if (entry.type == MediaType.ANIME) ({ onEditEntry(entry) }) else null,
+        selected = selected,
+        modifier = modifier,
+        morphKey = Morphs.titleKey(TransitionKeys.DISCOVER, entry.mediaId)
+    ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(PosterAspect)
+                .coverFlight(TransitionKeys.cover(TransitionKeys.DISCOVER, entry.mediaId), ExpressiveShapes.mediaCover)
                 .clip(ExpressiveShapes.mediaCover)
         ) {
             AsyncImage(
@@ -215,9 +232,10 @@ fun PersonResultPoster(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    morphKey: String? = null
 ) {
-    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier) {
+    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, morphKey = morphKey) {
         PersonPortrait(
             imageUrl = imageUrl,
             contentDescription = name,
@@ -241,9 +259,10 @@ fun UserResultCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     donatorTier: Int = 0,
-    donatorBadge: String? = null
+    donatorBadge: String? = null,
+    morphKey: String? = null
 ) {
-    PosterFrame(title = name, onClick = onClick, modifier = modifier) {
+    PosterFrame(title = name, onClick = onClick, modifier = modifier, morphKey = morphKey) {
         // The badge sits on the avatar, so a donator's card keeps the height of the cards beside it.
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
             PersonPortrait(
@@ -272,9 +291,10 @@ fun StudioResultCard(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    morphKey: String? = null
 ) {
-    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier) {
+    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, morphKey = morphKey) {
         Box(modifier = Modifier.padding(start = 12.dp, top = 16.dp)) {
             StudioTile(size = 56.dp)
         }
