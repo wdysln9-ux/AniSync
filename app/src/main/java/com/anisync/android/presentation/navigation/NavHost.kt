@@ -118,22 +118,20 @@ fun AniSyncNavHost(
 ) {
     val navigateToUserProfile: (String) -> Unit = { username ->
         username.trim().takeIf { it.isNotEmpty() }?.let { nonEmptyUsername ->
-            navController.navigate(UserProfile(nonEmptyUsername))
+            navController.navigate(Morphs.claim(UserProfile(nonEmptyUsername)))
         }
     }
 
     val navigateToActivity: (Int) -> Unit = { activityId ->
-        navController.navigate(ActivityDetail(activityId))
+        navController.navigate(Morphs.claim(ActivityDetail(activityId)))
     }
 
     val navigateToProfileActivity: (Int, String?) -> Unit = { activityId, profileColor ->
-        navController.navigate(ActivityDetail(activityId, profileColor = profileColor))
+        navController.navigate(Morphs.claim(ActivityDetail(activityId, profileColor = profileColor)))
     }
 
     val navigateToProfileActivityReply: (Int, Int, String?) -> Unit = { activityId, replyId, profileColor ->
-        navController.navigate(
-            ActivityDetail(activityId = activityId, targetReplyId = replyId, profileColor = profileColor)
-        )
+        navController.navigate(Morphs.claim(ActivityDetail(activityId = activityId, targetReplyId = replyId, profileColor = profileColor)))
     }
 
     val motionScheme = MaterialTheme.motionScheme
@@ -181,31 +179,29 @@ fun AniSyncNavHost(
         val aniLinkCallbacks = remember(navController) {
             AniLinkCallbacks(
                 onMediaClick = { mediaId ->
-                    navController.navigateSafely(MediaDetails(mediaId, "link"))
+                    navController.navigateSafely(Morphs.claim(MediaDetails(mediaId, "link")))
                 },
                 onThreadClick = { threadId, commentId ->
-                    navController.navigateSafely(
-                        ForumThreadDetail(
+                    navController.navigateSafely(Morphs.claim(ForumThreadDetail(
                             threadId = threadId,
                             threadTitle = "",
                             commentId = commentId ?: 0
-                        )
-                    )
+                        )))
                 },
                 onCharacterClick = { characterId ->
-                    navController.navigateSafely(CharacterDetails(characterId))
+                    navController.navigateSafely(Morphs.claim(CharacterDetails(characterId)))
                 },
                 onStaffClick = { staffId ->
-                    navController.navigateSafely(StaffDetails(staffId))
+                    navController.navigateSafely(Morphs.claim(StaffDetails(staffId)))
                 },
                 onUserClick = { username ->
-                    navController.navigateSafely(UserProfile(username))
+                    navController.navigateSafely(Morphs.claim(UserProfile(username)))
                 },
                 onReviewClick = { reviewId ->
-                    navController.navigateSafely(ReviewDetail(reviewId))
+                    navController.navigateSafely(Morphs.claim(ReviewDetail(reviewId)))
                 },
                 onActivityClick = { activityId ->
-                    navController.navigateSafely(ActivityDetail(activityId))
+                    navController.navigateSafely(Morphs.claim(ActivityDetail(activityId)))
                 }
             )
         }
@@ -330,27 +326,23 @@ fun AniSyncNavHost(
                 ProfileScreen(
                     onMediaClick = onProfileMediaClick,
                     onCharacterClick = { characterId ->
-                        navController.navigate(CharacterDetails(characterId))
+                        navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                     },
                     onStaffClick = { staffId ->
-                        navController.navigate(StaffDetails(staffId))
+                        navController.navigate(Morphs.claim(StaffDetails(staffId)))
                     },
                     onVoiceActorClick = { staffId ->
-                        navController.navigate(StaffDetails(staffId))
+                        navController.navigate(Morphs.claim(StaffDetails(staffId)))
                     },
                     onStudioClick = { studioId ->
-                        navController.navigate(StudioDetails(studioId))
+                        navController.navigate(Morphs.claim(StudioDetails(studioId)))
                     },
                     onUserClick = navigateToUserProfile,
                     onThreadClick = { threadId, threadTitle, profileColor ->
-                        navController.navigate(
-                            ForumThreadDetail(threadId, threadTitle, profileColor = profileColor)
-                        )
+                        navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle, profileColor = profileColor)))
                     },
                     onCommentClick = { threadId, commentId, threadTitle, profileColor ->
-                        navController.navigate(
-                            ForumThreadDetail(threadId, threadTitle, commentId, profileColor = profileColor, commentDetailMode = true)
-                        )
+                        navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle, commentId, profileColor = profileColor, commentDetailMode = true)))
                     },
                     onActivityClick = navigateToProfileActivity,
                     onLastReplyClick = navigateToProfileActivityReply,
@@ -383,27 +375,23 @@ fun AniSyncNavHost(
                     ProfileScreen(
                         onMediaClick = onProfileMediaClick,
                         onCharacterClick = { characterId ->
-                            navController.navigate(CharacterDetails(characterId))
+                            navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                         },
                         onStaffClick = { staffId ->
-                            navController.navigate(StaffDetails(staffId))
+                            navController.navigate(Morphs.claim(StaffDetails(staffId)))
                         },
                         onVoiceActorClick = { staffId ->
-                            navController.navigate(StaffDetails(staffId))
+                            navController.navigate(Morphs.claim(StaffDetails(staffId)))
                         },
                         onStudioClick = { studioId ->
-                            navController.navigate(StudioDetails(studioId))
+                            navController.navigate(Morphs.claim(StudioDetails(studioId)))
                         },
                         onUserClick = navigateToUserProfile,
                         onThreadClick = { threadId, threadTitle, profileColor ->
-                            navController.navigate(
-                                ForumThreadDetail(threadId, threadTitle, profileColor = profileColor)
-                            )
+                            navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle, profileColor = profileColor)))
                         },
                         onCommentClick = { threadId, commentId, threadTitle, profileColor ->
-                            navController.navigate(
-                                ForumThreadDetail(threadId, threadTitle, commentId, profileColor = profileColor, commentDetailMode = true)
-                            )
+                            navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle, commentId, profileColor = profileColor, commentDetailMode = true)))
                         },
                         onActivityClick = navigateToProfileActivity,
                         onLastReplyClick = navigateToProfileActivityReply,
@@ -425,7 +413,7 @@ fun AniSyncNavHost(
             tab<Forum>(transitions) {
                 val onThreadClick = remember(navController) {
                     { threadId: Int, threadTitle: String ->
-                        navController.navigate(ForumThreadDetail(threadId, threadTitle))
+                        navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle)))
                     }
                 }
                 ForumListDetail(
@@ -465,16 +453,16 @@ fun AniSyncNavHost(
                     sourceScreen = details.sourceScreen,
                     onBackClick = { navController.popBackStack() },
                     onRelationClick = { relationMediaId ->
-                        navController.navigate(MediaDetails(relationMediaId, "media_details"))
+                        navController.navigate(Morphs.claim(MediaDetails(relationMediaId, "media_details")))
                     },
                     onCharacterClick = { characterId ->
-                        navController.navigate(CharacterDetails(characterId))
+                        navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                     },
                     onStaffClick = { staffId ->
-                        navController.navigate(StaffDetails(staffId))
+                        navController.navigate(Morphs.claim(StaffDetails(staffId)))
                     },
                     onStudioClick = { studioId ->
-                        navController.navigate(StudioDetails(studioId))
+                        navController.navigate(Morphs.claim(StudioDetails(studioId)))
                     },
                     onRelatedSeeAllClick = { mediaId, mediaTitle, coverColor ->
                         navController.navigate(MediaRelationsGrid(mediaId, mediaTitle, coverColor))
@@ -491,14 +479,10 @@ fun AniSyncNavHost(
                         navController.navigate(WriteReview(mediaId, mediaTitle, coverColor))
                     },
                     onReviewClick = { reviewId, coverColor ->
-                        navController.navigate(
-                            ReviewDetail(reviewId, sourceScreen = "media_details", coverColor = coverColor)
-                        )
+                        navController.navigate(Morphs.claim(ReviewDetail(reviewId, sourceScreen = "media_details", coverColor = coverColor)))
                     },
                     onDiscussionClick = { threadId, threadTitle, coverColor ->
-                        navController.navigate(
-                            ForumThreadDetail(threadId, threadTitle, coverColor = coverColor)
-                        )
+                        navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle, coverColor = coverColor)))
                     },
                     onViewAllDiscussions = { mediaId, mediaTitle, coverColor ->
                         navController.navigate(ForumMediaThreads(mediaId, mediaTitle, coverColor))
@@ -534,7 +518,7 @@ fun AniSyncNavHost(
                         mediaTitle = grid.mediaTitle,
                         onBackClick = { navController.popBackStack() },
                         onRecommendationClick = { recId ->
-                            navController.navigate(MediaDetails(recId, "recommendations_grid"))
+                            navController.navigate(Morphs.claim(MediaDetails(recId, "recommendations_grid")))
                         },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
@@ -573,7 +557,7 @@ fun AniSyncNavHost(
                     onBackClick = { navController.popBackStack() },
                     onUserClick = navigateToUserProfile,
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "review"))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, "review")))
                     },
                     onShareCard = { id, coverColor ->
                         navController.navigate(ShareStudio(ShareStudioSubject.REVIEW.name, id, coverColor = coverColor))
@@ -595,7 +579,7 @@ fun AniSyncNavHost(
                 RecapStoryScreen(
                     onClose = { navController.popBackStack() },
                     onOpenStudio = { navController.navigate(it) },
-                    onMediaClick = { mediaId -> navController.navigate(MediaDetails(mediaId, "recap")) },
+                    onMediaClick = { mediaId -> navController.navigate(Morphs.claim(MediaDetails(mediaId, "recap"))) },
                     onActivityClick = navigateToActivity,
                     onOpenStatistics = {
                         // Popped without saving, or the tab switch keeps the story and its player
@@ -630,7 +614,7 @@ fun AniSyncNavHost(
                 RecentReviewsScreen(
                     onBackClick = { navController.popBackStack() },
                     onReviewClick = { reviewId ->
-                        navController.navigate(ReviewDetail(reviewId, sourceScreen = "recent_reviews"))
+                        navController.navigate(Morphs.claim(ReviewDetail(reviewId, sourceScreen = "recent_reviews")))
                     },
                     onUserClick = navigateToUserProfile,
                     sharedTransitionScope = this@SharedTransitionLayout,
@@ -655,10 +639,10 @@ fun AniSyncNavHost(
                     onBackClick = { navController.popBackStack() },
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.CHARACTER.name, id)) },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, com.anisync.android.presentation.util.TransitionKeys.CHARACTER))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, com.anisync.android.presentation.util.TransitionKeys.CHARACTER)))
                     },
                     onStaffClick = { staffId ->
-                        navController.navigate(StaffDetails(staffId))
+                        navController.navigate(Morphs.claim(StaffDetails(staffId)))
                     },
                     onTrailLabel = backStackEntry::recordTrailLabel,
                     sharedTransitionScope = this@SharedTransitionLayout,
@@ -681,10 +665,10 @@ fun AniSyncNavHost(
                     onBackClick = { navController.popBackStack() },
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.STAFF.name, id)) },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "staff"))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, "staff")))
                     },
                     onCharacterClick = { characterId ->
-                        navController.navigate(CharacterDetails(characterId))
+                        navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                     },
                     onTrailLabel = backStackEntry::recordTrailLabel,
                     sharedTransitionScope = this@SharedTransitionLayout,
@@ -704,7 +688,7 @@ fun AniSyncNavHost(
                     studioId = studio.studioId,
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "studio"))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, "studio")))
                     },
                     onTrailLabel = backStackEntry::recordTrailLabel,
                     sharedTransitionScope = this@SharedTransitionLayout,
@@ -722,7 +706,7 @@ fun AniSyncNavHost(
                     studioName = grid.studioName,
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "studio_grid"))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, "studio_grid")))
                     },
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this
@@ -739,10 +723,10 @@ fun AniSyncNavHost(
                     staffName = grid.staffName,
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "staff_grid"))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, "staff_grid")))
                     },
                     onCharacterClick = { characterId ->
-                        navController.navigate(CharacterDetails(characterId))
+                        navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                     },
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this
@@ -759,7 +743,7 @@ fun AniSyncNavHost(
                     staffName = grid.staffName,
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "staff_production_grid"))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, "staff_production_grid")))
                     },
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this
@@ -778,7 +762,7 @@ fun AniSyncNavHost(
                         sectionTitle = sectionGrid.sectionTitle,
                         onBackClick = { navController.popBackStack() },
                         onMediaClick = { mediaId ->
-                            navController.navigate(MediaDetails(mediaId, "sectiongrid"))
+                            navController.navigate(Morphs.claim(MediaDetails(mediaId, "sectiongrid")))
                         },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
@@ -789,7 +773,7 @@ fun AniSyncNavHost(
                         sectionType = sectionGrid.sectionType,
                         onBackClick = { navController.popBackStack() },
                         onMediaClick = { mediaId ->
-                            navController.navigate(MediaDetails(mediaId, "sectiongrid"))
+                            navController.navigate(Morphs.claim(MediaDetails(mediaId, "sectiongrid")))
                         },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
@@ -808,7 +792,7 @@ fun AniSyncNavHost(
                         mediaTitle = grid.mediaTitle,
                         onBackClick = { navController.popBackStack() },
                         onRelationClick = { relationMediaId ->
-                            navController.navigate(MediaDetails(relationMediaId, "relations_grid"))
+                            navController.navigate(Morphs.claim(MediaDetails(relationMediaId, "relations_grid")))
                         },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
@@ -841,7 +825,7 @@ fun AniSyncNavHost(
                     characterName = grid.characterName,
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, com.anisync.android.presentation.util.TransitionKeys.CHARACTER_GRID))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, com.anisync.android.presentation.util.TransitionKeys.CHARACTER_GRID)))
                     },
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this
@@ -854,11 +838,11 @@ fun AniSyncNavHost(
             page<ForumSearch>(transitions) { backStackEntry ->
                 val route: ForumSearch = backStackEntry.toRoute()
                 ForumScreen(
-                    onThreadClick = { id, title -> navController.navigate(ForumThreadDetail(id, title)) },
-                    onThreadCommentClick = { id, commentId -> navController.navigate(ForumThreadDetail(id, "", commentId)) },
+                    onThreadClick = { id, title -> navController.navigate(Morphs.claim(ForumThreadDetail(id, title))) },
+                    onThreadCommentClick = { id, commentId -> navController.navigate(Morphs.claim(ForumThreadDetail(id, "", commentId))) },
                     onCreateThreadClick = { navController.navigate(CreateThread()) },
                     onCreateThreadForMedia = { id, title, cover -> navController.navigate(CreateThread(id, title, cover.orEmpty())) },
-                    onMediaClick = { id -> navController.navigate(MediaDetails(id, "forum")) },
+                    onMediaClick = { id -> navController.navigate(Morphs.claim(MediaDetails(id, "forum"))) },
                     onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
                     onSearchMedia = { media -> navController.navigate(ForumSearch(mediaId = media.mediaId, mediaTitle = media.title, mediaCoverUrl = media.coverUrl.orEmpty(), mediaImageColor = media.imageColor.orEmpty())) },
                     onUserClick = navigateToUserProfile,
@@ -877,12 +861,10 @@ fun AniSyncNavHost(
                     categoryName = route.categoryName,
                     onBackClick = { navController.popBackStack() },
                     onThreadClick = { threadId, threadTitle ->
-                        navController.navigate(ForumThreadDetail(threadId, threadTitle))
+                        navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle)))
                     },
                     onThreadCommentClick = { threadId, commentId ->
-                        navController.navigate(
-                            ForumThreadDetail(threadId, "", commentId)
-                        )
+                        navController.navigate(Morphs.claim(ForumThreadDetail(threadId, "", commentId)))
                     },
                     onUserClick = navigateToUserProfile,
                     onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
@@ -914,7 +896,7 @@ fun AniSyncNavHost(
                             commentDetailMode = route.commentDetailMode || route.commentId != 0,
                             onBackClick = { navController.popBackStack() },
                             onOpenThread = { threadId, threadTitle ->
-                                navController.navigate(ForumThreadDetail(threadId, threadTitle))
+                                navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle)))
                             },
                             onUserClick = navigateToUserProfile,
                             onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
@@ -997,7 +979,7 @@ fun AniSyncNavHost(
                 CalendarScreen(
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "calendar"))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, "calendar")))
                     }
                 )
             }
@@ -1009,7 +991,7 @@ fun AniSyncNavHost(
                 NotesJournalScreen(
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "notes"))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, "notes")))
                     }
                 )
             }
@@ -1070,14 +1052,10 @@ fun AniSyncNavHost(
                         mediaTitle = route.mediaTitle,
                         onBackClick = { navController.popBackStack() },
                         onThreadClick = { threadId, threadTitle ->
-                            navController.navigate(
-                                ForumThreadDetail(threadId, threadTitle, coverColor = route.coverColor)
-                            )
+                            navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle, coverColor = route.coverColor)))
                         },
                         onThreadCommentClick = { threadId, commentId ->
-                            navController.navigate(
-                                ForumThreadDetail(threadId, "", commentId, route.coverColor)
-                            )
+                            navController.navigate(Morphs.claim(ForumThreadDetail(threadId, "", commentId, route.coverColor)))
                         },
                         onUserClick = navigateToUserProfile,
                         onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
@@ -1152,7 +1130,7 @@ fun AniSyncNavHost(
             page<SettingsHistory>(transitions) {
                 HistorySettingsScreen(
                     onBackClick = { navController.popBackStack() },
-                    onMediaClick = { mediaId -> navController.navigate(MediaDetails(mediaId, "watch_history")) }
+                    onMediaClick = { mediaId -> navController.navigate(Morphs.claim(MediaDetails(mediaId, "watch_history"))) }
                 )
             }
 
@@ -1251,6 +1229,39 @@ fun AniSyncNavHost(
                 RecapBuilderScreen(
                     onBackClick = { navController.popBackStack() },
                     onOpenStory = { navController.navigate(it) }
+                )
+            }
+
+            // Media upload host config
+            page<SettingsMediaUpload>(transitions) {
+                MediaUploadSettingsScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+        }
+
+            entryEditorState.editingEntry?.let { entry ->
+                EditLibraryEntrySheet(
+                    entry = entry,
+                    titleLanguage = entryEditorState.titleLanguage,
+                    scoreFormat = entryEditorState.userScoreFormat,
+                    availableCustomLists = entryEditorState.customListNames,
+                    advancedScoringCategories = entryEditorState.advancedScoringCategories,
+                    onDismiss = { entryEditorViewModel.onAction(LibraryAction.DismissEditor) },
+                    onSave = { updatedEntry ->
+                        entryEditorViewModel.onAction(LibraryAction.UpdateEntry(updatedEntry))
+                        entryEditorViewModel.onAction(LibraryAction.DismissEditor)
+                    },
+                    onDelete = {
+                        entryEditorViewModel.onAction(LibraryAction.DeleteEntry(entry.id, entry.mediaId))
+                        entryEditorViewModel.onAction(LibraryAction.DismissEditor)
+                    }
+                )
+            }
+        }
+    }
+}
+ }
                 )
             }
 
