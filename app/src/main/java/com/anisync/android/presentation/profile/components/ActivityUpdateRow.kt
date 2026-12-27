@@ -4,7 +4,7 @@ import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
-import com.anisync.android.presentation.util.ActivityHandoffs
+import com.anisync.android.presentation.activity.ActivityHandoffs
 import com.anisync.android.presentation.util.LocalTitleLanguage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
