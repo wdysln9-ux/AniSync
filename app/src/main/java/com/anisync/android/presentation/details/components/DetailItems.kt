@@ -141,7 +141,7 @@ fun CharacterItem(
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            val spatialSpec = AppMotion.rememberSpatialSpec()
+            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
             with(sharedTransitionScope) {
                 imageSizeModifier
                     .sharedBounds(
@@ -246,7 +246,7 @@ fun StaffItem(
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            val spatialSpec = AppMotion.rememberSpatialSpec()
+            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
             with(sharedTransitionScope) {
                 imageSizeModifier
                     .sharedBounds(
@@ -396,7 +396,7 @@ fun RelationItem(
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            val spatialSpec = AppMotion.rememberSpatialSpec()
+            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
             with(sharedTransitionScope) {
                 imageSizeModifier
                     .sharedBounds(
@@ -595,7 +595,7 @@ fun VoicedCharacterItem(
     val copiedNameMessage = stringResource(R.string.copied_name)
     val voicedName = voicedCharacter.getName(titleLanguage)
     val titleSpatialSpec = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        AppMotion.rememberSpatialSpec()
+        AppMotion.rememberSlowSpatialSpec()
     } else {
         null
     }
@@ -603,7 +603,7 @@ fun VoicedCharacterItem(
         sharedTransitionScope != null &&
         animatedVisibilityScope != null
     ) {
-        val characterSpatialSpec = AppMotion.rememberSpatialSpec()
+        val characterSpatialSpec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier
                 .width(56.dp)
