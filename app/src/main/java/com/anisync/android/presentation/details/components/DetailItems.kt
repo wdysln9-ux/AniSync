@@ -1,5 +1,12 @@
 package com.anisync.android.presentation.details.components
 
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverCacheKey
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.domain.url
@@ -139,127 +146,18 @@ fun CharacterItem(
                 }
             )
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
+            .morphCard(morphKey, imageShape)
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-            with(sharedTransitionScope) {
-                imageSizeModifier
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(
-                            key = TransitionKeys.characterImage(
-                                character.id
-                            )
-                        ),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(imageShape)
-                    )
-                    .clip(imageShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            }
-        } else {
             imageSizeModifier
+                .coverFlight(
+                    TransitionKeys.staffImage(staff.id),
+                    sharedTransitionScope,
+                    animatedVisibilityScope,
+                    imageShape
+                )
                 .clip(imageShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-        }
-
-        AsyncImage(
-            model = character.imageUrl,
-            contentDescription = stringResource(
-                R.string.a11y_character_image,
-                character.nameUserPreferred
-            ),
-            contentScale = ContentScale.Crop,
-            modifier = imageModifier
-        )
-        Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
-        Text(
-            text = character.nameUserPreferred,
-            style = MaterialTheme.typography.labelMedium.emphasis(),
-            textAlign = TextAlign.Start,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = character.role,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Start
-        )
-    }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun StaffItem(
-    staff: StaffInfo,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    fillCell: Boolean = false,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
-) {
-    val imageShape = ExpressiveShapes.mediaCover
-    val copyToClipboard = rememberCopyToClipboard()
-    val copyLabel = stringResource(R.string.a11y_action_copy)
-    val nameClipLabel = stringResource(R.string.clip_label_staff_name)
-    val copiedNameMessage = stringResource(R.string.copied_name)
-
-    val roleText = staff.role.takeIf { it.isNotBlank() }
-        ?: staff.primaryOccupations.firstOrNull().orEmpty()
-
-    // In a grid cell, fill the column width and hold a uniform portrait aspect; in the
-    // horizontal preview rail, keep the natural fixed width so items scroll side by side.
-    val widthModifier = if (fillCell) {
-        Modifier.fillMaxWidth()
-    } else {
-        Modifier.width(dimensionResource(R.dimen.character_item_width))
-    }
-    val imageSizeModifier = if (fillCell) {
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(PERSON_PORTRAIT_ASPECT)
-    } else {
-        Modifier
-            .height(dimensionResource(R.dimen.character_image_height))
-            .fillMaxWidth()
-    }
-
-    Column(
-        horizontalAlignment = Alignment.Start,
-        modifier = modifier
-            .then(widthModifier)
-            .clip(imageShape)
-            .bouncyCombinedClickable(
-                onClick = onClick,
-                role = Role.Button,
-                onClickLabel = stringResource(
-                    R.string.a11y_action_open_details,
-                    staff.nameUserPreferred
-                ),
-                onLongClickLabel = copyLabel,
-                onLongClick = {
-                    copyToClipboard(nameClipLabel, staff.nameUserPreferred, copiedNameMessage)
-                }
-            )
-            .padding(bottom = dimensionResource(R.dimen.spacing_small))
-    ) {
-        val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-            with(sharedTransitionScope) {
-                imageSizeModifier
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(
-                            key = TransitionKeys.staffImage(staff.id)
-                        ),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(imageShape)
-                    )
-                    .clip(imageShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            }
         } else {
             imageSizeModifier
                 .clip(imageShape)
@@ -371,6 +269,15 @@ fun RelationItem(
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val imageShape = ExpressiveShapes.mediaCover
+    val listStatus = LocalLibraryStatuses.current[relation.id]
+    val coverData = relation.cover.url() ?: relation.coverUrl
+    val cacheKey = coverCacheKey(transitionPrefix, relation.id, coverData)
+    val title = relation.titleUserPreferred
+    val open = {
+        relation.offerAsHandoff(onList = listStatus)
+        MediaHandoffs.offerCoverKey(relation.id, cacheKey)
+        onClick()
+    }
 
     val widthModifier = if (fillCell) {
         Modifier.fillMaxWidth()
@@ -387,25 +294,25 @@ fun RelationItem(
             .fillMaxWidth()
     }
 
+    MorphCardHost(modifier = modifier) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .then(widthModifier)
             .clip(imageShape)
             .background(Color.Transparent)
-            .clickable(onClick = onClick)
+            .bouncyClickable(onClick = open, role = Role.Button, onClickLabel = title)
+            .morphCard(Morphs.titleKey(transitionPrefix, relation.id), imageShape)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
             val spatialSpec = AppMotion.rememberSlowSpatialSpec()
             with(sharedTransitionScope) {
                 imageSizeModifier
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(
-                            key = TransitionKeys.cover(transitionPrefix, relation.id)
-                        ),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(imageShape)
+                    .coverFlight(
+                        TransitionKeys.cover(transitionPrefix, relation.id),
+                        sharedTransitionScope,
+                        animatedVisibilityScope,
+                        imageShape
                     )
                     .clip(imageShape)
                     .background(Color.Transparent)
@@ -442,12 +349,13 @@ fun RelationItem(
             color = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = relation.titleUserPreferred,
+            text = title,
             style = MaterialTheme.typography.bodySmall,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurface
         )
+    }
     }
 }
 
@@ -457,9 +365,14 @@ fun RecommendationItem(
     onClick: () -> Unit,
     onRate: (isUpvote: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    fillCell: Boolean = false
+    fillCell: Boolean = false,
+    transitionPrefix: String = TransitionKeys.RECOMMENDATIONS
 ) {
     val imageShape = ExpressiveShapes.mediaCover
+    val listStatus = LocalLibraryStatuses.current[recommendation.id]
+    val coverData = recommendation.cover.url() ?: recommendation.coverUrl
+    val cacheKey = coverCacheKey(transitionPrefix, recommendation.id, coverData)
+    val title = recommendation.titleUserPreferred
     val isUpvoted = recommendation.userRating == "RATE_UP"
     val isDownvoted = recommendation.userRating == "RATE_DOWN"
 
@@ -478,16 +391,22 @@ fun RecommendationItem(
             .fillMaxWidth()
     }
 
+    MorphCardHost(modifier = modifier) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .then(widthModifier)
             .clip(imageShape)
             .background(MaterialTheme.colorScheme.background)
             .bouncyClickable(
-                onClick = onClick,
+                onClick = {
+                    recommendation.offerAsHandoff(onList = listStatus)
+                    MediaHandoffs.offerCoverKey(recommendation.id, cacheKey)
+                    onClick()
+                },
                 role = Role.Button,
-                onClickLabel = recommendation.titleUserPreferred
+                onClickLabel = title
             )
+            .morphCard(Morphs.titleKey(transitionPrefix, recommendation.id), imageShape)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         Box(
@@ -520,7 +439,7 @@ fun RecommendationItem(
             color = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = recommendation.titleUserPreferred,
+            text = title,
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -573,6 +492,7 @@ fun RecommendationItem(
             }
         }
     }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -603,22 +523,17 @@ fun VoicedCharacterItem(
         sharedTransitionScope != null &&
         animatedVisibilityScope != null
     ) {
-        val characterSpatialSpec = AppMotion.rememberSlowSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier
-                .width(56.dp)
-                .wrapContentHeight()
-                .sharedBounds(
-                    sharedContentState = rememberSharedContentState(
-                        key = TransitionKeys.characterImage(voicedCharacter.characterId)
-                    ),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> characterSpatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(cardShape)
-                )
-                .clip(cardShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        }
+        Modifier
+            .width(56.dp)
+            .wrapContentHeight()
+            .coverFlight(
+                TransitionKeys.characterImage(voicedCharacter.characterId),
+                sharedTransitionScope,
+                animatedVisibilityScope,
+                cardShape
+            )
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
     } else {
         Modifier
             .width(56.dp)
