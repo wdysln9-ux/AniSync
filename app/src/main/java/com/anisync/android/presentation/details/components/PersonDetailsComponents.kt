@@ -4,6 +4,7 @@ import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.morphCard
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -1080,11 +1081,12 @@ fun PersonCharacterRow(
     otherTitles: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
-) {
+,
+    morphKey: String? = null) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(PersonRowHeight),
+            .height(PersonRowHeight),.morphCard(morphKey, RowShape)
         shape = RowShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick
@@ -1169,11 +1171,12 @@ fun CreditRow(
     popularity: Int? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
-) {
+,
+    morphKey: String? = null) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(PersonRowHeight),
+            .height(PersonRowHeight),.morphCard(morphKey, RowShape)
         shape = RowShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick
@@ -1231,11 +1234,12 @@ fun VoiceActorRow(
     imageUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
-) {
+,
+    morphKey: String? = null) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(PersonRowHeight),
+            .height(PersonRowHeight),.morphCard(morphKey, RowShape)
         shape = RowShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick
