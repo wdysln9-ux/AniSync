@@ -2134,6 +2134,8 @@ private fun HeaderBanner(
     bannerState: SharedTransitionScope.SharedContentState? = null,
     bannerInFlight: (() -> Boolean)? = null
 ) {
+    // Use the same slow spatial spring as the cover and title flights in the original detail header.
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val themeBackground = MaterialTheme.colorScheme.background
     val bannerModel = remember(details) { details.headerBanner }
 
@@ -2170,6 +2172,7 @@ private fun HeaderBanner(
                                 animatedVisibilityScope,
                                 RectangleShape,
                                 header = true,
+                                spec = spatialSpec,
                                 state = bannerState
                             )
                         } else Modifier
