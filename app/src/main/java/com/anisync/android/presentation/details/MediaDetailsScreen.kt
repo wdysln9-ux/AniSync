@@ -391,7 +391,7 @@ fun MediaDetailsScreen(
                                 title = {
                                     AnimatedVisibility(
                                         visible = isScrolled,
-                                        enter = fadeIn(animationSpec = tween(durationMillis = 120)),
+                                        enter = fadeIn(),
                                         exit = fadeOut()
                                     ) {
                                         Text(
@@ -580,8 +580,6 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onRecommendationsSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onRecommendationsSeeAllClick(
                                             state.details.id,
                                             state.details.getTitle(titleLanguage),
@@ -589,8 +587,6 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onThemesSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onThemesSeeAllClick(
                                             state.details.id,
                                             state.details.getTitle(titleLanguage),
@@ -609,20 +605,14 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onReviewClick = { reviewId ->
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onReviewClick(reviewId, state.details.coverColor)
                                     },
                                     onEditNotes = viewModel::openEditSheet,
                                     discussions = discussions,
                                     onDiscussionClick = { threadId, threadTitle ->
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onDiscussionClick(threadId, threadTitle, state.details.coverColor)
                                     },
                                     onViewAllDiscussions = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onViewAllDiscussions(
                                             state.details.id,
                                             state.details.getTitle(titleLanguage),
@@ -638,8 +628,6 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onScoreExplanationClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         // A site announcement, not this title's thread, so it keeps
                                         // the app's own colours.
                                         onDiscussionClick(
@@ -734,8 +722,6 @@ fun MediaDetailsScreen(
                                     onVoiceActorClick = navigateToStaffDetails,
                                     onStudioClick = onStudioClick,
                                     onRelatedSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onRelatedSeeAllClick(
                                             state.details.id,
                                             state.details.getTitle(titleLanguage),
@@ -743,8 +729,6 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onRecommendationsSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onRecommendationsSeeAllClick(
                                             state.details.id,
                                             state.details.getTitle(titleLanguage),
@@ -752,8 +736,6 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onThemesSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onThemesSeeAllClick(
                                             state.details.id,
                                             state.details.getTitle(titleLanguage),
@@ -772,20 +754,14 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onReviewClick = { reviewId ->
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onReviewClick(reviewId, state.details.coverColor)
                                     },
                                     onEditNotes = viewModel::openEditSheet,
                                     discussions = discussions,
                                     onDiscussionClick = { threadId, threadTitle ->
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onDiscussionClick(threadId, threadTitle, state.details.coverColor)
                                     },
                                     onViewAllDiscussions = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onViewAllDiscussions(
                                             state.details.id,
                                             state.details.getTitle(titleLanguage),
@@ -801,8 +777,6 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onScoreExplanationClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         // A site announcement, not this title's thread, so it keeps
                                         // the app's own colours.
                                         onDiscussionClick(
