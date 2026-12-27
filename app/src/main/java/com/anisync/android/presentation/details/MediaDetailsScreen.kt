@@ -1,5 +1,8 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.rememberJoinsMove
 import android.app.Activity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -304,8 +307,6 @@ fun MediaDetailsScreen(
     }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
 
-    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-    val containerKey = TransitionKeys.container(sourceScreen, mediaId)
     var overlappedFraction by remember { mutableFloatStateOf(0f) }
     var areTabsSticky by remember(mediaId) { mutableStateOf(false) }
     // Hoisted to the screen (alongside listState) so the selected tab survives a character/staff
@@ -314,32 +315,9 @@ fun MediaDetailsScreen(
     var selectedTab by rememberSaveable { mutableStateOf(DetailsTab.OVERVIEW) }
     var showGeminiPanel by rememberSaveable(mediaId) { mutableStateOf(false) }
 
-    var shouldKeepChromeOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedDetailsReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToRelationDetails: (Int) -> Unit = remember(onRelationClick) {
-        { relationMediaId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onRelationClick(relationMediaId)
-        }
-    }
-
-    val navigateToCharacterDetails: (Int) -> Unit = remember(onCharacterClick) {
-        { characterId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onCharacterClick(characterId)
-        }
-    }
-
-    val navigateToStaffDetails: (Int) -> Unit = remember(onStaffClick) {
-        { staffId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onStaffClick(staffId)
-        }
-    }
+    val navigateToRelationDetails: (Int) -> Unit = onRelationClick
+    val navigateToCharacterDetails: (Int) -> Unit = onCharacterClick
+    val navigateToStaffDetails: (Int) -> Unit = onStaffClick
 
     // How far the content has scrolled under the (pinned) app bar (0 = at rest, 1 = fully
     // under), ramping over the bar height. Drives the app bar container color and title
@@ -365,63 +343,6 @@ fun MediaDetailsScreen(
     // No per-screen bar-appearance override: the icons follow the app theme, and recent platform
     // builds pick them from the content behind the bar anyway. Legibility is the scrim's job.
 
-    val isDetailsEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDetailsTargetingVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDetailsFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    val shouldRenderChromeInOverlay by remember {
-        derivedStateOf {
-            shouldKeepChromeOverlayForReturn &&
-                isDetailsTargetingVisible &&
-                (
-                    isDetailsEnteringFromBackStack ||
-                        (hasObservedDetailsReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val chromeOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "DetailsChromeOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    LaunchedEffect(shouldKeepChromeOverlayForReturn, isDetailsEnteringFromBackStack) {
-        if (shouldKeepChromeOverlayForReturn && isDetailsEnteringFromBackStack) {
-            hasObservedDetailsReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepChromeOverlayForReturn,
-        hasObservedDetailsReEnter,
-        isDetailsFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepChromeOverlayForReturn &&
-            hasObservedDetailsReEnter &&
-            isDetailsFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepChromeOverlayForReturn = false
-            hasObservedDetailsReEnter = false
-        }
-    }
-
     // Everything the page draws sits inside the override: chrome, banner blend, tabs and sheets.
     MediaArtworkThemeOverride(
         coverColor = (uiState as? DetailsUiState.Success)?.details?.coverColor
@@ -429,16 +350,7 @@ fun MediaDetailsScreen(
         with(sharedTransitionScope) {
             // The Library card morphs into the whole page, app bar and status bar scrim included. During
             // the morph the container draws in the shared transition overlay, above anything left outside.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(key = containerKey),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(0.dp))
-                    )
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
@@ -471,15 +383,7 @@ fun MediaDetailsScreen(
 
                         with(sharedTransitionScope) {
                             TopAppBar(
-                                modifier = Modifier
-                                    .renderInSharedTransitionScopeOverlay(
-                                        zIndexInOverlay = 1f,
-                                        renderInOverlay = { shouldRenderChromeInOverlay }
-                                    )
-                                    .graphicsLayer {
-                                        alpha =
-                                            if (shouldRenderChromeInOverlay) chromeOverlayAlpha else 1f
-                                    },
+                                modifier = Modifier,
                                 title = {
                                     AnimatedVisibility(
                                         visible = isScrolled,
@@ -2177,6 +2081,14 @@ fun PageHeaderSection(
     // --- UI Constants ---
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val coverShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
+    val bannerKey = remember(details.id) { TransitionKeys.banner(sourceScreen, details.id) }
+    val bannerState = with(sharedTransitionScope) {
+        rememberCoverState(key = bannerKey, header = true)
+    }
+    val bannerFlies = sourceScreen == TransitionKeys.DISCOVER_SPOTLIGHT && details.bannerUrl != null
+    val bannerInFlight: () -> Boolean = remember(bannerState, sharedTransitionScope, bannerFlies) {
+        { bannerFlies && bannerState.isMatchFound && sharedTransitionScope.isTransitionActive }
+    }
 
     // --- Data Preparation ---
     val displayTitle = remember(details, titleLanguage) { details.getTitle(titleLanguage) }
@@ -2191,6 +2103,11 @@ fun PageHeaderSection(
             details = details,
             painter = bannerPainter,
             modifier = Modifier.hiddenWhilePulled(),
+            sourceScreen = sourceScreen,
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+            bannerState = bannerState,
+            bannerInFlight = bannerInFlight,
             onBannerClick = onBannerClick,
             onTrailerClick = { details.trailer?.id?.let(onTrailerClick) }
         )
@@ -2235,7 +2152,12 @@ private fun HeaderBanner(
     painter: Painter,
     modifier: Modifier = Modifier,
     onBannerClick: (() -> Unit)? = null,
-    onTrailerClick: (() -> Unit)? = null
+    onTrailerClick: (() -> Unit)? = null,
+    sourceScreen: String? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    bannerState: SharedTransitionScope.SharedContentState? = null,
+    bannerInFlight: (() -> Boolean)? = null
 ) {
     val themeBackground = MaterialTheme.colorScheme.background
     val bannerModel = remember(details) { details.headerBanner }
@@ -2265,6 +2187,19 @@ private fun HeaderBanner(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(topInset + BannerHeight)
+                    .then(
+                        if (isArtwork && sourceScreen != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+                            Modifier.coverFlight(
+                                TransitionKeys.banner(sourceScreen, details.id),
+                                sharedTransitionScope,
+                                animatedVisibilityScope,
+                                RectangleShape,
+                                header = true,
+                                state = bannerState
+                            )
+                        } else Modifier
+                    )
+                    .then(if (bannerInFlight != null) Modifier.flightFade(bannerInFlight) else Modifier)
                     .then(
                         if (isArtwork && onBannerClick != null) Modifier.clickable(onClick = onBannerClick)
                         else Modifier
@@ -2426,6 +2361,7 @@ private fun ContentRow(
     onStudioClick: (Int) -> Unit = {},
     titleLanguage: TitleLanguage,
 ) {
+    val joinsMove = animatedVisibilityScope.rememberJoinsMove()
     val context = LocalContext.current
     val coverData = details.cover.url() ?: details.coverUrl
     val coverImageRequest = remember(coverData, cacheKey) {
@@ -2459,11 +2395,13 @@ private fun ContentRow(
                     // cover mis-size mid-flight.
                     .then(
                         if (enableSharedTransitions) {
-                            Modifier.sharedBounds(
-                                sharedContentState = rememberSharedContentState(key = coverKey),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ -> spatialSpec },
-                                clipInOverlayDuringTransition = OverlayClip(coverShape)
+                            Modifier.coverFlight(
+                                coverKey,
+                                sharedTransitionScope,
+                                animatedVisibilityScope,
+                                coverShape,
+                                header = true,
+                                spec = spatialSpec
                             )
                         } else Modifier
                     ),
@@ -2503,9 +2441,9 @@ private fun ContentRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .then(
-                            if (enableSharedTransitions) {
+                            if (enableSharedTransitions && joinsMove) {
                                 Modifier.sharedBounds(
-                                    sharedContentState = rememberSharedContentState(key = titleKey),
+                                    sharedContentState = rememberCoverState(key = titleKey, header = true),
                                     animatedVisibilityScope = animatedVisibilityScope,
                                     boundsTransform = { _, _ -> spatialSpec },
                                     resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
