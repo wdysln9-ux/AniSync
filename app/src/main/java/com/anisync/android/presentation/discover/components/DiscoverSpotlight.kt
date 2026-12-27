@@ -327,6 +327,7 @@ fun DiscoverSpotlight(
             )
         }
     }
+    }
 }
 
 /**
@@ -349,8 +350,6 @@ private fun formatSpotlightPopularity(value: Int): String = when {
     value >= 1_000 -> compactSpotlightCount(value / 1_000.0, "rb")
     else -> value.toString()
     }
-
-}
 
 private fun compactSpotlightCount(value: Double, suffix: String): String =
     String.format(java.util.Locale.US, "%.1f", value)
