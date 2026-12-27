@@ -2382,22 +2382,22 @@ private fun ContentRow(
             }
 
             // Facts are progressively revealed after the opening card has supplied its header.
-            details.titleEnglish
+            val englishTitle = details.titleEnglish
                 ?.takeIf { it.isNotBlank() && !it.equals(displayTitle, ignoreCase = true) }
-                ?.let { englishTitle ->
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = englishTitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable { onEnglishTitleClick(englishTitle) }
-                    )
-                } ?: if (!factsKnown) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    PendingLine(width = 96.dp, style = MaterialTheme.typography.labelMedium)
-                }
+            if (englishTitle != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = englishTitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable { onEnglishTitleClick(englishTitle) }
+                )
+            } else if (!factsKnown) {
+                Spacer(modifier = Modifier.height(6.dp))
+                PendingLine(width = 96.dp, style = MaterialTheme.typography.labelMedium)
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
             if (factsKnown) MetadataTags(details, onMetadataFilterClick)
