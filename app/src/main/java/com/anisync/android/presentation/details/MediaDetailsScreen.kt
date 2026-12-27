@@ -184,8 +184,6 @@ import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.ContentMetadataSection
-import com.anisync.android.presentation.details.components.DetailsSkeletonBanner
-import com.anisync.android.presentation.details.components.DetailsSkeletonContent
 import com.anisync.android.presentation.details.components.CategoriesPlaceholder
 import com.anisync.android.presentation.details.components.HeaderContentPlaceholder
 import com.anisync.android.presentation.details.components.InformationPlaceholder
