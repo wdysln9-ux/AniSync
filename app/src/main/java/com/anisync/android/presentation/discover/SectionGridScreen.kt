@@ -169,102 +169,16 @@ fun SectionGridScreen(
         }
     }
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedGridReEnter by rememberSaveable { mutableStateOf(false) }
-
     val navigateToMediaDetails: (Int) -> Unit = remember(onMediaClick) {
-        { mediaId ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedGridReEnter = false
-            onMediaClick(mediaId)
-        }
-    }
-
-    val isGridEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridTargetingVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    val shouldRenderTopBarInOverlay by remember {
-        derivedStateOf {
-            shouldKeepTopBarOverlayForReturn &&
-                isGridTargetingVisible &&
-                (
-                    isGridEnteringFromBackStack ||
-                        (hasObservedGridReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val topBarOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "SectionGridTopBarOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    val filtersOverlayModifier = with(sharedTransitionScope) {
-        Modifier
-            .fillMaxWidth()
-            .renderInSharedTransitionScopeOverlay(
-                zIndexInOverlay = 2f,
-                renderInOverlay = { shouldRenderTopBarInOverlay }
-            )
-            .graphicsLayer {
-                alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-            }
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isGridEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isGridEnteringFromBackStack) {
-            hasObservedGridReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedGridReEnter,
-        isGridFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedGridReEnter &&
-            isGridFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedGridReEnter = false
-        }
+        { mediaId -> onMediaClick(mediaId) }
     }
 
     CollapsingTopBarScaffold(
         title = sectionTitle,
         onBackClick = onBackClick,
         scrollableState = gridState,
-        topBarModifier = with(sharedTransitionScope) {
-            Modifier
-                .renderInSharedTransitionScopeOverlay(
-                    zIndexInOverlay = 1f,
-                    renderInOverlay = { shouldRenderTopBarInOverlay }
-                )
-                .graphicsLayer {
-                    alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                }
-        },
         belowBar = {
-            Box(modifier = filtersOverlayModifier) {
+            Box(modifier = Modifier.fillMaxWidth()) {
                 SearchFiltersRow(
                     mediaType = uiState.mediaType,
                     selectedFormat = uiState.selectedFormat,
