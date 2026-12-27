@@ -85,7 +85,7 @@ fun PosterCard(
     showScoreBadge: Boolean = false
 ) {
     // Use memoized motion specs from AppMotion
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val effectsSpec = AppMotion.rememberEffectsSpec()
     val title = item.getTitle(titleLanguage)
     val onEditEntry = LocalLibraryEntryEditor.current
