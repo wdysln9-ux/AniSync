@@ -5,6 +5,7 @@ import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
 import com.anisync.android.presentation.navigation.LocalNavSharedScope
 import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.coverCacheKey
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.util.TransitionKeys
@@ -47,6 +48,7 @@ import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.url
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
 import com.anisync.android.presentation.components.ListIndicator
@@ -100,8 +102,7 @@ fun LibraryResultRow(
     val hasProgress = entry.progress > 0 && (total == null || entry.progress < total)
     val transitionPrefix = TransitionKeys.LIBRARY_SEARCH
     val coverData = entry.cover.url() ?: entry.coverUrl
-    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
-        "-" + com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
+    val cacheKey = coverCacheKey(transitionPrefix, entry.mediaId, coverData)
     val open = {
         entry.offerAsHandoff(onList = entry.status)
         MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
