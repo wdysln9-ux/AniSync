@@ -189,7 +189,7 @@ fun DiscoverSpotlight(
                 .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize().then(backdropFlightModifier)
         )
         Box(Modifier.fillMaxSize().background(SpotlightScrim))
 
