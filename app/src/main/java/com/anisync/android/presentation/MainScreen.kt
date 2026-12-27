@@ -754,6 +754,7 @@ private fun MainWideNavigationRail(
     val expandedStateDesc = stringResource(R.string.rail_expanded)
     val collapsedStateDesc = stringResource(R.string.rail_collapsed)
 
+    val motionScheme = MaterialTheme.motionScheme
     val railEnter = remember(motionScheme) {
         slideInHorizontally(
             initialOffsetX = { -it },
