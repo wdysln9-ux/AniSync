@@ -264,6 +264,16 @@ fun MediaDetailsScreen(
     animatedVisibilityScope: AnimatedVisibilityScope
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val shownDetails = when (val state = uiState) {
+        is DetailsUiState.Success -> state.details
+        is DetailsUiState.Partial -> state.details
+        else -> null
+    }
+    val headerKnown = when (val state = uiState) {
+        is DetailsUiState.Success -> true
+        is DetailsUiState.Partial -> state.known.header
+        else -> false
+    }
     val appearanceSettingsViewModel: SettingsViewModel = hiltViewModel()
     val appearanceSettings by appearanceSettingsViewModel.uiState.collectAsStateWithLifecycle()
     val stickyTabsEnabled = appearanceSettings.stickyTabsEnabled
@@ -299,10 +309,10 @@ fun MediaDetailsScreen(
     val malStatusDistribution by viewModel.malStatusDistribution.collectAsStateWithLifecycle()
 
     // AnimeThemes only carries anime, so the lookup waits until the page says which it is.
-    val isAnime = (uiState as? DetailsUiState.Success)?.details?.type == com.anisync.android.type.MediaType.ANIME
+    val isAnime = headerKnown && shownDetails?.type == com.anisync.android.type.MediaType.ANIME
     LaunchedEffect(isAnime) { themesViewModel.start(isAnime) }
 
-    val trailLabel = (uiState as? DetailsUiState.Success)?.details?.let { details ->
+    val trailLabel = shownDetails?.takeIf { headerKnown }?.let { details ->
         TrailLabel(
             title = details.getTitle(titleLanguage),
             kind = if (details.type == com.anisync.android.type.MediaType.MANGA) TrailKind.MANGA else TrailKind.ANIME,
@@ -350,7 +360,7 @@ fun MediaDetailsScreen(
 
     // Everything the page draws sits inside the override: chrome, banner blend, tabs and sheets.
     MediaArtworkThemeOverride(
-        coverColor = (uiState as? DetailsUiState.Success)?.details?.coverColor
+        coverColor = shownDetails?.coverColor
     ) {
         with(sharedTransitionScope) {
             // The Library card morphs into the whole page, app bar and status bar scrim included. During
@@ -379,7 +389,7 @@ fun MediaDetailsScreen(
                         val state = uiState
 
                         val appBarTitle = remember(state, titleLanguage) {
-                            (state as? DetailsUiState.Success)?.details?.getTitle(titleLanguage) ?: ""
+                            shownDetails?.takeIf { headerKnown }?.getTitle(titleLanguage) ?: ""
                         }
 
                         val overBanner = !isScrolled && bannerVisible
@@ -471,7 +481,7 @@ fun MediaDetailsScreen(
                 ) { paddingValues ->
                     // One request feeds the banner in the list and the copy a pull holds still behind it.
                     val bannerPainter = rememberAsyncImagePainter(
-                        model = (uiState as? DetailsUiState.Success)?.details?.headerBanner,
+                        model = shownDetails?.headerBanner,
                         contentScale = ContentScale.Crop
                     )
                     AppPullToRefreshBox(
