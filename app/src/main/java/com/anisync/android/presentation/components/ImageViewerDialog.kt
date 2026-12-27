@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.components
 
+import androidx.compose.runtime.rememberUpdatedState
+import com.anisync.android.presentation.util.AppMotion
 import android.app.DownloadManager
 import android.content.Context
 import android.os.Environment
@@ -202,6 +204,7 @@ private fun ZoomableImage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val animHolder = remember { AnimationJobHolder() }
+    val zoomSpec by rememberUpdatedState(AppMotion.rememberFloatSpatialSpec())
 
     val isZoomed by remember { derivedStateOf { scale > 1.01f } }
 
@@ -236,7 +239,7 @@ private fun ZoomableImage(
                             animate(
                                 initialValue = 0f,
                                 targetValue = 1f,
-                                animationSpec = tween(durationMillis = 300)
+                                animationSpec = zoomSpec
                             ) { value, _ ->
                                 scale = lerp(startScale, targetScale, value)
                                 offsetX = lerp(startOx, 0f, value)
