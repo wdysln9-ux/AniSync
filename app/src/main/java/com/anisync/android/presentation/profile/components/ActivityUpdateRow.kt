@@ -1,5 +1,11 @@
 package com.anisync.android.presentation.profile.components
 
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
+import com.anisync.android.presentation.util.ActivityHandoffs
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,11 +62,18 @@ internal fun ActivityUpdateRow(
         android.text.format.DateFormat.getTimeFormat(context).format(Date(activity.timestamp))
     }
     val progress = updateAction(activity.status, activity.progress)
+    val titleLanguage = LocalTitleLanguage.current
+    val morph = rememberMorphSource(Morphs.ACTIVITY, activity.id, "activity_update")
+    MorphCardHost(modifier = modifier.fillMaxWidth()) {
     Surface(
-        onClick = onClick,
+        onClick = {
+            ActivityHandoffs.offer(activity, titleLanguage)
+            morph?.offer()
+            onClick()
+        },
         shape = shape,
         color = color,
-        modifier = modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().morphCard(morph?.key, shape, color)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -132,6 +145,8 @@ internal fun ActivityUpdateRow(
             }
         }
     }
+    }
+
 }
 
 internal fun updateRowShape(top: Boolean, bottom: Boolean): Shape = RoundedCornerShape(
