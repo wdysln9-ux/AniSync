@@ -180,7 +180,7 @@ fun DiscoverResultRow(
     val transitionPrefix = TransitionKeys.DISCOVER
     val coverData = entry.cover.url() ?: entry.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
-        "-" + com.anisync.android.domain.com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
+        "-" + com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
     val open = {
         entry.offerAsHandoff(onList = listStatus)
         MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
