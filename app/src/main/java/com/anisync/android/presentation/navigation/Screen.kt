@@ -458,6 +458,9 @@ object SettingsRecaps
 @Serializable
 object SettingsStorage
 
+@Serializable
+object SettingsDataUsage
+
 /**
  * About app (version, licenses, acknowledgments).
  */
