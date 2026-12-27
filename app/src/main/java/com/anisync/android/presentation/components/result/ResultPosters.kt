@@ -314,14 +314,16 @@ private fun PosterFrame(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    morphKey: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = ExpressiveShapes.mediaCover
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .selectedPaneItem(selected, shape)
             .bouncyCombinedClickable(
@@ -332,8 +334,10 @@ private fun PosterFrame(
                 onLongClickLabel = stringResource(R.string.a11y_action_edit_entry),
                 clipShape = shape
             )
+            .morphCard(morphKey, shape)
     ) {
         Column(content = content)
+    }
     }
 }
 
