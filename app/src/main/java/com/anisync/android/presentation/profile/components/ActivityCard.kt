@@ -133,7 +133,7 @@ fun ActivityCard(
                 morph?.offer()
                 onClick()
             },
-            modifier = modifier,
+            modifier = Modifier,
             showAuthor = showAuthor,
             selected = selected,
             onUserClick = onUserClick,
