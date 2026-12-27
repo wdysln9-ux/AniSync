@@ -106,6 +106,9 @@ class MediaDetailsViewModel @Inject constructor(
     private val _discussions = MutableStateFlow<List<ForumThread>>(emptyList())
     val discussions: StateFlow<List<ForumThread>> = _discussions.asStateFlow()
 
+    private val _discussionsLoading = MutableStateFlow(false)
+    val discussionsLoading: StateFlow<Boolean> = _discussionsLoading.asStateFlow()
+
     private val _hasMoreDiscussions = MutableStateFlow(false)
     val hasMoreDiscussions: StateFlow<Boolean> = _hasMoreDiscussions.asStateFlow()
 
@@ -404,33 +407,35 @@ class MediaDetailsViewModel @Inject constructor(
      * section just stays hidden. Reuses the rate-limit-safe [ForumRepository.searchThreads].
      */
     private fun loadDiscussionsPreview(allowCached: Boolean = true) {
-        // Speculative: the section hides itself on failure, so it must not spend budget the
-        // details screen itself is about to need.
+        // The preview owns its own loading state so the Social tab can reserve its section
+        // while the forum request is in flight, just like the original page.
         viewModelScope.launch {
-            val result = withRequestPriority(RequestPriority.Prefetch) {
-                forumRepository.searchThreads(
-                    mediaCategoryId = mediaId,
-                    sort = com.anisync.android.domain.ThreadSortOption.RECENTLY_REPLIED,
-                    page = 1,
-                    allowCached = allowCached
-                )
-            }
-            when (result) {
-                is Result.Success -> {
-                    _discussions.value = result.data.items.take(DISCUSSIONS_PREVIEW_LIMIT)
-                    _hasMoreDiscussions.value =
-                        result.data.hasNextPage || result.data.items.size > DISCUSSIONS_PREVIEW_LIMIT
+            _discussionsLoading.value = true
+            try {
+                val result = withRequestPriority(RequestPriority.Prefetch) {
+                    forumRepository.searchThreads(
+                        mediaCategoryId = mediaId,
+                        sort = com.anisync.android.domain.ThreadSortOption.RECENTLY_REPLIED,
+                        page = 1,
+                        allowCached = allowCached
+                    )
                 }
+                when (result) {
+                    is Result.Success -> {
+                        _discussions.value = result.data.items.take(DISCUSSIONS_PREVIEW_LIMIT)
+                        _hasMoreDiscussions.value =
+                            result.data.hasNextPage || result.data.items.size > DISCUSSIONS_PREVIEW_LIMIT
+                    }
 
-                is Result.Error -> {
-                    // Deliberately silent. Nobody asked for this preview, it hides itself when
-                    // empty, and an error banner for a section the user did not open would be
-                    // louder than the thing it is reporting.
+                    is Result.Error -> {
+                        // Keep failure quiet; the preview is optional and can stay hidden.
+                    }
                 }
+            } finally {
+                _discussionsLoading.value = false
             }
         }
     }
-
     private fun loadFollowingPreview(allowCached: Boolean = true) {
         viewModelScope.launch {
             val result = withRequestPriority(RequestPriority.Prefetch) {
