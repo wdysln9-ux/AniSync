@@ -30,6 +30,7 @@ import com.anisync.android.domain.shouldAskForScore
 import com.anisync.android.domain.withCompletionScore
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.MediaArtworkSchemes
+import com.anisync.android.presentation.util.RecentPages
 import com.anisync.android.util.ShareUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,6 +71,7 @@ class MediaDetailsViewModel @Inject constructor(
     private val forumRepository: ForumRepository,
     private val discoverSearchLauncher: com.anisync.android.domain.DiscoverSearchLauncher,
     private val artworkSchemes: MediaArtworkSchemes,
+    private val recentPages: RecentPages,
     private val malAnimeStatsProvider: MalAnimeStatsProvider,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -239,39 +241,66 @@ class MediaDetailsViewModel @Inject constructor(
         "Media ID is required for MediaDetailsViewModel"
     }
 
+    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+
+    /** What the card that opened the page knew, drawn until the page itself is known. */
+    private val handoff: MediaHandoff? = MediaHandoffs.take(mediaId)
+
+    /** The opening card's cover in memory, which the header draws until its own copy loads. */
+    val handoffCoverKey: String? = MediaHandoffs.takeCoverKey(mediaId)
+
+    /** Keep artwork palette work off the first visible frame. */
+    private val handoffPaletteReady = MutableStateFlow(
+        artworkSchemes.isReady(handoff?.details?.coverColor)
+    )
+
+    private fun MediaHandoff.asState(
+        libraryEntry: LibraryEntryEntity?,
+        entryChecked: Boolean
+    ): DetailsUiState {
+        val withEntry = if (libraryEntry != null) details.withListEntry(libraryEntry) else details
+        val palette = if (handoffPaletteReady.value) withEntry else withEntry.copy(coverColor = null)
+        return DetailsUiState.Partial(palette, known.copy(entry = known.entry || entryChecked))
+    }
+
+    /** A revisited page is complete on its first frame; otherwise use the tapped card's data. */
+    private val initialState: DetailsUiState =
+        recentPages.media.get(ownerId(), mediaId)
+            ?.takeIf { artworkSchemes.isReady(it.coverColor) }
+            ?.let { DetailsUiState.Success(it.withEntryFrom(handoff?.details)) }
+            ?: handoff?.asState(libraryEntry = null, entryChecked = false)
+            ?: DetailsUiState.Loading
+
     /**
-     * Observe media details from local cache, with the viewer's entry overlaid from their library.
-     * The library row is what the edit sheet opens on and what every write lands in first, and each
-     * details fetch brings it up to date, whereas the media_details copy only moves when the title
-     * itself is refetched. Reading status and progress from that copy let the tracker show one
-     * version of the entry while the edit sheet opened on another.
+     * Observe local details and the viewer's library entry. A card handoff remains visible while
+     * the database/network supplies the remaining sections.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<DetailsUiState> = combine(
         getMediaDetailsUseCase(mediaId),
         accountStore.activeAccount.flatMapLatest { account ->
             libraryDao.observeEntry(account?.id ?: -1, mediaId)
-        }
-    ) { details, libraryEntry ->
+        },
+        handoffPaletteReady
+    ) { details, libraryEntry, _ ->
         when {
-            details == null -> DetailsUiState.Loading // No cached data yet, still loading
-            // Only fall back to the media_details copy when the entry isn't cached for this account.
+            details == null -> handoff?.asState(libraryEntry, entryChecked = true)
+                ?: DetailsUiState.Loading
             libraryEntry != null -> DetailsUiState.Success(details.withListEntry(libraryEntry))
             else -> DetailsUiState.Success(details)
         }
     }
-        // Holds the page back until its artwork palette is built off the main thread, so the first
-        // themed frame doesn't stall on it.
         .onEach { state ->
-            if (state is DetailsUiState.Success) artworkSchemes.prepare(state.details.coverColor)
+            if (state is DetailsUiState.Success) {
+                artworkSchemes.prepare(state.details.coverColor)
+                recentPages.media.put(ownerId(), mediaId, state.details)
+            }
         }
         .catch { e -> emit(DetailsUiState.Error(e.message ?: "Unknown error")) }
-        // Coming back after five seconds away restarts the flow. The page it already holds stays up
-        // meanwhile, rather than flashing the skeleton until the cache answers again.
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = DetailsUiState.Loading
+            initialValue = initialState
         )
 
     /**
@@ -322,8 +351,21 @@ class MediaDetailsViewModel @Inject constructor(
         // This is why a revisited page picks up a newly-published airing schedule, score, or cover
         // on its own — no manual pull-to-refresh required. PTR still forces [refresh].
         refreshIfStale()
+        if (!handoffPaletteReady.value) {
+            viewModelScope.launch {
+                artworkSchemes.prepare(handoff?.details?.coverColor)
+                handoffPaletteReady.value = true
+            }
+        }
         loadFollowingPreview()
         loadDiscussionsPreview()
+    }
+
+    /** Details that are safe for actions while a partial page is still being completed. */
+    private fun shownDetails(): MediaDetails? = when (val state = uiState.value) {
+        is DetailsUiState.Success -> state.details
+        is DetailsUiState.Partial -> state.details.takeIf { state.known.header }
+        else -> null
     }
 
     /**
