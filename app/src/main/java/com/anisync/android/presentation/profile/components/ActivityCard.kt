@@ -151,7 +151,8 @@ fun ActivityCard(
             isSubmittingReply = isSubmittingReply,
             onReplyDraftChange = onReplyDraftChange,
             onSubmitReply = onSubmitReply,
-            onRetryReplies = onRetryReplies
+            onRetryReplies = onRetryReplies,
+            morphKey = morph?.key
         )
         }
         return
