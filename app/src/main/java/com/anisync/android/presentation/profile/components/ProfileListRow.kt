@@ -1,5 +1,12 @@
 package com.anisync.android.presentation.profile.components
 
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,25 +86,34 @@ fun ProfileListRow(
     dateSort: ProfileListSort? = ProfileListSort.UPDATED,
     onLongClick: (() -> Unit)? = null,
     /** Leads the facts line, which then leaves the length out to make room. */
-    factsLead: String? = null
+    factsLead: String? = null,
+    transitionPrefix: String? = TransitionKeys.PROFILE
 ) {
     val title = entry.getTitle(titleLanguage)
     val shape = RoundedCornerShape(16.dp)
+    val sharedTransitionScope = LocalNavSharedScope.current
+    val animatedVisibilityScope = LocalNavAnimatedScope.current
+    val morph = rememberMorphSource(Morphs.TITLE, entry.mediaId, transitionPrefix)
     var noteOpen by remember(entry.id) { mutableStateOf(false) }
+    MorphCardHost(modifier = modifier) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = shape,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .bouncyCombinedClickable(
-                onClick = onClick,
+                onClick = {
+                    morph?.offer()
+                    onClick()
+                },
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 onLongClick = onLongClick,
                 onLongClickLabel = onLongClick?.let { stringResource(R.string.a11y_action_more_actions) },
                 pressedScale = 0.98f
             )
+            .morphCard(morph?.key, shape)
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -156,6 +172,8 @@ fun ProfileListRow(
     if (noteOpen) {
         entry.notes?.let { NoteBottomSheet(note = it, heading = title, onDismiss = { noteOpen = false }) }
     }
+    }
+
 }
 
 @Composable
