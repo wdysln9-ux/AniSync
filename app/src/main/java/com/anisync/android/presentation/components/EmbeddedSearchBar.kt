@@ -2,6 +2,7 @@ package com.anisync.android.presentation.components
 
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -182,6 +183,16 @@ fun EmbeddedFullScreenSearchBar(
         if (state.targetValue == SearchBarValue.Collapsed) keyboardController?.hide()
     }
 
+    // Results use their own short fade instead of fading with the field's spring.
+    val contentAlpha = remember { Animatable(if (state.isAnimating) 0f else 1f) }
+    LaunchedEffect(state.targetValue) {
+        if (state.targetValue == SearchBarValue.Expanded) {
+            contentAlpha.animateTo(1f, ContentFadeIn)
+        } else {
+            contentAlpha.animateTo(0f, ContentFadeOut)
+        }
+    }
+
     // The bottom bar would sit over the results. A rail stays beside them. The bar stays away
     // while a result covers the search too, or it would flash in on the way back.
     val navBarSuppressor = LocalMainNavBarSuppressor.current
@@ -327,7 +338,7 @@ fun EmbeddedFullScreenSearchBar(
                 x = offsetX,
                 y = offsetY + animatedTopPadding + inputFieldPlaceable.height + bottomPadding
             ) {
-                alpha = state.progress
+                alpha = contentAlpha.value
             }
         }
     }
@@ -343,6 +354,8 @@ private const val CONTENT_ID = "Content"
 // Material's own values for the full screen bar, which it keeps internal.
 private val CollapsedMinWidth = 360.dp
 private val VerticalPadding = 8.dp
+private val ContentFadeIn = tween<Float>(durationMillis = 100, delayMillis = 50, easing = CubicBezierEasing(0.3f, 0f, 1f, 1f))
+private val ContentFadeOut = tween<Float>(durationMillis = 100, easing = CubicBezierEasing(0f, 0f, 0f, 1f))
 private const val BACK_MIN_SCALE = 9f / 10f
 private val BackMinMargin = 8.dp
 private val BackMaxOffsetY = 24.dp
