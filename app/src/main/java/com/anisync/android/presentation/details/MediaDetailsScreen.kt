@@ -186,6 +186,12 @@ import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.ContentMetadataSection
 import com.anisync.android.presentation.details.components.DetailsSkeletonBanner
 import com.anisync.android.presentation.details.components.DetailsSkeletonContent
+import com.anisync.android.presentation.details.components.CategoriesPlaceholder
+import com.anisync.android.presentation.details.components.HeaderContentPlaceholder
+import com.anisync.android.presentation.details.components.InformationPlaceholder
+import com.anisync.android.presentation.details.components.SynopsisPlaceholder
+import com.anisync.android.presentation.details.components.TrackingCardPlaceholder
+import com.anisync.android.presentation.details.components.WatchOnRowPlaceholder
 import com.anisync.android.presentation.details.components.ExpandableSynopsis
 import com.anisync.android.presentation.details.components.ExternalLinksSection
 import com.anisync.android.presentation.details.components.MediaThemesSection
@@ -263,16 +269,22 @@ fun MediaDetailsScreen(
     animatedVisibilityScope: AnimatedVisibilityScope
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Loading, partial and complete pages share one tree. Unknown sections occupy their
+    // original placeholder slots and are replaced in place as data arrives.
+    val blankDetails = remember(mediaId) { blankMediaDetails(mediaId) }
     val shownDetails = when (val state = uiState) {
         is DetailsUiState.Success -> state.details
         is DetailsUiState.Partial -> state.details
+        DetailsUiState.Loading -> blankDetails
+        is DetailsUiState.Error -> null
+    }
+    val known = when (val state = uiState) {
+        is DetailsUiState.Partial -> state.known
+        DetailsUiState.Loading -> KnownParts.Nothing
         else -> null
     }
-    val headerKnown = when (val state = uiState) {
-        is DetailsUiState.Success -> true
-        is DetailsUiState.Partial -> state.known.header
-        else -> false
-    }
+    val headerKnown = known?.header != false
+    val completeDetails = (uiState as? DetailsUiState.Success)?.details
     val appearanceSettingsViewModel: SettingsViewModel = hiltViewModel()
     val appearanceSettings by appearanceSettingsViewModel.uiState.collectAsStateWithLifecycle()
     val stickyTabsEnabled = appearanceSettings.stickyTabsEnabled
@@ -280,7 +292,7 @@ fun MediaDetailsScreen(
     // Start MAL lookup as soon as the actual media identity is available, just like Themes.
     // Keying by ID/type avoids restarting or clearing the request for unrelated uiState updates
     // (and, importantly, does not cancel it during a transient Loading emission).
-    val malMediaDetails = (uiState as? DetailsUiState.Success)?.details
+    val malMediaDetails = completeDetails
     LaunchedEffect(malMediaDetails?.idMal, malMediaDetails?.type) {
         if (malMediaDetails != null) {
             viewModel.loadMalStats(malMediaDetails.idMal, malMediaDetails.type)
@@ -348,11 +360,10 @@ fun MediaDetailsScreen(
     // Store. Once the app bar fades in (scrolled) or on an error page, revert to the theme default.
     // A title with neither artwork nor a trailer draws no banner at all, so there is nothing for
     // the scrim to sit over and nothing for the chrome to sit on.
-    val bannerVisible = when (val state = uiState) {
-        is DetailsUiState.Success -> state.details.headerBanner != null
-        is DetailsUiState.Partial -> state.details.headerBanner != null
-        is DetailsUiState.Error -> false
-        DetailsUiState.Loading -> true
+    val bannerVisible = when {
+        shownDetails == null -> false
+        known?.banner == false -> true
+        else -> shownDetails.headerBanner != null
     }
     // No per-screen bar-appearance override: the icons follow the app theme, and recent platform
     // builds pick them from the content behind the bar anyway. Legibility is the scrim's job.
@@ -491,19 +502,13 @@ fun MediaDetailsScreen(
                             .padding(bottom = paddingValues.calculateBottomPadding()),
                         topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
                         backdrop = {
-                            when (val state = uiState) {
-                                is DetailsUiState.Loading -> DetailsSkeletonBanner(Modifier.shownWhilePulled())
-                                is DetailsUiState.Success -> HeaderBanner(
-                                    details = state.details,
+                            shownDetails?.let { details ->
+                                HeaderBanner(
+                                    details = details,
                                     painter = bannerPainter,
+                                    bannerKnown = known?.banner != false,
                                     modifier = Modifier.shownWhilePulled()
                                 )
-                                is DetailsUiState.Partial -> HeaderBanner(
-                                    details = state.details,
-                                    painter = bannerPainter,
-                                    modifier = Modifier.shownWhilePulled()
-                                )
-                                is DetailsUiState.Error -> Unit
                             }
                         }
                     ) {
@@ -511,11 +516,11 @@ fun MediaDetailsScreen(
                         // (specifically the header image) draw behind the transparent status bar.
                         Box(modifier = Modifier.fillMaxSize()) {
                             when (val state = uiState) {
-                                is DetailsUiState.Loading -> DetailsSkeletonContent(onBackClick = onBackClick)
-                            is DetailsUiState.Success -> {
-                                val context = LocalContext.current
+                                is DetailsUiState.Loading, is DetailsUiState.Partial, is DetailsUiState.Success -> {
+                                val details = shownDetails ?: blankDetails
                                 DetailsPageContent(
-                                    details = state.details,
+                                    details = details,
+                                    known = known,
                                     bannerPainter = bannerPainter,
                                     sourceScreen = sourceScreen,
                                     onScrollFractionChanged = { overlappedFraction = it },
@@ -542,37 +547,37 @@ fun MediaDetailsScreen(
                                     mediaStats = mediaStats,
                                     malStatusDistribution = malStatusDistribution,
                                     malAnimeStats = malAnimeStats,
-                                    onEnsureStatsLoaded = { viewModel.ensureStatsLoaded(state.details.idMal, state.details.type) },
+                                    onEnsureStatsLoaded = { viewModel.ensureStatsLoaded(details.idMal, details.type) },
                                     onRetryStats = viewModel::retryStats,
                                     onRankingClick = { ranking ->
                                         viewModel.openDiscoverSearch(
                                             rankingSearchFilters(ranking),
-                                            state.details.type
+                                            details.type
                                         )
                                     },
                                     onInfoFilterClick = { filters ->
-                                        viewModel.openDiscoverSearch(filters, state.details.type)
+                                        viewModel.openDiscoverSearch(filters, details.type)
                                     },
                                     onHeaderMetadataFilterClick = { filters ->
-                                        viewModel.openDiscoverSearch(filters, state.details.type)
+                                        viewModel.openDiscoverSearch(filters, details.type)
                                     },
                                     onEnglishTitleClick = { title ->
                                         viewModel.openDiscoverSearch(
                                             com.anisync.android.domain.SearchFilters(),
-                                            state.details.type,
+                                            details.type,
                                             query = title
                                         )
                                     },
                                     onGenreClick = { genre ->
                                         viewModel.openDiscoverSearch(
                                             com.anisync.android.domain.SearchFilters(genresIncluded = setOf(genre)),
-                                            state.details.type
+                                            details.type
                                         )
                                     },
                                     onTagClick = { tag ->
                                         viewModel.openDiscoverSearch(
                                             com.anisync.android.domain.SearchFilters(tagsIncluded = setOf(tag.name)),
-                                            state.details.type
+                                            details.type
                                         )
                                     },
                                     onRelationClick = navigateToRelationDetails,
@@ -583,57 +588,57 @@ fun MediaDetailsScreen(
                                     onStudioClick = onStudioClick,
                                     onRelatedSeeAllClick = {
                                         onRelatedSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onRecommendationsSeeAllClick = {
                                         onRecommendationsSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onThemesSeeAllClick = {
                                         onThemesSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverageEpisodeCount,
-                                            state.details.bannerUrl ?: state.details.coverUrl,
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverageEpisodeCount,
+                                            details.bannerUrl ?: details.coverUrl,
+                                            details.coverColor
                                         )
                                     },
                                     themesState = themesState,
                                     onRetryThemes = themesViewModel::retry,
                                     onWriteReviewClick = {
                                         onWriteReviewClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onReviewClick = { reviewId ->
-                                        onReviewClick(reviewId, state.details.coverColor)
+                                        onReviewClick(reviewId, details.coverColor)
                                     },
                                     onEditNotes = viewModel::openEditSheet,
                                     discussions = discussions,
                                     onDiscussionClick = { threadId, threadTitle ->
-                                        onDiscussionClick(threadId, threadTitle, state.details.coverColor)
+                                        onDiscussionClick(threadId, threadTitle, details.coverColor)
                                     },
                                     onViewAllDiscussions = {
                                         onViewAllDiscussions(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onStartDiscussion = {
                                         onStartDiscussion(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverUrl,
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverUrl,
+                                            details.coverColor
                                         )
                                     },
                                     onScoreExplanationClick = {
@@ -664,7 +669,7 @@ fun MediaDetailsScreen(
                             is DetailsUiState.Partial -> {
                                 val context = LocalContext.current
                                 DetailsPageContent(
-                                    details = state.details,
+                                    details = details,
                                     bannerPainter = bannerPainter,
                                     sourceScreen = sourceScreen,
                                     onScrollFractionChanged = { overlappedFraction = it },
@@ -691,37 +696,37 @@ fun MediaDetailsScreen(
                                     mediaStats = mediaStats,
                                     malStatusDistribution = malStatusDistribution,
                                     malAnimeStats = malAnimeStats,
-                                    onEnsureStatsLoaded = { viewModel.ensureStatsLoaded(state.details.idMal, state.details.type) },
+                                    onEnsureStatsLoaded = { viewModel.ensureStatsLoaded(details.idMal, details.type) },
                                     onRetryStats = viewModel::retryStats,
                                     onRankingClick = { ranking ->
                                         viewModel.openDiscoverSearch(
                                             rankingSearchFilters(ranking),
-                                            state.details.type
+                                            details.type
                                         )
                                     },
                                     onInfoFilterClick = { filters ->
-                                        viewModel.openDiscoverSearch(filters, state.details.type)
+                                        viewModel.openDiscoverSearch(filters, details.type)
                                     },
                                     onHeaderMetadataFilterClick = { filters ->
-                                        viewModel.openDiscoverSearch(filters, state.details.type)
+                                        viewModel.openDiscoverSearch(filters, details.type)
                                     },
                                     onEnglishTitleClick = { title ->
                                         viewModel.openDiscoverSearch(
                                             com.anisync.android.domain.SearchFilters(),
-                                            state.details.type,
+                                            details.type,
                                             query = title
                                         )
                                     },
                                     onGenreClick = { genre ->
                                         viewModel.openDiscoverSearch(
                                             com.anisync.android.domain.SearchFilters(genresIncluded = setOf(genre)),
-                                            state.details.type
+                                            details.type
                                         )
                                     },
                                     onTagClick = { tag ->
                                         viewModel.openDiscoverSearch(
                                             com.anisync.android.domain.SearchFilters(tagsIncluded = setOf(tag.name)),
-                                            state.details.type
+                                            details.type
                                         )
                                     },
                                     onRelationClick = navigateToRelationDetails,
@@ -732,57 +737,57 @@ fun MediaDetailsScreen(
                                     onStudioClick = onStudioClick,
                                     onRelatedSeeAllClick = {
                                         onRelatedSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onRecommendationsSeeAllClick = {
                                         onRecommendationsSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onThemesSeeAllClick = {
                                         onThemesSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverageEpisodeCount,
-                                            state.details.bannerUrl ?: state.details.coverUrl,
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverageEpisodeCount,
+                                            details.bannerUrl ?: details.coverUrl,
+                                            details.coverColor
                                         )
                                     },
                                     themesState = themesState,
                                     onRetryThemes = themesViewModel::retry,
                                     onWriteReviewClick = {
                                         onWriteReviewClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onReviewClick = { reviewId ->
-                                        onReviewClick(reviewId, state.details.coverColor)
+                                        onReviewClick(reviewId, details.coverColor)
                                     },
                                     onEditNotes = viewModel::openEditSheet,
                                     discussions = discussions,
                                     onDiscussionClick = { threadId, threadTitle ->
-                                        onDiscussionClick(threadId, threadTitle, state.details.coverColor)
+                                        onDiscussionClick(threadId, threadTitle, details.coverColor)
                                     },
                                     onViewAllDiscussions = {
                                         onViewAllDiscussions(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onStartDiscussion = {
                                         onStartDiscussion(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverUrl,
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverUrl,
+                                            details.coverColor
                                         )
                                     },
                                     onScoreExplanationClick = {
