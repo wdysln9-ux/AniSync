@@ -133,7 +133,7 @@ fun LibraryMediaCard(
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     // Use memoized motion specs from AppMotion
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val effectsSpec = AppMotion.rememberSlowEffectsSpec()
 
     // Use TransitionKeys for consistent key generation
