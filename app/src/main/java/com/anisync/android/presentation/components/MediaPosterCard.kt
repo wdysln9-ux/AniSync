@@ -129,6 +129,8 @@ fun MediaPosterCard(
 ) {
     val title = item.getTitle(titleLanguage)
     val onEditEntry = LocalLibraryEntryEditor.current
+    val sharedTransitionScope = sharedTransitionScope ?: LocalNavSharedScope.current
+    val animatedVisibilityScope = animatedVisibilityScope ?: LocalNavAnimatedScope.current
     val spatialSpec = if (sharedTransitionScope != null) AppMotion.rememberSlowSpatialSpec() else null
 
     val coverData = item.cover.url() ?: item.coverUrl
@@ -138,40 +140,38 @@ fun MediaPosterCard(
     val coverModifier = if (
         sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
     ) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(transitionPrefix, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(CoverShape)
-            )
-        }
-    } else {
-        Modifier
-    }
+        Modifier.coverFlight(
+            TransitionKeys.cover(transitionPrefix, item.mediaId),
+            sharedTransitionScope,
+            animatedVisibilityScope,
+            CoverShape,
+            spec = spatialSpec
+        )
+    } else Modifier
 
-    val titleModifier = if (
-        sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
-    ) {
+    val morph = rememberMorphSource(
+        Morphs.TITLE,
+        item.mediaId,
+        transitionPrefix,
+        enabled = sharedTransitionScope != null && animatedVisibilityScope != null
+    )
+    val morphModifier = if (morph != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.title(transitionPrefix, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-            )
+            coverMorphCard(morph.key, animatedVisibilityScope, CoverShape)
         }
-    } else {
-        Modifier
-    }
+    } else Modifier
 
+    MorphCardHost(modifier = modifier) {
     Column(
-        modifier = modifier.bouncyCombinedClickable(
-            onClick = onClick,
+        modifier = Modifier
+            .then(morphModifier)
+            .bouncyCombinedClickable(
+            onClick = {
+                item.offerAsHandoff(onList = listStatus)
+                MediaHandoffs.offerCoverKey(item.mediaId, cacheKey)
+                morph?.offer()
+                onClick()
+            },
             onLongClick = if (item.type == MediaType.ANIME) {
                 { onEditEntry(item) }
             } else null,
@@ -231,7 +231,6 @@ fun MediaPosterCard(
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = titleModifier
             )
 
             if (meta != null) {
@@ -255,4 +254,6 @@ fun MediaPosterCard(
             }
         }
     }
+    }
+
 }
