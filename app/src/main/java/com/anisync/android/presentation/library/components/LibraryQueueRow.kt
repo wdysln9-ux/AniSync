@@ -131,7 +131,7 @@ fun LibraryQueueRow(
 
     val shape = RoundedCornerShape(16.dp)
     val coverData = entry.cover.url() ?: entry.coverUrl
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
+    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
         "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
         TransitionKeys.coverVersion(coverData)
     val open = {
@@ -259,7 +259,8 @@ internal fun QueueCover(
     dimmed: Boolean,
     priority: LibraryPriority?,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+    transitionPrefix: String = TransitionKeys.LIBRARY
 ) {
     // A list thumbnail this small takes the shape scale's list-item radius, not the 18dp poster
     // radius: 18 on a 70dp-wide cover eats a quarter of its width.
@@ -270,7 +271,7 @@ internal fun QueueCover(
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         Modifier.coverFlight(
-            TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId),
+            TransitionKeys.cover(transitionPrefix, entry.mediaId),
             sharedTransitionScope,
             animatedVisibilityScope,
             shape,
