@@ -1,5 +1,12 @@
 package com.anisync.android.presentation.calendar.components
 
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.coverCacheKey
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -76,19 +83,25 @@ fun AiringEpisodeCard(
     val timeText = remember(context, episode.airingAt) {
         DateFormat.getTimeFormat(context).format(Date(episode.airingAt * 1000))
     }
+    val cacheKey = coverCacheKey(TransitionKeys.CALENDAR, episode.mediaId, episode.coverImageUrl)
 
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = containerColor
         ),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .bouncyClickable(
-                onClick = onClick,
+                onClick = {
+                    episode.offerAsHandoff()
+                    onClick()
+                },
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 clipShape = RoundedCornerShape(16.dp)
             )
+            .morphCard(Morphs.titleKey(TransitionKeys.CALENDAR, episode.mediaId), RoundedCornerShape(16.dp))
     ) {
         Row(
             modifier = Modifier
@@ -101,12 +114,15 @@ fun AiringEpisodeCard(
                 model = ImageRequest.Builder(context)
                     .data(episode.coverImageUrl)
                     .crossfade(true)
+                    .placeholderMemoryCacheKey(cacheKey)
+                    .memoryCacheKey(cacheKey)
                     .build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .width(58.dp)
                     .aspectRatio(0.7f)
+                    .coverFlight(TransitionKeys.cover(TransitionKeys.CALENDAR, episode.mediaId), ExpressiveShapes.mediaCover)
                     .clip(ExpressiveShapes.mediaCover)
                     .background(episode.coverColor.toAniListCoverColor() ?: Color.Transparent)
             )
