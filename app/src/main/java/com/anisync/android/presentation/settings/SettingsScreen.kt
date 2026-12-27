@@ -437,6 +437,7 @@ private fun SettingsCategory.cardKey(): String = when (this) {
     SettingsCategory.Notifications -> "notifications"
     SettingsCategory.Recaps -> "recaps"
     SettingsCategory.Storage -> "storage"
+    SettingsCategory.DataUsage -> "data_usage"
     SettingsCategory.MediaUpload -> "media_upload"
     SettingsCategory.Updates -> "updates"
     SettingsCategory.Support -> "support"
