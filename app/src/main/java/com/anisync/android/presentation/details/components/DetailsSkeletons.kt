@@ -263,7 +263,7 @@ fun DetailsSkeletonContent(onBackClick: (() -> Unit)? = null, modifier: Modifier
             HeaderContentPlaceholder(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(330.dp)
+                    .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 330.dp)
             )
         }
         item(key = "skeleton_tracking") {
