@@ -188,75 +188,8 @@ fun DiscoverScreen(
 
     ScrollToTopOnRequest(uiState.scrollToTopRequest, mainListState)
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedDiscoverReEnter by rememberSaveable { mutableStateOf(false) }
-
     val navigateToMediaDetails: (Int, String) -> Unit = remember(onMediaClick) {
-        { mediaId, sourceSection ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedDiscoverReEnter = false
-            onMediaClick(mediaId, sourceSection)
-        }
-    }
-
-    val isDiscoverEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDiscoverTargetingVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDiscoverFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    // Never while the search is open: the overlay layer would draw the bar over the results.
-    val shouldRenderTopBarInOverlay by remember {
-        derivedStateOf {
-            shouldKeepTopBarOverlayForReturn &&
-                isDiscoverTargetingVisible &&
-                searchBarState.currentValue == SearchBarValue.Collapsed &&
-                searchBarState.targetValue == SearchBarValue.Collapsed &&
-                (
-                    isDiscoverEnteringFromBackStack ||
-                        (hasObservedDiscoverReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val topBarOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "DiscoverTopBarOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isDiscoverEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isDiscoverEnteringFromBackStack) {
-            hasObservedDiscoverReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedDiscoverReEnter,
-        isDiscoverFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedDiscoverReEnter &&
-            isDiscoverFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedDiscoverReEnter = false
-        }
+        { mediaId, sourceSection -> onMediaClick(mediaId, sourceSection) }
     }
 
     var showOverflow by remember { mutableStateOf(false) }
@@ -302,15 +235,7 @@ fun DiscoverScreen(
         topBar = {
             with(sharedTransitionScope) {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .renderInSharedTransitionScopeOverlay(
-                            zIndexInOverlay = 1f,
-                            renderInOverlay = { shouldRenderTopBarInOverlay }
-                        )
-                        .graphicsLayer {
-                            alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                        },
+                    modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     DiscoverTopBar(
