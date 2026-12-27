@@ -181,20 +181,14 @@ fun ReviewDetailScreen(
                                 val bannerShape = RoundedCornerShape(24.dp)
                                 val bannerSharedModifier =
                                     if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-                                        val spatialSpec = AppMotion.rememberSpatialSpec()
-                                        with(sharedTransitionScope) {
-                                            Modifier.sharedBounds(
-                                                sharedContentState = rememberSharedContentState(
-                                                    key = TransitionKeys.reviewBanner(sourceScreen, reviewId)
-                                                ),
-                                                animatedVisibilityScope = animatedVisibilityScope,
-                                                boundsTransform = { _, _ -> spatialSpec },
-                                                clipInOverlayDuringTransition = OverlayClip(bannerShape)
-                                            )
-                                        }
-                                    } else {
-                                        Modifier
-                                    }
+                                        Modifier.coverFlight(
+                                            TransitionKeys.reviewBanner(sourceScreen, reviewId),
+                                            sharedTransitionScope,
+                                            animatedVisibilityScope,
+                                            bannerShape,
+                                            header = true
+                                        )
+                                    } else Modifier
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
