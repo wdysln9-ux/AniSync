@@ -129,7 +129,7 @@ fun LibraryQueueRow(
         label = "QueueProgress"
     )
 
-    val shape = QueueCardShape
+    val shape = RoundedCornerShape(16.dp)
     val coverData = entry.cover.url() ?: entry.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
         "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
