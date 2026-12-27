@@ -133,7 +133,7 @@ fun LibraryQueueRow(
     val shape = RoundedCornerShape(16.dp)
     val coverData = entry.cover.url() ?: entry.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
-        "-" + com.anisync.android.domain.com.anisync.android.domain.LocalCoverQuality.current.name +
+        "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
         TransitionKeys.coverVersion(coverData)
     val open = {
         MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
