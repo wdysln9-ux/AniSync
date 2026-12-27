@@ -1,5 +1,9 @@
 package com.anisync.android.presentation.library.components
 
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -105,7 +109,6 @@ fun LibraryPosterCard(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
     val haptic = rememberHapticFeedback()
     val title = entry.getTitle(titleLanguage)
     val total = if (mediaType == MediaType.MANGA) entry.totalChapters else entry.totalEpisodes
@@ -113,11 +116,19 @@ fun LibraryPosterCard(
     // An open-ended run has progress worth drawing too; only a finished or unstarted one
     // falls back to the browsing facts.
     val hasProgress = entry.progress > 0 && (total == null || entry.progress < total)
+    val coverData = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
+        "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
+        TransitionKeys.coverVersion(coverData)
+    val open = {
+        MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
+        onClick()
+    }
 
     val cardShape = ExpressiveShapes.mediaCover
     val clickModifier = if (onEdit != null) {
         Modifier.bouncyCombinedClickable(
-            onClick = onClick,
+            onClick = open,
             onLongClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onEdit()
@@ -129,7 +140,7 @@ fun LibraryPosterCard(
         )
     } else {
         Modifier.bouncyClickable(
-            onClick = onClick,
+            onClick = open,
             role = Role.Button,
             onClickLabel = stringResource(R.string.a11y_action_open_details, title),
             clipShape = cardShape
@@ -138,19 +149,15 @@ fun LibraryPosterCard(
 
     val sharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId)
-                ),
+            coverMorphCard(
+                key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId),
                 animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(cardShape)
+                shape = cardShape
             )
         }
-    } else {
-        Modifier
-    }
+    } else Modifier
 
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = cardShape,
         colors = CardDefaults.cardColors(
@@ -161,7 +168,7 @@ fun LibraryPosterCard(
             }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .then(clickModifier)
             .then(sharedModifier)
@@ -202,6 +209,8 @@ fun LibraryPosterCard(
             }
         }
     }
+    }
+
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -227,16 +236,12 @@ private fun PosterArt(
         TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
-            )
-        }
+        Modifier.coverFlight(
+            TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId),
+            sharedTransitionScope,
+            animatedVisibilityScope,
+            shape
+        )
     } else {
         Modifier
     }
