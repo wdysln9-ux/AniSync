@@ -141,6 +141,7 @@ fun LibraryMediaCard(
 ) {
     val effectsSpec = AppMotion.rememberSlowEffectsSpec()
     val cardShape = RoundedCornerShape(16.dp)
+    val coverShape = cardShape
     val containerKey = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId)
     val coverKey = TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId)
     val titleKey = TransitionKeys.title(TransitionKeys.LIBRARY, entry.mediaId)
@@ -189,7 +190,7 @@ fun LibraryMediaCard(
         Modifier
     }
     val coverSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        Modifier.coverFlight(coverKey, sharedTransitionScope, animatedVisibilityScope, coverShape = cardShape)
+        Modifier.coverFlight(coverKey, sharedTransitionScope, animatedVisibilityScope, coverShape)
     } else {
         Modifier
     }
