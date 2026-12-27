@@ -623,6 +623,7 @@ fun MediaDetailsScreen(
                                     },
                                     onEditNotes = viewModel::openEditSheet,
                                     discussions = discussions,
+                    discussionsLoading = discussionsLoading,
                                     onDiscussionClick = { threadId, threadTitle ->
                                         onDiscussionClick(threadId, threadTitle, details.coverColor)
                                     },
@@ -876,6 +877,7 @@ fun DetailsPageContent(
     onReviewClick: (Int) -> Unit,
     onEditNotes: () -> Unit,
     discussions: List<ForumThread>,
+    discussionsLoading: Boolean,
     onDiscussionClick: (Int, String) -> Unit,
     onViewAllDiscussions: () -> Unit,
     onStartDiscussion: () -> Unit,
