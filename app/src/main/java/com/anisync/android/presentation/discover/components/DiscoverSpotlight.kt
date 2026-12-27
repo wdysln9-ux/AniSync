@@ -329,7 +329,6 @@ fun DiscoverSpotlight(
     }
     }
     }
-}
 
 /**
  * Episodes for anime, chapters (and volumes when known) for manga. AniList leaves any of them null,
