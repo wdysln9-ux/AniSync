@@ -202,7 +202,7 @@ fun LibraryMediaCard(
                 sharedContentState = titleState,
                 animatedVisibilityScope = animatedVisibilityScope,
                 resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-            ).then(joinsMove)
+            ).then(Modifier)
         }
     } else {
         Modifier
@@ -480,6 +480,7 @@ fun LibraryMediaCard(
                 }
             }
         }
+    }
     }
 }
 
