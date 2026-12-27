@@ -301,18 +301,25 @@ class AppTransitions(
     // Match the original AniSync route classification: the active navigation layout decides
     // which destinations behave as peers, and their order comes from that layout's tab model.
     private fun NavDestination.isTab(): Boolean =
-        if (settingsInRail()) isRailTab() || hasRoute<Login>() else isMainTab() || hasRoute<Login>()
+        isMainTab() || (settingsInRail() && hasRoute<Settings>()) || hasRoute<Login>()
 
     private fun NavDestination.isMainTab(): Boolean =
         hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() ||
             hasRoute<Forum>() || hasRoute<Profile>()
 
     /** Rail inset applies only to destinations that actually occupy the rail. */
-    internal fun isRailDestination(destination: NavDestination): Boolean =
+    fun isRailDestination(destination: NavDestination): Boolean =
         settingsInRail() && (destination.isMainTab() || destination.hasRoute<Settings>())
 
-    private fun NavDestination.tabOrder(): Int =
-        (if (settingsInRail()) railTab() else mainTab())?.ordinal ?: 0
+    private fun NavDestination.tabOrder(): Int = when {
+        hasRoute<Library>() -> 0
+        hasRoute<Discover>() -> 1
+        hasRoute<Feed>() -> 2
+        hasRoute<Forum>() -> 3
+        hasRoute<Profile>() -> 4
+        settingsInRail() && hasRoute<Settings>() -> 5
+        else -> 0
+    }
 
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.forward(): Boolean =
         targetState.destination.tabOrder() > initialState.destination.tabOrder()
