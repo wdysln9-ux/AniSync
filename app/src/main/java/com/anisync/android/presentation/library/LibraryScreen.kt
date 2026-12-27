@@ -322,15 +322,8 @@ fun LibraryScreen(
         viewModel.onAction(LibraryAction.ClearSelection)
     }
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedLibraryReEnter by rememberSaveable { mutableStateOf(false) }
-
     val navigateToMediaDetails: (Int) -> Unit = remember(onMediaClick) {
-        { id ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedLibraryReEnter = false
-            onMediaClick(id)
-        }
+        { id -> onMediaClick(id) }
     }
 
     val saveRecentSearch: () -> Unit = remember(viewModel, textFieldState) {
@@ -390,61 +383,6 @@ fun LibraryScreen(
         )
     }
 
-    val isLibraryEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isLibraryTargetingVisible by remember {
-        derivedStateOf { animatedVisibilityScope.transition.targetState == EnterExitState.Visible }
-    }
-    val isLibraryFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    // Never while the search is open: the overlay layer would draw the bar over the results.
-    val shouldRenderTopBarInOverlay by remember {
-        derivedStateOf {
-            shouldKeepTopBarOverlayForReturn &&
-                isLibraryTargetingVisible &&
-                searchBarState.currentValue == SearchBarValue.Collapsed &&
-                searchBarState.targetValue == SearchBarValue.Collapsed &&
-                (isLibraryEnteringFromBackStack || (hasObservedLibraryReEnter && isSharedTransitionRunning))
-        }
-    }
-    val topBarOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "TopBarOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isLibraryEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isLibraryEnteringFromBackStack) {
-            hasObservedLibraryReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedLibraryReEnter,
-        isLibraryFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedLibraryReEnter &&
-            isLibraryFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedLibraryReEnter = false
-        }
-    }
-
     Scaffold(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -454,15 +392,7 @@ fun LibraryScreen(
         topBar = {
             with(sharedTransitionScope) {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .renderInSharedTransitionScopeOverlay(
-                            zIndexInOverlay = 1f,
-                            renderInOverlay = { shouldRenderTopBarInOverlay }
-                        )
-                        .graphicsLayer {
-                            alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                        },
+                    modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     Column(
