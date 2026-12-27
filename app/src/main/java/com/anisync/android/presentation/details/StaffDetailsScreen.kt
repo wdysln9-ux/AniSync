@@ -510,6 +510,7 @@ private fun StaffDetailsContent(
                         rowModifier = gutter.padding(bottom = 12.dp)
                     ) { character ->
                         val primary = character.mediaAppearances.firstOrNull()
+                        val morph = rememberMorphSource(Morphs.CHARACTER, character.characterId, "staff_characters")
                         PersonCharacterRow(
                             name = character.getName(titleLanguage),
                             nativeName = character.characterNameNative,
