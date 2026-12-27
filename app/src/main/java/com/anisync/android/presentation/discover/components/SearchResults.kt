@@ -1,5 +1,8 @@
 package com.anisync.android.presentation.discover.components
 
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.rememberMorphSource
+import com.anisync.android.presentation.util.TransitionKeys
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -249,39 +252,67 @@ private class SearchResultSet(
                 selected = selected == SearchTarget.Media(item.mediaId),
                 modifier = modifier
             )
-            is SearchResult.CharacterResult -> PersonResultPoster(
-                name = item.displayName,
-                detail = item.nativeName,
-                imageUrl = item.imageUrl,
-                favourites = item.favourites,
-                onClick = { actions.onCharacter(item.id) },
-                selected = selected == SearchTarget.Character(item.id),
-                modifier = modifier
-            )
-            is SearchResult.StaffResult -> PersonResultPoster(
-                name = item.displayName,
-                detail = item.primaryOccupations.firstOrNull() ?: item.nativeName,
-                imageUrl = item.imageUrl,
-                favourites = item.favourites,
-                onClick = { actions.onStaff(item.id) },
-                selected = selected == SearchTarget.Staff(item.id),
-                modifier = modifier
-            )
-            is SearchResult.UserResult -> UserResultCard(
-                name = item.displayName,
-                avatarUrl = item.imageUrl,
-                donatorTier = item.searchDonatorTier(),
-                donatorBadge = item.donatorBadge,
-                onClick = { actions.onUser(item.displayName) },
-                modifier = modifier
-            )
-            is SearchResult.StudioResult -> StudioResultCard(
-                name = item.displayName,
-                favourites = item.favourites,
-                onClick = { actions.onStudio(item.id) },
-                selected = selected == SearchTarget.Studio(item.id),
-                modifier = modifier
-            )
+            is SearchResult.CharacterResult -> {
+                val morph = rememberMorphSource(Morphs.CHARACTER, item.id, TransitionKeys.DISCOVER)
+                PersonResultPoster(
+                    name = item.displayName,
+                    detail = item.nativeName,
+                    imageUrl = item.imageUrl,
+                    favourites = item.favourites,
+                    onClick = {
+                        morph?.offer()
+                        actions.onCharacter(item.id)
+                    },
+                    selected = selected == SearchTarget.Character(item.id),
+                    modifier = modifier,
+                    morphKey = morph?.key
+                )
+            }
+            is SearchResult.StaffResult -> {
+                val morph = rememberMorphSource(Morphs.STAFF, item.id, TransitionKeys.DISCOVER)
+                PersonResultPoster(
+                    name = item.displayName,
+                    detail = item.primaryOccupations.firstOrNull() ?: item.nativeName,
+                    imageUrl = item.imageUrl,
+                    favourites = item.favourites,
+                    onClick = {
+                        morph?.offer()
+                        actions.onStaff(item.id)
+                    },
+                    selected = selected == SearchTarget.Staff(item.id),
+                    modifier = modifier,
+                    morphKey = morph?.key
+                )
+            }
+            is SearchResult.UserResult -> {
+                val morph = rememberMorphSource(Morphs.USER, item.id, TransitionKeys.DISCOVER)
+                UserResultCard(
+                    name = item.displayName,
+                    avatarUrl = item.imageUrl,
+                    donatorTier = item.searchDonatorTier(),
+                    donatorBadge = item.donatorBadge,
+                    onClick = {
+                        morph?.offer()
+                        actions.onUser(item.displayName)
+                    },
+                    modifier = modifier,
+                    morphKey = morph?.key
+                )
+            }
+            is SearchResult.StudioResult -> {
+                val morph = rememberMorphSource(Morphs.STUDIO, item.id, TransitionKeys.DISCOVER)
+                StudioResultCard(
+                    name = item.displayName,
+                    favourites = item.favourites,
+                    onClick = {
+                        morph?.offer()
+                        actions.onStudio(item.id)
+                    },
+                    selected = selected == SearchTarget.Studio(item.id),
+                    modifier = modifier,
+                    morphKey = morph?.key
+                )
+            }
         }
     }
 }
