@@ -673,5 +673,4 @@ private fun PreviewLibraryCardCompleted() {
             )
         }
     }
-    }
 }
