@@ -237,3 +237,14 @@ fun CharacterSkeletonContent() {
         }
     }
 }
+
+
+/** A compact metadata placeholder used while an individual fact is still loading. */
+@Composable
+fun PendingLine(width: Dp, style: androidx.compose.ui.text.TextStyle) {
+    PlaceholderBlock(
+        modifier = Modifier
+            .width(width)
+            .height(style.lineHeight.takeIf { it != androidx.compose.ui.unit.TextUnit.Unspecified }?.let { it.value.dp } ?: 14.dp)
+    )
+}
