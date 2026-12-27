@@ -208,7 +208,6 @@ import com.anisync.android.presentation.details.components.WEIGHTED_SCORE_THREAD
 import com.anisync.android.presentation.details.components.WEIGHTED_SCORE_THREAD_TITLE
 import com.anisync.android.presentation.details.components.StaffItem
 import com.anisync.android.presentation.details.components.mediaStatsTabContent
-import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.library.components.ScoreOnCompleteSheet
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
@@ -1548,7 +1547,7 @@ fun DetailsPageContent(
                                         key = { "${it.id}_${it.relationType}" }) { relation ->
                                         RelationItem(
                                             relation = relation,
-                                            onClick = { relation.offerAsHandoff(); onRelationClick(relation.id) },
+                                            onClick = { onRelationClick(relation.id) },
                                             transitionPrefix = TransitionKeys.MEDIA_DETAILS,
                                             modifier = Modifier.animateItem(), // Expressive motion
                                             sharedTransitionScope = sharedTransitionScope,
@@ -1598,7 +1597,7 @@ fun DetailsPageContent(
                                     ) { recommendation ->
                                         RecommendationItem(
                                             recommendation = recommendation,
-                                            onClick = { recommendation.offerAsHandoff(); onRecommendationClick(recommendation.id) },
+                                            onClick = { onRecommendationClick(recommendation.id) },
                                             onRate = { isUpvote ->
                                                 val rating = when {
                                                     isUpvote && recommendation.userRating == "RATE_UP" ->
