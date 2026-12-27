@@ -1,5 +1,9 @@
 package com.anisync.android.presentation.details.components
 
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -172,18 +176,14 @@ fun PersonHero(
     val portraitHeight = portraitWidth * 7 / 5
 
     val portraitModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spatialSpec = AppMotion.rememberSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = transitionKey),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(portraitShape)
-            )
-        }
-    } else {
-        Modifier
-    }
+        Modifier.coverFlight(
+            transitionKey,
+            sharedTransitionScope,
+            animatedVisibilityScope,
+            portraitShape,
+            header = true
+        )
+    } else Modifier
 
     Box(modifier = modifier.fillMaxWidth().wrapContentHeight()) {
         if (backdropUrl != null) {
@@ -869,25 +869,25 @@ fun AppearanceRow(
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spatialSpec = AppMotion.rememberSpatialSpec()
+        Modifier.coverFlight(
+            TransitionKeys.cover(transitionPrefix, mediaId),
+            sharedTransitionScope,
+            animatedVisibilityScope,
+            ThumbShape
+        )
+    } else Modifier
+    val morphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(transitionPrefix, mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(ThumbShape)
-            )
+            coverMorphCard(Morphs.titleKey(transitionPrefix, mediaId), animatedVisibilityScope, RowShape)
         }
-    } else {
-        Modifier
-    }
+    } else Modifier
 
+    MorphCardHost(modifier = modifier) {
     Surface(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .height(PersonRowHeight),
+            .height(PersonRowHeight)
+            .then(morphModifier),
         shape = RowShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick
@@ -954,6 +954,8 @@ fun AppearanceRow(
             }
         }
     }
+    }
+
 }
 
 
