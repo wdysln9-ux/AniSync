@@ -1,5 +1,9 @@
 package com.anisync.android.presentation.library.components
 
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -113,7 +117,6 @@ fun LibraryQueueRow(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
     val effectsSpec = AppMotion.rememberSlowEffectsSpec()
     val haptic = rememberHapticFeedback()
 
@@ -126,10 +129,18 @@ fun LibraryQueueRow(
         label = "QueueProgress"
     )
 
-    val shape = RoundedCornerShape(16.dp)
+    val shape = QueueCardShape
+    val coverData = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
+        "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
+        TransitionKeys.coverVersion(coverData)
+    val open = {
+        MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
+        onClick()
+    }
     val clickModifier = if (onEdit != null || onLongPress != null) {
         Modifier.bouncyCombinedClickable(
-            onClick = onClick,
+            onClick = open,
             onLongClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 if (onEdit != null) onEdit() else onLongPress?.invoke()
@@ -143,7 +154,7 @@ fun LibraryQueueRow(
         )
     } else {
         Modifier.bouncyClickable(
-            onClick = onClick,
+            onClick = open,
             role = Role.Button,
             onClickLabel = stringResource(R.string.a11y_action_open_details, title),
             clipShape = shape
@@ -152,19 +163,15 @@ fun LibraryQueueRow(
 
     val sharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId)
-                ),
+            coverMorphCard(
+                key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId),
                 animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
+                shape = shape
             )
         }
-    } else {
-        Modifier
-    }
+    } else Modifier
 
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
@@ -175,7 +182,7 @@ fun LibraryQueueRow(
             }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .height(RowHeight)
             .then(clickModifier)
@@ -240,6 +247,8 @@ fun LibraryQueueRow(
             }
         }
     }
+    }
+
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -261,16 +270,13 @@ internal fun QueueCover(
         TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
-            )
-        }
+        Modifier.coverFlight(
+            TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId),
+            sharedTransitionScope,
+            animatedVisibilityScope,
+            shape,
+            spec = AppMotion.rememberSlowSpatialSpec()
+        )
     } else {
         Modifier
     }
