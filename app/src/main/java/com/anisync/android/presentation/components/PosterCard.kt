@@ -86,27 +86,29 @@ fun PosterCard(
 ) {
     // Use memoized motion specs from AppMotion
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-    val effectsSpec = AppMotion.rememberEffectsSpec()
     val title = item.getTitle(titleLanguage)
     val onEditEntry = LocalLibraryEntryEditor.current
     
     // Use TransitionKeys for consistent key generation
     val coverKey = TransitionKeys.cover(transitionPrefix, item.mediaId)
-    val gradientKey = TransitionKeys.gradient(transitionPrefix, item.mediaId)
-    val titleKey = TransitionKeys.title(transitionPrefix, item.mediaId)
     val cacheKey = (TransitionKeys.imageCacheKey(transitionPrefix, item.mediaId) + "-" + com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(item.cover.url() ?: item.coverUrl))
 
-    with(sharedTransitionScope) {
+    val morph = rememberMorphSource(Morphs.TITLE, item.mediaId, transitionPrefix)
+    MorphCardHost(modifier = modifier) {
+        with(sharedTransitionScope) {
         Card(
             shape = shape,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .bouncyCombinedClickable(
-                    onClick = onClick,
+                    onClick = {
+                        morph?.offer()
+                        onClick()
+                    },
                     onLongClick = if (item.type == MediaType.ANIME) {
                         { onEditEntry(item) }
                     } else null,
@@ -115,14 +117,15 @@ fun PosterCard(
                     onLongClickLabel = stringResource(R.string.a11y_action_edit_entry),
                     clipShape = shape
                 )
-                .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = coverKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(shape)
-                )
+                .then(coverMorphCard(morph?.key, animatedVisibilityScope, shape))
         ) {
-            Box {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(aspectRatio)
+                    .coverFlight(coverKey, sharedTransitionScope, animatedVisibilityScope, shape, spec = spatialSpec)
+                    .clip(shape)
+            ) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(item.cover.url() ?: item.coverUrl)
@@ -141,15 +144,7 @@ fun PosterCard(
                 // Gradient overlay at bottom for text readability
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(aspectRatio)
-                        .sharedBounds(
-                            sharedContentState = rememberSharedContentState(key = gradientKey),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            boundsTransform = { _, _ -> spatialSpec },
-                            enter = fadeIn(effectsSpec),
-                            exit = fadeOut(effectsSpec)
-                        )
+                        .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
@@ -213,14 +208,9 @@ fun PosterCard(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(8.dp)
-                        .sharedBounds(
-                            sharedContentState = rememberSharedContentState(key = titleKey),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            boundsTransform = { _, _ -> spatialSpec },
-                            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-                        )
                 )
             }
+        }
         }
     }
 }
