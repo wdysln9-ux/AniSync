@@ -101,7 +101,7 @@ fun LibraryResultRow(
     val hasProgress = entry.progress > 0 && (total == null || entry.progress < total)
     val transitionPrefix = TransitionKeys.LIBRARY_SEARCH
     val coverData = entry.cover.url() ?: entry.coverUrl
-    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, entry.mediaId, LocalCoverQuality.current.name, coverData)
+    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, entry.mediaId, com.anisync.android.domain.LocalCoverQuality.current.name, coverData)
     val open = {
         entry.offerAsHandoff(onList = entry.status)
         MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
@@ -180,7 +180,7 @@ fun DiscoverResultRow(
     val transitionPrefix = TransitionKeys.DISCOVER
     val coverData = entry.cover.url() ?: entry.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
-        "-" + com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
+        "-" + com.anisync.android.domain.com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
     val open = {
         entry.offerAsHandoff(onList = listStatus)
         MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
