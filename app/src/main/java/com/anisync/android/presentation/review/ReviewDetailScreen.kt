@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.review
 
+import com.anisync.android.presentation.navigation.coverFlight
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
