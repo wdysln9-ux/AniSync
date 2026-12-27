@@ -177,6 +177,13 @@ fun LazyListScope.castTabContent(
                 PeopleGridRow {
                     row.forEach { (index, character) ->
                         val voiceActor = character.voiceActorFor(language)
+                        val characterShared = firstCharacterRow[character.id] == index
+                        val morph = rememberMorphSource(
+                            Morphs.CHARACTER,
+                            character.id,
+                            CastSource,
+                            enabled = characterShared
+                        )
                         Box(modifier = Modifier.weight(1f)) {
                             CastGridCard(
                                 character = character,
@@ -185,7 +192,8 @@ fun LazyListScope.castTabContent(
                                 onVoiceActorClick = onVoiceActorClick,
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope,
-                                characterImageShared = firstCharacterRow[character.id] == index,
+                                morph = morph,
+                                characterImageShared = characterShared,
                                 voiceActorImageShared =
                                     voiceActor != null && firstVoiceActorRow[voiceActor.id] == index
                             )
@@ -273,7 +281,7 @@ fun LazyListScope.staffTabContent(
                         Box(modifier = Modifier.weight(1f)) {
                             StaffItem(
                                 staff = member,
-                                onClick = { onStaffClick(member.id) },
+                                onClick = { morph?.offer(); onStaffClick(member.id) },
                                 fillCell = true,
                                 sharedTransitionScope = sharedTransitionScope.takeIf { shared },
                                 animatedVisibilityScope = animatedVisibilityScope,
@@ -505,20 +513,17 @@ private fun CastGridCard(
     Column(modifier = modifier.morphCard(morph?.key, imageShape)) {
         Box {
             val imageBase = if (characterImageShared && sharedTransitionScope != null && animatedVisibilityScope != null) {
-                with(sharedTransitionScope) {
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(PORTRAIT_ASPECT)
-                        .sharedBounds(
-                            sharedContentState = rememberSharedContentState(
-                                key = TransitionKeys.characterImage(character.id)
-                            ),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            clipInOverlayDuringTransition = OverlayClip(imageShape)
-                        )
-                        .clip(imageShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                }
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(PORTRAIT_ASPECT)
+                    .coverFlight(
+                        TransitionKeys.characterImage(character.id),
+                        sharedTransitionScope,
+                        animatedVisibilityScope,
+                        imageShape
+                    )
+                    .clip(imageShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
             } else {
                 Modifier
                     .fillMaxWidth()
@@ -530,7 +535,7 @@ private fun CastGridCard(
                 model = character.imageUrl,
                 contentDescription = stringResource(R.string.a11y_character_image, character.nameUserPreferred),
                 contentScale = ContentScale.Crop,
-                modifier = imageBase.bouncyClickable(onClick = onClick)
+                modifier = imageBase.bouncyClickable(onClick = { morph?.offer(); onClick() })
             )
             if (voiceActor?.imageUrl != null) {
                 // The VA badge shares the same key as the Staff tab rows so it morphs
@@ -557,7 +562,7 @@ private fun CastGridCard(
                         .then(vaShared)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface)
-                        .bouncyClickable(onClick = { onVoiceActorClick(voiceActor.id) })
+                        .bouncyClickable(onClick = { voiceActor.offerAsHandoff(); onVoiceActorClick(voiceActor.id) })
                 )
             }
         }
@@ -667,7 +672,7 @@ internal fun CastListCard(
                     animatedVisibilityScope = animatedVisibilityScope,
                     contentDescription = voiceActor.nameUserPreferred,
                     modifier = Modifier.bouncyClickable(
-                        onClick = { onVoiceActorClick(voiceActor.id) },
+                        onClick = { voiceActor.offerAsHandoff(); onVoiceActorClick(voiceActor.id) },
                         clipShape = thumbShape
                     )
                 )
@@ -768,3 +773,10 @@ private fun PersonThumb(
         modifier = base.then(modifier)
     )
 }
+
+
+/** Source key for cast cards opening character detail pages. */
+private const val CastSource = "cast"
+
+/** Source key for staff cards opening staff detail pages. */
+private const val StaffSource = "staff_tab"
