@@ -227,17 +227,12 @@ private fun AiringCard(
         "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(episode.coverImageUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSlowSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(TransitionKeys.DISCOVER_AIRING, episode.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
-            )
-        }
+        Modifier.coverFlight(
+            TransitionKeys.cover(TransitionKeys.DISCOVER_AIRING, episode.mediaId),
+            sharedTransitionScope,
+            animatedVisibilityScope,
+            shape
+        )
     } else {
         Modifier
     }
