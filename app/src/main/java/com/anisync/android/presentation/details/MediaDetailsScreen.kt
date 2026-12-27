@@ -986,10 +986,10 @@ fun DetailsPageContent(
 
     // Which half of the Cast tab is showing. A manga with no voiced cast still has staff, so the
     // switch starts on whichever side actually has people.
-    val castSections = remember(displayCharacters, displayStaff) {
+    val castSections = remember(displayCharacters, displayStaff, partial) {
         buildList {
-            if (displayCharacters.isNotEmpty()) add(CastSection.CHARACTERS)
-            if (displayStaff.isNotEmpty()) add(CastSection.STAFF)
+            if (partial || displayCharacters.isNotEmpty()) add(CastSection.CHARACTERS)
+            if (partial || displayStaff.isNotEmpty()) add(CastSection.STAFF)
         }
     }
     var castSection by rememberSaveable { mutableStateOf(CastSection.CHARACTERS) }
@@ -1118,19 +1118,17 @@ fun DetailsPageContent(
     // Staff sort is server-side (see StaffSortOption), so the loaded list is already ordered.
     val displayedStaff = if (staff.items.isNotEmpty()) staff.items else details.staff
 
-    // Kick off the data for every tab as soon as the detail page is ready. The ViewModel
-    // marks these requests as Prefetch priority, so they run in the background while Overview
-    // remains immediately interactive.
-    LaunchedEffect(details.id) {
-        onEnsureCastLoaded()
-        onEnsureStaffLoaded()
-        onEnsureStatsLoaded()
-    }
-
-    // A prefetch may be deferred while AniList is rate-limited. Request again when the
-    // viewer actually opens Stats so the request is promoted to the interactive path.
-    LaunchedEffect(effectiveTab, details.id) {
-        if (effectiveTab == DetailsTab.STATS) onEnsureStatsLoaded()
+    // Load each independent tab only when the viewer opens it, matching the original
+    // page's progressive requests instead of starting every secondary request on entry.
+    LaunchedEffect(effectiveTab, effectiveCastSection, details.id) {
+        when (effectiveTab) {
+            DetailsTab.CAST -> when (effectiveCastSection) {
+                CastSection.CHARACTERS -> onEnsureCastLoaded()
+                CastSection.STAFF -> onEnsureStaffLoaded()
+            }
+            DetailsTab.STATS -> onEnsureStatsLoaded()
+            else -> Unit
+        }
     }
 
     Box(
