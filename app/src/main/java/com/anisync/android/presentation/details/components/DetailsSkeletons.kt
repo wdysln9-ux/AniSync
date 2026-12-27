@@ -26,15 +26,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.presentation.util.shimmerEffect
-import android.content.res.Configuration
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
-import com.anisync.android.presentation.components.hiddenWhilePulled
 
 // Placeholders for the title page while only part of it is known. Each takes the size of the
 // section it stands for, so the page around it stays still when the section arrives.
@@ -247,219 +238,62 @@ fun CharacterSkeletonContent() {
     }
 }
 
-
-
-
-
-
-
+/**
+ * Compatibility backdrop used by the pull-to-refresh container. The actual title-page skeleton
+ * below is built from the same placeholder components as the upstream title page.
+ */
 @Composable
 fun DetailsSkeletonBanner(modifier: Modifier = Modifier) {
-    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(
+    PlaceholderBlock(
         modifier = modifier
             .fillMaxWidth()
-            .height(topInset + 220.dp)
-            .shimmerEffect()
+            .height(220.dp),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
     )
 }
 
+/** Title-page loading layout assembled from the original AniSync skeleton components. */
 @Composable
 fun DetailsSkeletonContent(onBackClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
-    val horizontalPadding = dimensionResource(R.dimen.spacing_large)
-    val cardShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_extra_large))
-    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
     ) {
-        // Match PageHeaderSection/headerHeight: status bar + 330dp, with the same
-        // 120x180 cover and title/metadata column anchored to the bottom.
-        item(key = "skeleton_hero") {
-            Box(
+        item(key = "skeleton_header") {
+            HeaderContentPlaceholder(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(topInset + 330.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding)
-                        .padding(bottom = 8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        PlaceholderBlock(
-                            Modifier
-                                .width(120.dp)
-                                .height(180.dp),
-                            shape = cardShape
-                        )
-                        Spacer(Modifier.width(dimensionResource(R.dimen.spacing_medium)))
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(bottom = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            PlaceholderBlock(Modifier.fillMaxWidth().height(23.dp))
-                            PlaceholderBlock(Modifier.fillMaxWidth(0.76f).height(18.dp))
-                            Spacer(Modifier.height(1.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                PlaceholderBlock(Modifier.width(42.dp).height(14.dp))
-                                PlaceholderBlock(Modifier.width(54.dp).height(14.dp))
-                            }
-                            Spacer(Modifier.height(1.dp))
-                            PlaceholderBlock(Modifier.width(74.dp).height(15.dp))
-                        }
-                    }
-                }
-            }
+                    .height(330.dp)
+            )
         }
-
-        // The real page places its tracker immediately after the header. There is no
-        // separate favourite/share row here; those actions live in the app bar.
         item(key = "skeleton_tracking") {
             Column {
                 Spacer(Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                PlaceholderBlock(
-                    Modifier
-                        .padding(horizontal = horizontalPadding)
-                        .fillMaxWidth()
-                        .height(TrackedCardHeight),
-                    shape = cardShape
+                TrackingCardPlaceholder(
+                    tracked = true,
+                    modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
                 )
             }
         }
-
-        // Streaming providers sit after tracking/optional notes and before the shared tabs.
         item(key = "skeleton_watch_on") {
-            Column {
-                Spacer(Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                Column(Modifier.padding(horizontal = horizontalPadding)) {
-                    PlaceholderBlock(Modifier.width(76.dp).height(14.dp))
-                    Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
-                    Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))) {
-                        listOf(108.dp, 76.dp, 88.dp).forEach { chipWidth ->
-                            PlaceholderBlock(
-                                Modifier.width(chipWidth).height(32.dp),
-                                shape = CircleShape
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-            }
+            Spacer(Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+            WatchOnRowPlaceholder()
         }
-
-        // Same 64dp slot used by the real shared tab strip on every pager page.
-        item(key = "skeleton_tabs") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding)
-                    .height(64.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(76.dp, 58.dp, 58.dp, 62.dp, 62.dp).forEach { width ->
-                    PlaceholderBlock(
-                        Modifier.width(width).height(40.dp),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                }
-            }
-        }
-
-        // Overview content follows the same order and outer spacing as the real page.
         item(key = "skeleton_synopsis") {
-            Column(Modifier.padding(horizontal = horizontalPadding)) {
+            Column(Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
                 Spacer(Modifier.height(dimensionResource(R.dimen.spacing_large)))
-                PlaceholderBlock(Modifier.width(112.dp).height(20.dp))
-                Spacer(Modifier.height(12.dp))
-                PlaceholderBlock(Modifier.fillMaxWidth().height(14.dp))
-                Spacer(Modifier.height(8.dp))
-                PlaceholderBlock(Modifier.fillMaxWidth(0.96f).height(14.dp))
-                Spacer(Modifier.height(8.dp))
-                PlaceholderBlock(Modifier.fillMaxWidth(0.84f).height(14.dp))
-                Spacer(Modifier.height(8.dp))
-                PlaceholderBlock(Modifier.fillMaxWidth(0.62f).height(14.dp))
-                Spacer(Modifier.height(22.dp))
+                SynopsisPlaceholder()
             }
         }
         item(key = "skeleton_information") {
-            Column(Modifier.padding(horizontal = horizontalPadding)) {
-                PlaceholderBlock(Modifier.width(132.dp).height(20.dp))
-                Spacer(Modifier.height(12.dp))
-                PlaceholderBlock(Modifier.fillMaxWidth().height(190.dp), shape = cardShape)
-                Spacer(Modifier.height(22.dp))
-            }
+            InformationPlaceholder(
+                modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_large))
+            )
         }
         item(key = "skeleton_categories") {
-            Column(Modifier.padding(horizontal = horizontalPadding)) {
-                PlaceholderBlock(Modifier.width(104.dp).height(20.dp))
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(78.dp, 96.dp, 70.dp).forEach { width ->
-                        PlaceholderBlock(Modifier.width(width).height(32.dp), shape = CircleShape)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(88.dp, 68.dp, 102.dp, 72.dp).forEach { width ->
-                        PlaceholderBlock(Modifier.width(width).height(32.dp), shape = CircleShape)
-                    }
-                }
-                Spacer(Modifier.height(22.dp))
-            }
-        }
-        item(key = "skeleton_links") {
-            Column(Modifier.padding(horizontal = horizontalPadding)) {
-                PlaceholderBlock(Modifier.width(116.dp).height(20.dp))
-                Spacer(Modifier.height(12.dp))
-                repeat(3) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PlaceholderBlock(Modifier.size(36.dp), shape = CircleShape)
-                        Spacer(Modifier.width(12.dp))
-                        PlaceholderBlock(Modifier.fillMaxWidth(0.58f).height(15.dp))
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-        }
-
-        items(2) { rail ->
-            Column {
-                PlaceholderBlock(
-                    Modifier
-                        .padding(horizontal = horizontalPadding)
-                        .width(if (rail == 0) 142.dp else 124.dp)
-                        .height(20.dp)
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    repeat(3) {
-                        Column(Modifier.width(112.dp)) {
-                            PlaceholderBlock(Modifier.fillMaxWidth().height(148.dp), shape = cardShape)
-                            Spacer(Modifier.height(8.dp))
-                            PlaceholderBlock(Modifier.fillMaxWidth().height(13.dp))
-                            Spacer(Modifier.height(6.dp))
-                            PlaceholderBlock(Modifier.fillMaxWidth(0.64f).height(12.dp))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(26.dp))
-            }
+            CategoriesPlaceholder(
+                modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_large))
+            )
         }
     }
 }
