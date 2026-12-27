@@ -597,14 +597,14 @@ private fun MainBottomBar(
     val enterAnim = remember(motionScheme) {
         slideInVertically(
             initialOffsetY = { it },
-            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(VisibilityThreshold)
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
         )
     }
 
     val exitAnim = remember(motionScheme) {
         slideOutVertically(
             targetOffsetY = { it },
-            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(VisibilityThreshold)
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
         )
     }
 
@@ -759,13 +759,13 @@ private fun MainWideNavigationRail(
     val railEnter = remember(motionScheme) {
         slideInHorizontally(
             initialOffsetX = { -it },
-            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(VisibilityThreshold)
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
         )
     }
     val railExit = remember(motionScheme) {
         slideOutHorizontally(
             targetOffsetX = { -it },
-            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(VisibilityThreshold)
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
         )
     }
     AnimatedVisibility(
