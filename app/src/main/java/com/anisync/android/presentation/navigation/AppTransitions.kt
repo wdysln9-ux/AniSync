@@ -479,7 +479,7 @@ inline fun <reified T : Any> NavGraphBuilder.page(
         popEnterTransition = { with(transitions) { popEnter() } },
         popExitTransition = { with(transitions) { popExit() } },
     ) { entry ->
-        DepthScrim(entry, transitions, besideRail = entry.destination.isRailTab()) { content(entry) }
+        DepthScrim(entry, transitions, besideRail = entry.destination.hasRoute<Settings>()) { content(entry) }
     }
 }
 
