@@ -1,5 +1,10 @@
 package com.anisync.android.presentation.forum.components
 
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
+import com.anisync.android.presentation.forum.ThreadHandoffs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,13 +93,21 @@ fun ForumThreadCard(
     onUserClick: (String) -> Unit = {},
     onLastReplyClick: (threadId: Int, commentId: Int) -> Unit = { _, _ -> },
     onCategoryTagClick: (ForumCategory) -> Unit = {},
-    onMediaTagClick: (ForumMediaCategory) -> Unit = {}
+    onMediaTagClick: (ForumMediaCategory) -> Unit = {},
+    morphSource: String? = "forum"
 ) {
+    val morph = rememberMorphSource(Morphs.THREAD, thread.id, morphSource)
+    MorphCardHost(modifier = modifier) {
     Card(
-        onClick = onClick,
-        modifier = modifier
+        onClick = {
+            ThreadHandoffs.offer(thread)
+            morph?.offer()
+            onClick()
+        },
+        modifier = Modifier
             .fillMaxWidth()
-            .selectedPaneItem(selected, RoundedCornerShape(16.dp)),
+            .selectedPaneItem(selected, RoundedCornerShape(16.dp))
+            .morphCard(morph?.key, RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainer),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -155,6 +168,8 @@ fun ForumThreadCard(
             ActivityBand(thread = thread, onLastReplyClick = onLastReplyClick)
         }
     }
+    }
+
 }
 
 @Composable
