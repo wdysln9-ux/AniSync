@@ -1,5 +1,9 @@
 package com.anisync.android.presentation.profile.components
 
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -117,12 +121,18 @@ fun ActivityCard(
     onStatusHeightChange: ((Int) -> Unit)? = null,
     /** Returns true when this card is fully above the feed viewport at toggle time. */
     onStatusExpansionChange: ((Boolean) -> Boolean)? = null,
-    postFooter: (@Composable ColumnScope.() -> Unit)? = null
+    postFooter: (@Composable ColumnScope.() -> Unit)? = null,
+    morphSource: String? = "activity"
 ) {
+    val morph = rememberMorphSource(Morphs.ACTIVITY, activity.id, morphSource)
     if (activity.type == ActivityType.MEDIA_LIST) {
+        MorphCardHost(modifier = modifier.fillMaxWidth()) {
         ActivityListCard(
             activity = activity,
-            onClick = onClick,
+            onClick = {
+                morph?.offer()
+                onClick()
+            },
             modifier = modifier,
             showAuthor = showAuthor,
             selected = selected,
@@ -143,6 +153,7 @@ fun ActivityCard(
             onSubmitReply = onSubmitReply,
             onRetryReplies = onRetryReplies
         )
+        }
         return
     }
 
@@ -158,24 +169,27 @@ fun ActivityCard(
         if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) {
             updateStatusExpanded(!statusExpanded)
         } else {
+            morph?.offer()
             onClick()
         }
     }
 
+    MorphCardHost(modifier = modifier.fillMaxWidth()) {
     Card(
         // Feed text statuses have no clickable Card surface: their body overlay handles
         // expansion, while the explicit toggle handles collapse. This removes the card-wide
         // press/ripple effect without interfering with reply, like, or embedded-media controls.
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .then(
                 if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) {
                     Modifier
                 } else {
-                    Modifier.clickable(onClick = onClick)
+                    Modifier.clickable(onClick = cardClick)
                 }
             )
-            .selectedPaneItem(selected, RoundedCornerShape(24.dp)),
+            .selectedPaneItem(selected, RoundedCornerShape(24.dp))
+            .morphCard(morph?.key, RoundedCornerShape(24.dp), containerColor),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = containerColor,
@@ -227,7 +241,7 @@ fun ActivityCard(
                 onUserClick = onUserClick,
                 onEditClick = onEditClick,
                 onDeleteClick = onDeleteClick,
-                onOpenActivity = onClick,
+                onOpenActivity = cardClick,
                 showPinIcon = !labelled,
                 timeText = timeText,
                 showOverflow = showOverflow
@@ -306,6 +320,8 @@ fun ActivityCard(
             }
         }
     }
+    }
+
 }
 
 /**
