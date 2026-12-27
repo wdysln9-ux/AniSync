@@ -359,7 +359,7 @@ fun RelationItem(
     val imageShape = ExpressiveShapes.mediaCover
     val listStatus = LocalLibraryStatuses.current[relation.id]
     val coverData = relation.cover.url() ?: relation.coverUrl
-    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, relation.id, LocalCoverQuality.current.name, coverData)
+    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, relation.id, com.anisync.android.domain.LocalCoverQuality.current.name, coverData)
     val title = relation.titleUserPreferred
     val open = {
         relation.offerAsHandoff(onList = listStatus)
@@ -457,7 +457,7 @@ fun RecommendationItem(
     val imageShape = ExpressiveShapes.mediaCover
     val listStatus = LocalLibraryStatuses.current[recommendation.id]
     val coverData = recommendation.cover.url() ?: recommendation.coverUrl
-    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, recommendation.id, LocalCoverQuality.current.name, coverData)
+    val cacheKey = TransitionKeys.coverCacheKey(transitionPrefix, recommendation.id, com.anisync.android.domain.LocalCoverQuality.current.name, coverData)
     val title = recommendation.titleUserPreferred
     val isUpvoted = recommendation.userRating == "RATE_UP"
     val isDownvoted = recommendation.userRating == "RATE_DOWN"
