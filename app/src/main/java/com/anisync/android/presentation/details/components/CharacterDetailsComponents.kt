@@ -402,7 +402,6 @@ fun FeaturedMediaItem(
         null
     }
     val coverKey = TransitionKeys.cover(transitionPrefix, mediaId)
-    val titleKey = TransitionKeys.title(transitionPrefix, mediaId)
 
     // Fill the grid cell at a uniform 3:4 cover ratio in a See-all grid; keep the natural
     // fixed width in the horizontal preview rail so cards scroll side by side.
@@ -484,7 +483,7 @@ fun FeaturedMediaItem(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = titleModifier
+            modifier = Modifier
         )
         if (type != null) {
             Text(
