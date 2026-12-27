@@ -1696,7 +1696,7 @@ fun DetailsPageContent(
                     // Following — list of followed users' status for this media
                     if (following.isNotEmpty()) {
                         item(key = "following") {
-                            Column {
+                            Column(modifier = Modifier.animateItem()) {
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
                                 SectionHeader(
                                     title = stringResource(R.string.section_following),
