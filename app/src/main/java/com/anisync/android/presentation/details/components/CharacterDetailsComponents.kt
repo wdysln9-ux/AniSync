@@ -420,14 +420,14 @@ fun FeaturedMediaItem(
     val shared = sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
     val cardModifier = if (shared) {
         with(sharedTransitionScope!!) {
-            modifier
+            Modifier
                 .then(widthModifier)
                 .clip(cardShape)
                 .clickable(onClick = onClick)
                 .then(coverMorphCard(Morphs.titleKey(transitionPrefix, mediaId), animatedVisibilityScope!!, cardShape))
         }
     } else {
-        modifier
+        Modifier
             .then(widthModifier)
             .clip(cardShape)
             .clickable(onClick = onClick)
