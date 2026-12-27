@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.discover.components
 
+import com.anisync.android.presentation.navigation.coverFlight
+
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
