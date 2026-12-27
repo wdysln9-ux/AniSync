@@ -197,5 +197,3 @@ fun AiringEpisodeCard(
 }
 
 }
-
-}
