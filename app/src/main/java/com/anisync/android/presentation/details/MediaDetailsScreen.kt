@@ -1,5 +1,9 @@
 package com.anisync.android.presentation.details
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.translate
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
@@ -569,8 +573,6 @@ fun MediaDetailsScreen(
                                     onVoiceActorClick = navigateToStaffDetails,
                                     onStudioClick = onStudioClick,
                                     onRelatedSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onRelatedSeeAllClick(
                                             state.details.id,
                                             state.details.getTitle(titleLanguage),
@@ -2223,9 +2225,48 @@ private fun HeaderBanner(
 
         // 3. Gradient Overlays (Visual integration)
         if (bannerModel != null) {
-            BannerGradients(themeBackground = themeBackground)
+            BannerGradients(
+                themeBackground = themeBackground,
+                modifier = if (bannerInFlight != null) {
+                    Modifier.graphicsLayer { alpha = if (bannerInFlight()) 0f else 1f }
+                } else Modifier
+            )
         }
     }
+}
+
+/**
+ * The banner fades its own lower edge while it flies above the page's normal banner gradient.
+ * Once landed, the page gradient takes over so the transition does not leave a visible seam.
+ */
+@Composable
+private fun Modifier.flightFade(active: () -> Boolean): Modifier {
+    val fadePx = with(LocalDensity.current) { 130.dp.toPx() }
+    val fade = remember(fadePx) {
+        Brush.verticalGradient(
+            colors = listOf(Color.Black, Color.Transparent),
+            startY = 0f,
+            endY = fadePx
+        )
+    }
+    return this
+        .graphicsLayer {
+            compositingStrategy = if (active()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        }
+        .drawWithContent {
+            drawContent()
+            if (active()) {
+                val top = size.height - fadePx
+                translate(top = top) {
+                    drawRect(
+                        brush = fade,
+                        topLeft = Offset(0f, -top),
+                        size = size,
+                        blendMode = BlendMode.DstIn
+                    )
+                }
+            }
+        }
 }
 
 /** AniList's 100-point score the way the page writes it, 82 as 8.2. */
