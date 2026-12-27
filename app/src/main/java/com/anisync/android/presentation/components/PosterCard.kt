@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.components
 
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
@@ -95,6 +97,7 @@ fun PosterCard(
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val title = item.getTitle(titleLanguage)
     val onEditEntry = LocalLibraryEntryEditor.current
+    val listStatus = LocalLibraryStatuses.current[item.mediaId]
     
     // Use TransitionKeys for consistent key generation
     val coverKey = TransitionKeys.cover(transitionPrefix, item.mediaId)
@@ -113,6 +116,8 @@ fun PosterCard(
                 .fillMaxWidth()
                 .bouncyCombinedClickable(
                     onClick = {
+                        item.offerAsHandoff(onList = listStatus)
+                        MediaHandoffs.offerCoverKey(item.mediaId, cacheKey)
                         morph?.offer()
                         onClick()
                     },
