@@ -398,7 +398,7 @@ fun AniSyncNavHost(
                         onLogoutClick = { }, // Not used for other users
                         onNavigateToSettings = { }, // Not used for other users
                         isOwnProfile = false,
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = { popBack() },
                         onShareCard = { navController.navigate(it) },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
@@ -448,7 +448,7 @@ fun AniSyncNavHost(
                 MediaDetailsScreen(
                     mediaId = details.mediaId,
                     sourceScreen = details.sourceScreen,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onRelationClick = { relationMediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(relationMediaId, "media_details")))
                     },
@@ -513,7 +513,7 @@ fun AniSyncNavHost(
                     MediaRecommendationsGridScreen(
                         mediaId = grid.mediaId,
                         mediaTitle = grid.mediaTitle,
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = { popBack() },
                         onRecommendationClick = { recId ->
                             navController.navigate(Morphs.claim(MediaDetails(recId, "recommendations_grid")))
                         },
@@ -530,8 +530,8 @@ fun AniSyncNavHost(
                 val route: WriteReview = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(route.coverColor) {
                     WriteReviewScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onReviewSaved = { navController.popBackStack() }
+                        onBackClick = { popBack() },
+                        onReviewSaved = { popBack() }
                     )
                 }
             }
@@ -543,14 +543,13 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "anisync://review/{reviewId}" },
                     navDeepLink { uriPattern = "https://anilist.co/review/{reviewId}" },
                     navDeepLink { uriPattern = "https://anilist.co/review/{reviewId}/.*" }
-                ), // Fade only: the review card's banner morphs into the detail hero banner
-                // (shared bounds); a slide would double-move it) { backStackEntry ->
+                )) { backStackEntry ->
                 val route: ReviewDetail = backStackEntry.toRoute()
                 ReviewDetailScreen(
                     reviewId = route.reviewId,
                     sourceScreen = route.sourceScreen,
                     coverColor = route.coverColor,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onUserClick = navigateToUserProfile,
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, "review")))
@@ -573,14 +572,14 @@ fun AniSyncNavHost(
                 popExitTransition = { fadeOut(animationSpec = effectsSpec) + scaleOut(animationSpec = scaleSpec, targetScale = 0.94f) }
             ) {
                 RecapStoryScreen(
-                    onClose = { navController.popBackStack() },
+                    onClose = { popBack() },
                     onOpenStudio = { navController.navigate(it) },
                     onMediaClick = { mediaId -> navController.navigate(Morphs.claim(MediaDetails(mediaId, "recap"))) },
                     onActivityClick = navigateToActivity,
                     onOpenStatistics = {
                         // Popped without saving, or the tab switch keeps the story and its player
                         // in the saved stack, and from the profile's shelf restores it on top again.
-                        navController.popBackStack()
+                        popBack()
                         navController.navigate(Profile) {
                             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                             launchSingleTop = true
@@ -599,7 +598,7 @@ fun AniSyncNavHost(
                 ShareStudioScreen(
                     coverColor = route.coverColor,
                     profileColor = route.profileColor,
-                    onClose = { navController.popBackStack() }
+                    onClose = { popBack() }
                 )
             }
 
@@ -608,7 +607,7 @@ fun AniSyncNavHost(
             // =================================================================
             page<RecentReviews>(transitions) {
                 RecentReviewsScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onReviewClick = { reviewId ->
                         navController.navigate(Morphs.claim(ReviewDetail(reviewId, sourceScreen = "recent_reviews")))
                     },
@@ -626,12 +625,11 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "https://anilist.co/character/{characterId}" },
                     // AniList character URLs with a slug
                     navDeepLink { uriPattern = "https://anilist.co/character/{characterId}/.*" }
-                ), // Fade only: the character image morphs from the cast row / VA card (shared
-                // bounds); a slide would double-move it) { backStackEntry ->
+                )) { backStackEntry ->
                 val character: CharacterDetails = backStackEntry.toRoute()
                 CharacterDetailsScreen(
                     characterId = character.characterId,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.CHARACTER.name, id)) },
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, com.anisync.android.presentation.util.TransitionKeys.CHARACTER)))
@@ -651,12 +649,11 @@ fun AniSyncNavHost(
             page<StaffDetails>(transitions, deepLinks = listOf(
                     navDeepLink { uriPattern = "https://anilist.co/staff/{staffId}" },
                     navDeepLink { uriPattern = "https://anilist.co/staff/{staffId}/.*" }
-                ), // Fade only: the staff image morphs from the staff row (shared bounds);
-                // a slide would double-move it) { backStackEntry ->
+                )) { backStackEntry ->
                 val staff: StaffDetails = backStackEntry.toRoute()
                 StaffDetailsScreen(
                     staffId = staff.staffId,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.STAFF.name, id)) },
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, "staff")))
@@ -680,7 +677,7 @@ fun AniSyncNavHost(
                 val studio: StudioDetails = backStackEntry.toRoute()
                 StudioDetailsScreen(
                     studioId = studio.studioId,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, "studio")))
                     },
@@ -698,7 +695,7 @@ fun AniSyncNavHost(
                 StudioMediaGridScreen(
                     studioId = grid.studioId,
                     studioName = grid.studioName,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, "studio_grid")))
                     },
@@ -715,7 +712,7 @@ fun AniSyncNavHost(
                 StaffMediaGridScreen(
                     staffId = grid.staffId,
                     staffName = grid.staffName,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, "staff_grid")))
                     },
@@ -735,7 +732,7 @@ fun AniSyncNavHost(
                 StaffProductionMediaGridScreen(
                     staffId = grid.staffId,
                     staffName = grid.staffName,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, "staff_production_grid")))
                     },
@@ -754,7 +751,7 @@ fun AniSyncNavHost(
                 if (sectionGrid.sectionType == "favorites") {
                     FavoritesGridScreen(
                         sectionTitle = sectionGrid.sectionTitle,
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = { popBack() },
                         onMediaClick = { mediaId ->
                             navController.navigate(Morphs.claim(MediaDetails(mediaId, "sectiongrid")))
                         },
@@ -765,7 +762,7 @@ fun AniSyncNavHost(
                     SectionGridScreen(
                         sectionTitle = sectionGrid.sectionTitle,
                         sectionType = sectionGrid.sectionType,
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = { popBack() },
                         onMediaClick = { mediaId ->
                             navController.navigate(Morphs.claim(MediaDetails(mediaId, "sectiongrid")))
                         },
@@ -784,7 +781,7 @@ fun AniSyncNavHost(
                     MediaRelationsGridScreen(
                         mediaId = grid.mediaId,
                         mediaTitle = grid.mediaTitle,
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = { popBack() },
                         onRelationClick = { relationMediaId ->
                             navController.navigate(Morphs.claim(MediaDetails(relationMediaId, "relations_grid")))
                         },
@@ -804,7 +801,7 @@ fun AniSyncNavHost(
                         mediaTitle = route.mediaTitle,
                         totalEpisodes = route.totalEpisodes,
                         coverUrl = route.coverUrl,
-                        onBackClick = { navController.popBackStack() }
+                        onBackClick = { popBack() }
                     )
                 }
             }
@@ -817,7 +814,7 @@ fun AniSyncNavHost(
                 CharacterMediaGridScreen(
                     characterId = grid.characterId,
                     characterName = grid.characterName,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, com.anisync.android.presentation.util.TransitionKeys.CHARACTER_GRID)))
                     },
@@ -853,7 +850,7 @@ fun AniSyncNavHost(
                 ForumCategoryScreen(
                     categoryId = route.categoryId,
                     categoryName = route.categoryName,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onThreadClick = { threadId, threadTitle ->
                         navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle)))
                     },
@@ -888,7 +885,7 @@ fun AniSyncNavHost(
                             // A direct AniList /comment/{id} deep link must open the focused
                             // comment view just like tapping Comment from a user's profile.
                             commentDetailMode = route.commentDetailMode || route.commentId != 0,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { popBack() },
                             onOpenThread = { threadId, threadTitle ->
                                 navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle)))
                             },
@@ -919,7 +916,7 @@ fun AniSyncNavHost(
                     ActivityDetailScreen(
                         activityId = route.activityId,
                         targetReplyId = if (route.targetReplyId != 0) route.targetReplyId else null,
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = { popBack() },
                         onUserClick = navigateToUserProfile,
                         onEditActivity = {
                             navController.navigate(EditActivity(it, profileColor = route.profileColor))
@@ -935,8 +932,8 @@ fun AniSyncNavHost(
                 val route: EditActivity = backStackEntry.toRoute()
                 ProfileColorThemeOverride(route.profileColor) {
                     EditActivityScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onSaved = { navController.popBackStack() }
+                        onBackClick = { popBack() },
+                        onSaved = { popBack() }
                     )
                 }
             }
@@ -946,8 +943,8 @@ fun AniSyncNavHost(
             // =================================================================
             page<CreateStatus>(transitions) {
                 CreateStatusScreen(
-                    onBackClick = { navController.popBackStack() },
-                    onPosted = { navController.popBackStack() }
+                    onBackClick = { popBack() },
+                    onPosted = { popBack() }
                 )
             }
 
@@ -959,7 +956,7 @@ fun AniSyncNavHost(
                 )) {
                 NotificationsListDetail(
                     navController = navController,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onSettingsClick = { navController.navigate(SettingsNotifications) },
                 )
             }
@@ -971,7 +968,7 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "anisync://calendar" }
                 )) {
                 CalendarScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, "calendar")))
                     }
@@ -983,7 +980,7 @@ fun AniSyncNavHost(
             // =================================================================
             page<Notes>(transitions) {
                 NotesJournalScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onMediaClick = { mediaId ->
                         navController.navigate(Morphs.claim(MediaDetails(mediaId, "notes")))
                     }
@@ -996,7 +993,7 @@ fun AniSyncNavHost(
             // Local offline notes
             page<LocalNotes>(transitions) {
                 LocalNotesScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onOpenNote = { noteId, openInEditMode -> navController.navigate(LocalNoteDetail(noteId, openInEditMode)) }
                 )
             }
@@ -1006,7 +1003,7 @@ fun AniSyncNavHost(
                 LocalNoteDetailScreenRoute(
                     noteId = route.noteId,
                     openInEditMode = route.openInEditMode,
-                    onBack = { navController.popBackStack() }
+                    onBack = { popBack() }
                 )
             }
 
@@ -1015,8 +1012,8 @@ fun AniSyncNavHost(
                 val route: CreateThread = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(route.coverColor) {
                     ForumThreadInputScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onThreadCreated = { navController.popBackStack() }
+                        onBackClick = { popBack() },
+                        onThreadCreated = { popBack() }
                     )
                 }
             }
@@ -1029,8 +1026,8 @@ fun AniSyncNavHost(
                 MediaArtworkThemeOverride(route.coverColor) {
                     ProfileColorThemeOverride(route.profileColor) {
                         EditThreadBodyScreen(
-                            onBackClick = { navController.popBackStack() },
-                            onSaved = { navController.popBackStack() }
+                            onBackClick = { popBack() },
+                            onSaved = { popBack() }
                         )
                     }
                 }
@@ -1044,7 +1041,7 @@ fun AniSyncNavHost(
                 MediaArtworkThemeOverride(route.coverColor) {
                     ForumMediaThreadsScreen(
                         mediaTitle = route.mediaTitle,
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = { popBack() },
                         onThreadClick = { threadId, threadTitle ->
                             navController.navigate(Morphs.claim(ForumThreadDetail(threadId, threadTitle, coverColor = route.coverColor)))
                         },
@@ -1075,14 +1072,14 @@ fun AniSyncNavHost(
             page<Settings>(transitions) {
                 SettingsListDetail(
                     navController = navController,
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // General settings
             page<SettingsGeneral>(transitions) {
                 GeneralScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onNavigateToLanguage = { navController.navigate(SettingsLanguage) }
                 )
             }
@@ -1090,14 +1087,14 @@ fun AniSyncNavHost(
             // Look and Feel Settings
             page<SettingsLookAndFeel>(transitions) {
                 LookAndFeelScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // App language picker
             page<SettingsLanguage>(transitions) {
                 LanguageScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
@@ -1109,21 +1106,21 @@ fun AniSyncNavHost(
                             popUpTo(0) { inclusive = true }
                         }
                     },
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // CloudStream provider repositories and extension manager
             page<SettingsCloudStream>(transitions) {
                 CloudStreamSettingsScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // CloudStream viewing history
             page<SettingsHistory>(transitions) {
                 HistorySettingsScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onMediaClick = { mediaId -> navController.navigate(Morphs.claim(MediaDetails(mediaId, "watch_history"))) }
                 )
             }
@@ -1131,13 +1128,13 @@ fun AniSyncNavHost(
             // Notifications Settings
             page<SettingsNotifications>(transitions) {
                 NotificationsScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             page<SettingsRecaps>(transitions) {
                 RecapsScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onOpenNotifications = { navController.navigate(SettingsNotifications) }
                 )
             }
@@ -1145,21 +1142,21 @@ fun AniSyncNavHost(
             // Storage Settings
             page<SettingsStorage>(transitions) {
                 StorageScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // Data Usage Settings
             page<SettingsDataUsage>(transitions) {
                 DataUsageScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // About Settings
             page<SettingsAbout>(transitions) {
                 AboutScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onNavigateToOpenSourceLicenses = { navController.navigate(SettingsOpenSourceLicenses) },
                     onNavigateToAcknowledgments = { navController.navigate(SettingsAcknowledgments) },
                     onNavigateToLinks = { navController.navigate(SettingsLinks) },
@@ -1170,42 +1167,42 @@ fun AniSyncNavHost(
             // Support AniSync
             page<SettingsSupport>(transitions) {
                 SupportScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // Open Source Licenses
             page<SettingsOpenSourceLicenses>(transitions) {
                 OpenSourceLicensesScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // Acknowledgments
             page<SettingsAcknowledgments>(transitions) {
                 AcknowledgmentsScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // Updates Screen
             page<SettingsUpdates>(transitions) {
                 UpdatesScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // Links Screen
             page<SettingsLinks>(transitions) {
                 LinksScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // Developer Tools (debug builds only — route is only navigated to from debug UI)
             page<SettingsDeveloperTools>(transitions) {
                 DeveloperToolsScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onFontPlaygroundClick = { navController.navigate(SettingsFontPlayground) },
                     onRecapBuilderClick = { navController.navigate(SettingsRecapBuilder) }
                 )
@@ -1214,14 +1211,14 @@ fun AniSyncNavHost(
             // Font Playground (debug builds only — route is only navigated to from debug UI)
             page<SettingsFontPlayground>(transitions) {
                 FontSettingsScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
 
             // Recap builder (Developer Tools)
             page<SettingsRecapBuilder>(transitions) {
                 RecapBuilderScreen(
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = { popBack() },
                     onOpenStory = { navController.navigate(it) }
                 )
             }
@@ -1229,7 +1226,7 @@ fun AniSyncNavHost(
             // Media upload host config
             page<SettingsMediaUpload>(transitions) {
                 MediaUploadSettingsScreen(
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { popBack() }
                 )
             }
         }
@@ -1252,39 +1249,7 @@ fun AniSyncNavHost(
                     }
                 )
             }
-        }
-    }
-}
- }
-                )
-            }
-
-            // Media upload host config
-            page<SettingsMediaUpload>(transitions) {
-                MediaUploadSettingsScreen(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-        }
-
-            entryEditorState.editingEntry?.let { entry ->
-                EditLibraryEntrySheet(
-                    entry = entry,
-                    titleLanguage = entryEditorState.titleLanguage,
-                    scoreFormat = entryEditorState.userScoreFormat,
-                    availableCustomLists = entryEditorState.customListNames,
-                    advancedScoringCategories = entryEditorState.advancedScoringCategories,
-                    onDismiss = { entryEditorViewModel.onAction(LibraryAction.DismissEditor) },
-                    onSave = { updatedEntry ->
-                        entryEditorViewModel.onAction(LibraryAction.UpdateEntry(updatedEntry))
-                        entryEditorViewModel.onAction(LibraryAction.DismissEditor)
-                    },
-                    onDelete = {
-                        entryEditorViewModel.onAction(LibraryAction.DeleteEntry(entry.id, entry.mediaId))
-                        entryEditorViewModel.onAction(LibraryAction.DismissEditor)
-                    }
-                )
-            }
+            pushBack.Register()
         }
     }
 }
