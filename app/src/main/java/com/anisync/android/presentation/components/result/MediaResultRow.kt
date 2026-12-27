@@ -8,6 +8,7 @@ import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.util.TransitionKeys
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -311,6 +312,7 @@ fun StudioResultRow(
  * Cover, content and action in the queue row's proportions: the cover sits 10dp from every edge,
  * the title takes two real lines at the top and [band] is pinned to the bottom of the column.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ResultRowFrame(
     title: String,
@@ -369,6 +371,7 @@ private fun ResultRowFrame(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun CompactRowFrame(
     title: String,
