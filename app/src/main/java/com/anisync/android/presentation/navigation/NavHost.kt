@@ -5,7 +5,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -214,67 +213,40 @@ fun AniSyncNavHost(
         ) + fadeOut(animationSpec = fastEffectsSpec)
     }
 
-    // ---- Detail push/pop (parallax + scale) ---------------------------------
-    // PixelPlayer-inspired motion. Names preserved (`sharedAxisZ*`) so existing
-    // callsites stay; the bodies now produce parallax-slide + scale rather than
-    // the prior pure Z-axis (scale-only) transition.
+    // ---- Detail push/pop: original AniSync spring-driven parallax ----------------
+    // A push covers the current page; the covered page moves a quarter width.
+    // Back navigation is the exact reverse, without extra scale/fade layers.
 
-    fun sharedAxisZEnter(): EnterTransition {
-        // Push: incoming screen slides in from the right edge.
-        return slideInHorizontally(
+    fun sharedAxisZEnter(): EnterTransition =
+        slideInHorizontally(
             animationSpec = spatialSpec,
             initialOffsetX = { it }
-        ) + fadeIn(animationSpec = effectsSpec)
-    }
-
-    fun sharedAxisZExit(): ExitTransition {
-        // Push: outgoing screen drifts left a third of its width (parallax) and fades.
-        return slideOutHorizontally(
-            animationSpec = spatialSpec,
-            targetOffsetX = { -it / 3 }
-        ) + fadeOut(animationSpec = effectsSpec)
-    }
-
-    fun sharedAxisZPopEnter(): EnterTransition {
-        // Pop: re-entering screen slides from the parallax position back to its
-        // place, with a slight zoom-in for depth.
-        return slideInHorizontally(
-            animationSpec = spatialSpec,
-            initialOffsetX = { -it / 3 }
-        ) + scaleIn(
-            animationSpec = scaleSpec,
-            initialScale = 0.9f
         )
-    }
 
-    fun sharedAxisZPopExit(): ExitTransition {
-        // Pop: outgoing detail slides off to the right and scales down for depth.
-        return slideOutHorizontally(
+    fun sharedAxisZExit(): ExitTransition =
+        slideOutHorizontally(
+            animationSpec = spatialSpec,
+            targetOffsetX = { it / 4 }
+        )
+
+    fun sharedAxisZPopEnter(): EnterTransition =
+        slideInHorizontally(
+            animationSpec = spatialSpec,
+            initialOffsetX = { -it / 4 }
+        )
+
+    fun sharedAxisZPopExit(): ExitTransition =
+        slideOutHorizontally(
             animationSpec = spatialSpec,
             targetOffsetX = { it }
-        ) + scaleOut(
-            animationSpec = scaleSpec,
-            targetScale = 0.75f
         )
-    }
 
-    // ---- Predictive back on a detail -----------------------------------------
-    // The gesture scrubs this transition, so the page shrinks and drifts away from the edge the
-    // swipe started on. It stays opaque for most of the drag and only fades once the pop commits.
-
+    // Predictive back follows the edge gesture across the page, like original AniSync.
     fun predictivePopExit(swipeEdge: Int): ExitTransition {
         val direction = if (swipeEdge == BackEventCompat.EDGE_RIGHT) -1 else 1
-        return scaleOut(
-            animationSpec = scaleSpec,
-            targetScale = 0.9f
-        ) + slideOutHorizontally(
+        return slideOutHorizontally(
             animationSpec = spatialSpec,
-            targetOffsetX = { it * direction / 8 }
-        ) + fadeOut(
-            animationSpec = keyframes {
-                durationMillis = 350
-                1f at 250
-            }
+            targetOffsetX = { it * direction }
         )
     }
 
