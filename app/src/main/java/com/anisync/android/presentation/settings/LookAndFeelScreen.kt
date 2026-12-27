@@ -79,6 +79,7 @@ import com.anisync.android.data.AppIcon
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.AvatarShape
 import com.anisync.android.data.DisplaySize
+import com.anisync.android.data.MotionStyle
 import com.anisync.android.data.NavBarStyle
 import com.anisync.android.data.ThemeMode
 import com.anisync.android.data.WhatsNewItem
@@ -286,6 +287,37 @@ fun LookAndFeelScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
+
+        SettingsSectionLabel("Motion")
+        SettingsGroup {
+            SettingsBlock(modifier = Modifier.selectableGroup()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MotionStyle.entries.forEach { style ->
+                        SettingsChoiceTile(
+                            selected = uiState.motionStyle == style,
+                            onClick = { viewModel.onAction(SettingsAction.SetMotionStyle(style)) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(vertical = 12.dp)
+                            ) {
+                                Text(
+                                    text = if (style == MotionStyle.EXPRESSIVE) "Expressive" else "Standard",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Text(
+                                    text = if (style == MotionStyle.EXPRESSIVE) "Gerakan lebih hidup" else "Gerakan lebih tenang",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         SettingsSectionLabel(stringResource(R.string.settings_section_color))
         SettingsGroup {
