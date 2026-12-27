@@ -1121,7 +1121,7 @@ fun DetailsPageContent(
 
     // Load each independent tab only when the viewer opens it, matching the original
     // page's progressive requests instead of starting every secondary request on entry.
-    LaunchedEffect(effectiveTab, effectiveCastSection, details.id) {
+    LaunchedEffect(effectiveTab, effectiveCastSection, details.id, details.idMal, details.type) {
         when (effectiveTab) {
             DetailsTab.CAST -> when (effectiveCastSection) {
                 CastSection.CHARACTERS -> onEnsureCastLoaded()
