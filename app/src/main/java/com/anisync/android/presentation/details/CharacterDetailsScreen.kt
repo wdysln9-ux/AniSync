@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -562,13 +564,18 @@ private fun CharacterDetailsContent(
                         key = { "actor_${it.first.id}" },
                         rowModifier = gutter.padding(bottom = 12.dp)
                     ) { (actor, count) ->
+                        val morph = rememberMorphSource(Morphs.STAFF, actor.id, "character_voice_actors")
                         VoiceActorRow(
                             name = actor.getName(titleLanguage),
                             nativeName = actor.nameNative,
                             language = actor.language,
                             titleCount = count,
                             imageUrl = actor.imageUrl,
-                            onClick = { onStaffClick(actor.id) },
+                            onClick = {
+                                morph?.offer()
+                                onStaffClick(actor.id)
+                            },
+                            morphKey = morph?.key,
                             modifier = Modifier.weight(1f)
                         )
                     }
