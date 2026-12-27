@@ -1,5 +1,11 @@
 package com.anisync.android.presentation.components
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
+import com.anisync.android.presentation.util.TransitionKeys
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -110,15 +116,22 @@ private fun MediaLinkCard(
         ?.compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
         ?: MaterialTheme.colorScheme.surfaceContainerLowest
     val outline = (coverColor ?: accent).copy(alpha = 0.45f)
+    val source = rememberSaveable(block.type, block.id) { Morphs.nextInlineSource() }
+    val morph = rememberMorphSource(Morphs.TITLE, block.id, source, enabled = block.id > 0)
+    val coverKey = remember(source, block.id) { TransitionKeys.cover(source, block.id) }
 
     Row(
         modifier = modifier
             .widthIn(max = MediaCardMaxWidth)
             .fillMaxWidth()
+            .morphCard(morph?.key, CardShape)
             .clip(CardShape)
             .background(container)
             .border(1.dp, outline, CardShape)
-            .clickable { onLinkClick(block.url) }
+            .clickable {
+                morph?.offer()
+                onLinkClick(block.url)
+            }
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -129,6 +142,11 @@ private fun MediaLinkCard(
             accent = accent,
             modifier = Modifier
                 .size(MediaCoverWidth, MediaCoverHeight)
+                .then(
+                    if (morph != null && preview?.imageUrl != null) {
+                        Modifier.coverFlight(coverKey, PosterShape)
+                    } else Modifier
+                )
                 .clip(RoundedCornerShape(10.dp))
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -177,14 +195,26 @@ private fun ProfileLinkCard(
     val accent = typeColor(block.type)
     val title = preview?.title ?: block.displayTitle
     val isUser = block.type.equals("user", ignoreCase = true)
+    val kind = when (block.type.lowercase()) {
+        "character" -> Morphs.CHARACTER
+        "staff" -> Morphs.STAFF
+        "user" -> Morphs.USER
+        else -> null
+    }
+    val source = rememberSaveable(block.type, block.id) { Morphs.nextInlineSource() }
+    val morph = if (kind != null && block.id > 0) rememberMorphSource(kind, block.id, source) else null
 
     Column(
         modifier = modifier
             .width(ProfileCardWidth)
+            .morphCard(morph?.key, CardShape)
             .clip(CardShape)
             .background(accent.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest))
             .border(1.dp, accent.copy(alpha = 0.40f), CardShape)
-            .clickable { onLinkClick(block.url) }
+            .clickable {
+                morph?.offer()
+                onLinkClick(block.url)
+            }
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -241,12 +271,18 @@ private fun ActivityLinkChip(
     modifier: Modifier = Modifier
 ) {
     val accent = typeColor("activity")
+    val source = rememberSaveable(block.type, block.id) { Morphs.nextInlineSource() }
+    val morph = rememberMorphSource(Morphs.ACTIVITY, block.id, source, enabled = block.id > 0)
     Row(
         modifier = modifier
+            .morphCard(morph?.key, CardShape, accent.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest))
             .clip(CardShape)
             .background(accent.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest))
             .border(1.dp, accent.copy(alpha = 0.40f), CardShape)
-            .clickable { onLinkClick(block.url) }
+            .clickable {
+                morph?.offer()
+                onLinkClick(block.url)
+            }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
