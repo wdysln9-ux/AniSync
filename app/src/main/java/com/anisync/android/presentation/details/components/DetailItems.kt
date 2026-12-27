@@ -394,18 +394,15 @@ fun RelationItem(
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-            with(sharedTransitionScope) {
-                imageSizeModifier
-                    .coverFlight(
+            imageSizeModifier
+                .coverFlight(
                         TransitionKeys.cover(transitionPrefix, relation.id),
                         sharedTransitionScope,
                         animatedVisibilityScope,
                         imageShape
-                    )
-                    .clip(imageShape)
-                    .background(Color.Transparent)
-            }
+                )
+                .clip(imageShape)
+                .background(Color.Transparent)
         } else {
             imageSizeModifier
                 .clip(imageShape)
@@ -448,6 +445,7 @@ fun RelationItem(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun RecommendationItem(
     recommendation: RecommendedMedia,
@@ -500,6 +498,7 @@ fun RecommendationItem(
     ) {
         Box(
             modifier = imageSizeModifier
+                .coverFlight(TransitionKeys.cover(transitionPrefix, recommendation.id), imageShape)
                 .clip(imageShape)
                 .background(MaterialTheme.colorScheme.background)
         ) {
@@ -584,7 +583,7 @@ fun RecommendationItem(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun VoicedCharacterItem(
     voicedCharacter: VoicedCharacter,
