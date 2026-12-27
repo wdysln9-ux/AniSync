@@ -110,6 +110,7 @@ import androidx.compose.ui.semantics.semantics
 import com.anisync.android.domain.MainTab
 import com.anisync.android.presentation.navigation.Library
 import com.anisync.android.presentation.navigation.MediaDetails
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.Profile
 import com.anisync.android.presentation.navigation.SettingsSupport
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
@@ -363,7 +364,7 @@ private fun MainNavHost(
         navController = navController,
         startDestination = startDestination,
         onMediaClick = { mediaId, sourceScreen ->
-            navController.navigateSafely(MediaDetails(mediaId, sourceScreen))
+            navController.navigateSafely(Morphs.claim(MediaDetails(mediaId, sourceScreen)))
         },
         modifier = modifier
     )
