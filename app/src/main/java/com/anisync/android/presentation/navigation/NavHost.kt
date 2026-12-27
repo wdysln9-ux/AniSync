@@ -1,19 +1,12 @@
 package com.anisync.android.presentation.navigation
 
-import androidx.activity.BackEventCompat
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import com.anisync.android.presentation.library.components.EditLibraryEntrySheet
 import com.anisync.android.presentation.library.LibraryViewModel
 import com.anisync.android.presentation.library.LibraryAction
@@ -27,14 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import com.anisync.android.presentation.share.studio.ShareStudioScreen
@@ -108,6 +99,7 @@ import com.anisync.android.presentation.settings.UpdatesScreen
 import com.anisync.android.presentation.util.AniLinkCallbacks
 import com.anisync.android.presentation.util.LocalAniLinkCallbacks
 import com.anisync.android.presentation.util.LocalMainNavBarInset
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 
 // =============================================================================
 // TAB ORDER HELPER
@@ -175,82 +167,43 @@ fun AniSyncNavHost(
         )
     }
 
-    // =============================================================================
-    // MATERIAL 3 MOTION SPECS (Memoized)
-    // =============================================================================
     val motionScheme = MaterialTheme.motionScheme
+    val adaptive = LocalAdaptiveInfo.current
+    val allowFullScreenMorph by rememberUpdatedState(!adaptive.supportsTwoPane)
+    val hasRail by rememberUpdatedState(!adaptive.isCompact && !adaptive.isCompactHeight)
+    val coverViewports = remember(navController) { CoverViewports(navController) }
+    val coverMorph = remember { CoverMorph() }
 
-    // Default specs — used for the deliberate detail push/pop motion.
-    val spatialSpec = remember(motionScheme) { motionScheme.slowSpatialSpec<IntOffset>() }
-    val scaleSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<Float>() }
-    val effectsSpec = remember(motionScheme) { motionScheme.defaultEffectsSpec<Float>() }
-
-    // Fast specs — used for tab-to-tab switching to keep the bottom bar feeling snappy.
-    val fastSpatialSpec = remember(motionScheme) { motionScheme.fastSpatialSpec<IntOffset>() }
-    val fastEffectsSpec = remember(motionScheme) { motionScheme.fastEffectsSpec<Float>() }
-
-    // Tab slide offset (small, since the X-axis is for sibling tabs not full pushes).
-    val sharedAxisOffsetFraction = 0.20f
-
-    // =============================================================================
-    // TRANSITION HELPERS
-    // =============================================================================
-
-    // ---- Tab transitions (X-axis, fast) -------------------------------------
-    fun sharedAxisXEnter(forward: Boolean): EnterTransition {
-        val offsetMultiplier = if (forward) 1 else -1
-        return slideInHorizontally(
-            animationSpec = fastSpatialSpec,
-            initialOffsetX = { (it * sharedAxisOffsetFraction * offsetMultiplier).toInt() }
-        ) + fadeIn(animationSpec = fastEffectsSpec)
-    }
-
-    fun sharedAxisXExit(forward: Boolean): ExitTransition {
-        val offsetMultiplier = if (forward) -1 else 1
-        return slideOutHorizontally(
-            animationSpec = fastSpatialSpec,
-            targetOffsetX = { (it * sharedAxisOffsetFraction * offsetMultiplier).toInt() }
-        ) + fadeOut(animationSpec = fastEffectsSpec)
-    }
-
-    // ---- Detail push/pop: original AniSync spring-driven parallax ----------------
-    // A push covers the current page; the covered page moves a quarter width.
-    // Back navigation is the exact reverse, without extra scale/fade layers.
-
-    fun sharedAxisZEnter(): EnterTransition =
-        slideInHorizontally(
-            animationSpec = spatialSpec,
-            initialOffsetX = { it }
-        )
-
-    fun sharedAxisZExit(): ExitTransition =
-        slideOutHorizontally(
-            animationSpec = spatialSpec,
-            targetOffsetX = { -it / 4 }
-        )
-
-    fun sharedAxisZPopEnter(): EnterTransition =
-        slideInHorizontally(
-            animationSpec = spatialSpec,
-            initialOffsetX = { -it / 4 }
-        )
-
-    fun sharedAxisZPopExit(): ExitTransition =
-        slideOutHorizontally(
-            animationSpec = spatialSpec,
-            targetOffsetX = { it }
-        )
-
-    // Predictive back follows the edge gesture across the page, like original AniSync.
-    fun predictivePopExit(swipeEdge: Int): ExitTransition {
-        val direction = if (swipeEdge == BackEventCompat.EDGE_RIGHT) -1 else 1
-        return slideOutHorizontally(
-            animationSpec = spatialSpec,
-            targetOffsetX = { it * direction }
-        )
-    }
-
-    SharedTransitionLayout(modifier = modifier) {
+    SharedTransitionLayout(modifier = modifier.coverViewportOrigin(coverViewports)) {
+        val sharedScope = this
+        val morphKeys = remember { EntryMorphKeys() }
+        val transitions = remember(motionScheme, navController, sharedScope) {
+            AppTransitions(
+                scheme = motionScheme,
+                currentEntryId = { navController.currentBackStackEntry?.id },
+                morphKey = { if (allowFullScreenMorph) morphKeys.of(it) else null },
+                onMorph = { entry, opening ->
+                    if (allowFullScreenMorph) {
+                        morphKeys.of(entry)?.let {
+                            coverMorph.start(it, opening, turning = sharedScope.isTransitionActive)
+                        }
+                    }
+                },
+                settingsInRail = { hasRail },
+            )
+        }
+        SideEffect {
+            coverViewports.landingEntryId = { if (sharedScope.isTransitionActive) transitions.move?.to else null }
+            coverViewports.landingClipWeight = {
+                val move = if (sharedScope.isTransitionActive) transitions.move else null
+                if (move != null && move.morph) {
+                    val alpha = coverMorph.activeHandoverAlpha()
+                    if (alpha == null) 1f else if (move.deeper) alpha else 1f - alpha
+                } else 1f
+            }
+        }
+        val pushBack = rememberPushBack(navController, transitions)
+        val popBack: () -> Unit = remember(pushBack) { { pushBack.pop() } }
         // Provide centralized link routing callbacks so any screen can navigate
         // in-app when a recognizable AniList URL is clicked (forum posts, etc.)
         val aniLinkCallbacks = remember(navController) {
@@ -309,6 +262,8 @@ fun AniSyncNavHost(
             navController = navController,
             startDestination = startDestination,
             modifier = Modifier,
+            predictivePopEnterTransition = { swipeEdge -> with(transitions) { predictivePopEnter(swipeEdge) } },
+            predictivePopExitTransition = { swipeEdge -> with(transitions) { predictivePopExit(swipeEdge) } },
             // A back gesture never reads a destination's own pop transitions, only these. Each
             // mirrors what that destination does on a plain pop, except that a detail follows the
             // edge the swipe started from.
@@ -333,12 +288,7 @@ fun AniSyncNavHost(
             // LOGIN SCREEN
             // =================================================================
             // Full slide transitions for authentication flow
-            composable<Login>(
-                enterTransition = { sharedAxisXEnter(forward = true) },
-                exitTransition = { sharedAxisXExit(forward = true) },
-                popEnterTransition = { sharedAxisXEnter(forward = false) },
-                popExitTransition = { sharedAxisXExit(forward = false) }
-            ) {
+            tab<Login>(transitions) {
                 LoginScreen()
             }
 
@@ -347,24 +297,7 @@ fun AniSyncNavHost(
             // =================================================================
             // Tab navigation uses directional awareness for natural feel
 
-            composable<Library>(
-                enterTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = initialState.destination.route,
-                        toRoute = Library::class.qualifiedName
-                    )
-                    sharedAxisXEnter(forward = !forward)
-                },
-                exitTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = Library::class.qualifiedName,
-                        toRoute = targetState.destination.route
-                    )
-                    sharedAxisXExit(forward = forward)
-                },
-                popEnterTransition = { sharedAxisXEnter(forward = false) },
-                popExitTransition = { sharedAxisXExit(forward = false) }
-            ) {
+            tab<Library>(transitions) {
                 // Optimization: Memoize the callback to prevent unnecessary recompositions of LibraryScreen
                 val onLibraryMediaClick = remember(onMediaClick) { 
                     { mediaId: Int -> onMediaClick(mediaId, "library") } 
@@ -392,27 +325,9 @@ fun AniSyncNavHost(
                 )
             }
 
-            composable<Discover>(
-                deepLinks = listOf(
+            tab<Discover>(transitions, deepLinks = listOf(
                     navDeepLink { uriPattern = "anisync://discover" }
-                ),
-                enterTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = initialState.destination.route,
-                        toRoute = Discover::class.qualifiedName
-                    )
-                    sharedAxisXEnter(forward = forward)
-                },
-                exitTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = Discover::class.qualifiedName,
-                        toRoute = targetState.destination.route
-                    )
-                    sharedAxisXExit(forward = forward)
-                },
-                popEnterTransition = { sharedAxisXEnter(forward = false) },
-                popExitTransition = { sharedAxisXExit(forward = false) }
-            ) {
+                )) {
                 DiscoverListDetail(
                     navController = navController,
                     // The section prefix rides through as MediaDetails.sourceScreen so the
@@ -427,48 +342,14 @@ fun AniSyncNavHost(
             // FEED TAB - Shared Axis X (Horizontal)
             // =================================================================
 
-            composable<Feed>(
-                enterTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = initialState.destination.route,
-                        toRoute = Feed::class.qualifiedName
-                    )
-                    sharedAxisXEnter(forward = forward)
-                },
-                exitTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = Feed::class.qualifiedName,
-                        toRoute = targetState.destination.route
-                    )
-                    sharedAxisXExit(forward = forward)
-                },
-                popEnterTransition = { sharedAxisXEnter(forward = false) },
-                popExitTransition = { sharedAxisXExit(forward = false) }
-            ) {
+            tab<Feed>(transitions) {
                 FeedListDetail(
                     navController = navController,
                     onActivityClickFullScreen = navigateToActivity,
                 )
             }
 
-            composable<Profile>(
-                enterTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = initialState.destination.route,
-                        toRoute = Profile::class.qualifiedName
-                    )
-                    sharedAxisXEnter(forward = forward)
-                },
-                exitTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = Profile::class.qualifiedName,
-                        toRoute = targetState.destination.route
-                    )
-                    sharedAxisXExit(forward = forward)
-                },
-                popEnterTransition = { sharedAxisXEnter(forward = false) },
-                popExitTransition = { sharedAxisXExit(forward = false) }
-            ) {
+            tab<Profile>(transitions) {
                 // Optimization: Memoize callbacks
                 val onProfileMediaClick = remember(onMediaClick) { 
                     { mediaId: Int -> onMediaClick(mediaId, "profile") } 
@@ -528,12 +409,7 @@ fun AniSyncNavHost(
                 )
             }
 
-            composable<UserProfile>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() },
-                deepLinks = listOf(
+            page<UserProfile>(transitions, deepLinks = listOf(
                     navDeepLink { uriPattern = "anisync://user/{username}" },
                     navDeepLink { uriPattern = "https://anilist.co/user/{username}" },
                     // The segment after the name picks the tab, so a shared list link opens that list
@@ -541,8 +417,7 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "https://anilist.co/user/{username}/{tab}/{section}" },
                     navDeepLink { uriPattern = "https://anilist.co/user/{username}/{tab}/{section}/.*" },
                     navDeepLink { uriPattern = "https://anilist.co/user/{username}/.*" }
-                )
-            ) {
+                )) {
                 val onProfileMediaClick = remember(onMediaClick) { 
                     { mediaId: Int -> onMediaClick(mediaId, "user_profile") } 
                 }
@@ -591,24 +466,7 @@ fun AniSyncNavHost(
             // FORUM TAB - Shared Axis X (Horizontal)
             // =================================================================
 
-            composable<Forum>(
-                enterTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = initialState.destination.route,
-                        toRoute = Forum::class.qualifiedName
-                    )
-                    sharedAxisXEnter(forward = forward)
-                },
-                exitTransition = {
-                    val forward = isForwardNavigation(
-                        fromRoute = Forum::class.qualifiedName,
-                        toRoute = targetState.destination.route
-                    )
-                    sharedAxisXExit(forward = forward)
-                },
-                popEnterTransition = { sharedAxisXEnter(forward = false) },
-                popExitTransition = { sharedAxisXExit(forward = false) }
-            ) {
+            tab<Forum>(transitions) {
                 val onThreadClick = remember(navController) {
                     { threadId: Int, threadTitle: String ->
                         navController.navigate(ForumThreadDetail(threadId, threadTitle))
@@ -629,8 +487,7 @@ fun AniSyncNavHost(
             // MEDIA DETAILS SCREEN - Shared Axis Z (Depth)
             // =================================================================
             // Navigating to detail view uses scale+fade for depth perception
-            composable<MediaDetails>(
-                deepLinks = listOf(
+            page<MediaDetails>(transitions, deepLinks = listOf(
                     // Custom app scheme (for widgets, internal links)
                     navDeepLink<MediaDetails>(basePath = "anisync://details"),
                     // AniList anime URLs (e.g., https://anilist.co/anime/16498)
@@ -641,15 +498,10 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "https://anilist.co/manga/{mediaId}" },
                     // AniList manga URLs with a slug or a deeper tab (e.g., https://anilist.co/manga/30002/berserk/stats)
                     navDeepLink { uriPattern = "https://anilist.co/manga/{mediaId}/.*" }
-                ),
-                // Fade only: the shared cover/title/container morph (card → page) carries the
+                ), // Fade only: the shared cover/title/container morph (card → page) carries the
                 // spatial motion. A horizontal slide here competed with that morph — the page
                 // arrived while the cover was still flying. Let the shared bounds own the movement.
-                enterTransition = { fadeIn(animationSpec = effectsSpec) },
-                exitTransition = { fadeOut(animationSpec = effectsSpec) },
-                popEnterTransition = { fadeIn(animationSpec = effectsSpec) },
-                popExitTransition = { fadeOut(animationSpec = effectsSpec) }
-            ) { backStackEntry ->
+                enterTransition = { fadeIn(animationSpec = effectsSpec) }) { backStackEntry ->
                 val details: MediaDetails = backStackEntry.toRoute()
 
                 MediaDetailsScreen(
@@ -718,12 +570,7 @@ fun AniSyncNavHost(
             // =================================================================
             // MEDIA RECOMMENDATIONS GRID - Shared Axis Z (Depth)
             // =================================================================
-            composable<MediaRecommendationsGrid>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<MediaRecommendationsGrid>(transitions) { backStackEntry ->
                 val grid: MediaRecommendationsGrid = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(grid.coverColor) {
                     MediaRecommendationsGridScreen(
@@ -742,12 +589,7 @@ fun AniSyncNavHost(
             // =================================================================
             // WRITE REVIEW EDITOR - Shared Axis Z (Depth)
             // =================================================================
-            composable<WriteReview>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<WriteReview>(transitions) { backStackEntry ->
                 val route: WriteReview = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(route.coverColor) {
                     WriteReviewScreen(
@@ -760,19 +602,13 @@ fun AniSyncNavHost(
             // =================================================================
             // REVIEW DETAIL SCREEN - Fade (banner morph carries the motion)
             // =================================================================
-            composable<ReviewDetail>(
-                deepLinks = listOf(
+            page<ReviewDetail>(transitions, deepLinks = listOf(
                     navDeepLink { uriPattern = "anisync://review/{reviewId}" },
                     navDeepLink { uriPattern = "https://anilist.co/review/{reviewId}" },
                     navDeepLink { uriPattern = "https://anilist.co/review/{reviewId}/.*" }
-                ),
-                // Fade only: the review card's banner morphs into the detail hero banner
+                ), // Fade only: the review card's banner morphs into the detail hero banner
                 // (shared bounds); a slide would double-move it, like the media cover did.
-                enterTransition = { fadeIn(animationSpec = effectsSpec) },
-                exitTransition = { fadeOut(animationSpec = effectsSpec) },
-                popEnterTransition = { fadeIn(animationSpec = effectsSpec) },
-                popExitTransition = { fadeOut(animationSpec = effectsSpec) }
-            ) { backStackEntry ->
+                enterTransition = { fadeIn(animationSpec = effectsSpec) }) { backStackEntry ->
                 val route: ReviewDetail = backStackEntry.toRoute()
                 ReviewDetailScreen(
                     reviewId = route.reviewId,
@@ -819,16 +655,10 @@ fun AniSyncNavHost(
                 )
             }
 
-            composable<ShareStudio>(
-                // A recap notification's Share card opens the studio straight on its card.
+            page<ShareStudio>(transitions, // A recap notification's Share card opens the studio straight on its card.
                 deepLinks = listOf(
                     navDeepLink { uriPattern = "anisync://studio/{subject}/{id}?periodKey={periodKey}" }
-                ),
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+                )) { backStackEntry ->
                 val route: ShareStudio = backStackEntry.toRoute()
                 ShareStudioScreen(
                     coverColor = route.coverColor,
@@ -840,12 +670,7 @@ fun AniSyncNavHost(
             // =================================================================
             // RECENT REVIEWS SCREEN - Shared Axis Z (Depth)
             // =================================================================
-            composable<RecentReviews>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<RecentReviews>(transitions) {
                 RecentReviewsScreen(
                     onBackClick = { navController.popBackStack() },
                     onReviewClick = { reviewId ->
@@ -860,20 +685,14 @@ fun AniSyncNavHost(
             // =================================================================
             // CHARACTER DETAILS SCREEN - Shared Axis Z (Depth)
             // =================================================================
-            composable<CharacterDetails>(
-                deepLinks = listOf(
+            page<CharacterDetails>(transitions, deepLinks = listOf(
                     // AniList character URLs (e.g., https://anilist.co/character/40882)
                     navDeepLink { uriPattern = "https://anilist.co/character/{characterId}" },
                     // AniList character URLs with a slug
                     navDeepLink { uriPattern = "https://anilist.co/character/{characterId}/.*" }
-                ),
-                // Fade only: the character image morphs from the cast row / VA card (shared
+                ), // Fade only: the character image morphs from the cast row / VA card (shared
                 // bounds); a slide would double-move it, like the media cover did.
-                enterTransition = { fadeIn(animationSpec = effectsSpec) },
-                exitTransition = { fadeOut(animationSpec = effectsSpec) },
-                popEnterTransition = { fadeIn(animationSpec = effectsSpec) },
-                popExitTransition = { fadeOut(animationSpec = effectsSpec) }
-            ) { backStackEntry ->
+                enterTransition = { fadeIn(animationSpec = effectsSpec) }) { backStackEntry ->
                 val character: CharacterDetails = backStackEntry.toRoute()
                 CharacterDetailsScreen(
                     characterId = character.characterId,
@@ -894,18 +713,12 @@ fun AniSyncNavHost(
             // =================================================================
             // STAFF DETAILS SCREEN - Shared Axis Z (Depth)
             // =================================================================
-            composable<StaffDetails>(
-                deepLinks = listOf(
+            page<StaffDetails>(transitions, deepLinks = listOf(
                     navDeepLink { uriPattern = "https://anilist.co/staff/{staffId}" },
                     navDeepLink { uriPattern = "https://anilist.co/staff/{staffId}/.*" }
-                ),
-                // Fade only: the staff image morphs from the staff row (shared bounds);
+                ), // Fade only: the staff image morphs from the staff row (shared bounds);
                 // a slide would double-move it, like the media cover did.
-                enterTransition = { fadeIn(animationSpec = effectsSpec) },
-                exitTransition = { fadeOut(animationSpec = effectsSpec) },
-                popEnterTransition = { fadeIn(animationSpec = effectsSpec) },
-                popExitTransition = { fadeOut(animationSpec = effectsSpec) }
-            ) { backStackEntry ->
+                enterTransition = { fadeIn(animationSpec = effectsSpec) }) { backStackEntry ->
                 val staff: StaffDetails = backStackEntry.toRoute()
                 StaffDetailsScreen(
                     staffId = staff.staffId,
@@ -926,16 +739,10 @@ fun AniSyncNavHost(
             // =================================================================
             // STUDIO DETAILS SCREEN - Shared Axis Z (Depth)
             // =================================================================
-            composable<StudioDetails>(
-                deepLinks = listOf(
+            page<StudioDetails>(transitions, deepLinks = listOf(
                     navDeepLink { uriPattern = "https://anilist.co/studio/{studioId}" },
                     navDeepLink { uriPattern = "https://anilist.co/studio/{studioId}/.*" }
-                ),
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+                )) { backStackEntry ->
                 val studio: StudioDetails = backStackEntry.toRoute()
                 StudioDetailsScreen(
                     studioId = studio.studioId,
@@ -952,12 +759,7 @@ fun AniSyncNavHost(
             // =================================================================
             // STUDIO MEDIA GRID - Shared Axis Z (Depth)
             // =================================================================
-            composable<StudioMediaGrid>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<StudioMediaGrid>(transitions) { backStackEntry ->
                 val grid: StudioMediaGrid = backStackEntry.toRoute()
                 StudioMediaGridScreen(
                     studioId = grid.studioId,
@@ -974,12 +776,7 @@ fun AniSyncNavHost(
             // =================================================================
             // STAFF MEDIA GRID - Shared Axis Z (Depth)
             // =================================================================
-            composable<StaffMediaGrid>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<StaffMediaGrid>(transitions) { backStackEntry ->
                 val grid: StaffMediaGrid = backStackEntry.toRoute()
                 StaffMediaGridScreen(
                     staffId = grid.staffId,
@@ -999,12 +796,7 @@ fun AniSyncNavHost(
             // =================================================================
             // STAFF PRODUCTION MEDIA GRID - Shared Axis Z (Depth)
             // =================================================================
-            composable<StaffProductionMediaGrid>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<StaffProductionMediaGrid>(transitions) { backStackEntry ->
                 val grid: StaffProductionMediaGrid = backStackEntry.toRoute()
                 StaffProductionMediaGridScreen(
                     staffId = grid.staffId,
@@ -1022,12 +814,7 @@ fun AniSyncNavHost(
             // SECTION GRID SCREEN - Shared Axis Z (Depth)
             // =================================================================
             // Grid view for "See All" uses same depth pattern as Details
-            composable<SectionGrid>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<SectionGrid>(transitions) { backStackEntry ->
                 val sectionGrid: SectionGrid = backStackEntry.toRoute()
 
                 if (sectionGrid.sectionType == "favorites") {
@@ -1057,12 +844,7 @@ fun AniSyncNavHost(
             // =================================================================
             // MEDIA RELATIONS GRID - Shared Axis Z (Depth)
             // =================================================================
-            composable<MediaRelationsGrid>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<MediaRelationsGrid>(transitions) { backStackEntry ->
                 val grid: MediaRelationsGrid = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(grid.coverColor) {
                     MediaRelationsGridScreen(
@@ -1081,12 +863,7 @@ fun AniSyncNavHost(
             // =================================================================
             // MEDIA THEMES (OPENINGS & ENDINGS) - Shared Axis Z (Depth)
             // =================================================================
-            composable<MediaThemes>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<MediaThemes>(transitions) { backStackEntry ->
                 val route: MediaThemes = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(route.coverColor) {
                     MediaThemesScreen(
@@ -1101,12 +878,7 @@ fun AniSyncNavHost(
             // =================================================================
             // CHARACTER MEDIA GRID - Shared Axis Z (Depth)
             // =================================================================
-            composable<CharacterMediaGrid>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<CharacterMediaGrid>(transitions) { backStackEntry ->
                 val grid: CharacterMediaGrid = backStackEntry.toRoute()
                 CharacterMediaGridScreen(
                     characterId = grid.characterId,
@@ -1123,12 +895,7 @@ fun AniSyncNavHost(
             // =================================================================
             // FORUM SEARCH WITH A PRESELECTED CATEGORY OR MEDIA
             // =================================================================
-            composable<ForumSearch>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<ForumSearch>(transitions) { backStackEntry ->
                 val route: ForumSearch = backStackEntry.toRoute()
                 ForumScreen(
                     onThreadClick = { id, title -> navController.navigate(ForumThreadDetail(id, title)) },
@@ -1147,12 +914,7 @@ fun AniSyncNavHost(
             // =================================================================
             // FORUM CATEGORY BROWSE - Shared Axis Z (Depth)
             // =================================================================
-            composable<ForumCategoryBrowse>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<ForumCategoryBrowse>(transitions) { backStackEntry ->
                 val route: ForumCategoryBrowse = backStackEntry.toRoute()
                 ForumCategoryScreen(
                     categoryId = route.categoryId,
@@ -1175,8 +937,7 @@ fun AniSyncNavHost(
             // =================================================================
             // FORUM THREAD DETAIL - Shared Axis Z (Depth)
             // =================================================================
-            composable<ForumThreadDetail>(
-                deepLinks = listOf(
+            page<ForumThreadDetail>(transitions, deepLinks = listOf(
                     navDeepLink<ForumThreadDetail>(basePath = "anisync://forum/thread"),
                     // AniList forum thread URLs (e.g., https://anilist.co/forum/thread/12345)
                     navDeepLink { uriPattern = "https://anilist.co/forum/thread/{threadId}" },
@@ -1184,12 +945,7 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "https://anilist.co/forum/thread/{threadId}/{slug}" },
                     // Comment-anchored URLs
                     navDeepLink { uriPattern = "https://anilist.co/forum/thread/{threadId}/comment/{commentId}" },
-                ),
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+                )) { backStackEntry ->
                 val route: ForumThreadDetail = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(route.coverColor) {
                     ProfileColorThemeOverride(route.profileColor) {
@@ -1221,17 +977,11 @@ fun AniSyncNavHost(
             // =================================================================
             // ACTIVITY DETAIL - Shared Axis Z (Depth)
             // =================================================================
-            composable<ActivityDetail>(
-                deepLinks = listOf(
+            page<ActivityDetail>(transitions, deepLinks = listOf(
                     navDeepLink<ActivityDetail>(basePath = "anisync://activity"),
                     navDeepLink { uriPattern = "https://anilist.co/activity/{activityId}" },
                     navDeepLink { uriPattern = "https://anilist.co/activity/{activityId}/.*" }
-                ),
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+                )) { backStackEntry ->
                 val route: ActivityDetail = backStackEntry.toRoute()
                 ProfileColorThemeOverride(route.profileColor) {
                     ActivityDetailScreen(
@@ -1249,12 +999,7 @@ fun AniSyncNavHost(
             // =================================================================
             // EDIT ACTIVITY - Shared Axis Z (Depth)
             // =================================================================
-            composable<EditActivity>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<EditActivity>(transitions) { backStackEntry ->
                 val route: EditActivity = backStackEntry.toRoute()
                 ProfileColorThemeOverride(route.profileColor) {
                     EditActivityScreen(
@@ -1267,12 +1012,7 @@ fun AniSyncNavHost(
             // =================================================================
             // CREATE STATUS - Shared Axis Z (Depth)
             // =================================================================
-            composable<CreateStatus>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<CreateStatus>(transitions) {
                 CreateStatusScreen(
                     onBackClick = { navController.popBackStack() },
                     onPosted = { navController.popBackStack() }
@@ -1282,15 +1022,9 @@ fun AniSyncNavHost(
             // =================================================================
             // NOTIFICATIONS INBOX - Shared Axis Z (Depth)
             // =================================================================
-            composable<Notifications>(
-                deepLinks = listOf(
+            page<Notifications>(transitions, deepLinks = listOf(
                     navDeepLink { uriPattern = "anisync://notifications" }
-                ),
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+                )) {
                 NotificationsListDetail(
                     navController = navController,
                     onBackClick = { navController.popBackStack() },
@@ -1301,15 +1035,9 @@ fun AniSyncNavHost(
             // =================================================================
             // AIRING CALENDAR - Shared Axis Z (Depth)
             // =================================================================
-            composable<Calendar>(
-                deepLinks = listOf(
+            page<Calendar>(transitions, deepLinks = listOf(
                     navDeepLink { uriPattern = "anisync://calendar" }
-                ),
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+                )) {
                 CalendarScreen(
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId ->
@@ -1321,12 +1049,7 @@ fun AniSyncNavHost(
             // =================================================================
             // NOTES JOURNAL - Shared Axis Z (Depth)
             // =================================================================
-            composable<Notes>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<Notes>(transitions) {
                 NotesJournalScreen(
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId ->
@@ -1339,24 +1062,14 @@ fun AniSyncNavHost(
             // CREATE THREAD - Shared Axis Z (Depth)
             // =================================================================
             // Local offline notes
-            composable<LocalNotes>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<LocalNotes>(transitions) {
                 LocalNotesScreen(
                     onBackClick = { navController.popBackStack() },
                     onOpenNote = { noteId, openInEditMode -> navController.navigate(LocalNoteDetail(noteId, openInEditMode)) }
                 )
             }
 
-            composable<LocalNoteDetail>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<LocalNoteDetail>(transitions) { backStackEntry ->
                 val route: LocalNoteDetail = backStackEntry.toRoute()
                 LocalNoteDetailScreenRoute(
                     noteId = route.noteId,
@@ -1366,12 +1079,7 @@ fun AniSyncNavHost(
             }
 
             // Create forum thread
-            composable<CreateThread>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<CreateThread>(transitions) { backStackEntry ->
                 val route: CreateThread = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(route.coverColor) {
                     ForumThreadInputScreen(
@@ -1384,12 +1092,7 @@ fun AniSyncNavHost(
             // =================================================================
             // EDIT THREAD BODY - Shared Axis Z (Depth)
             // =================================================================
-            composable<EditThreadBody>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<EditThreadBody>(transitions) { backStackEntry ->
                 val route: EditThreadBody = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(route.coverColor) {
                     ProfileColorThemeOverride(route.profileColor) {
@@ -1404,12 +1107,7 @@ fun AniSyncNavHost(
             // =================================================================
             // FORUM MEDIA THREADS - Shared Axis Z (Depth)
             // =================================================================
-            composable<ForumMediaThreads>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) { backStackEntry ->
+            page<ForumMediaThreads>(transitions) { backStackEntry ->
                 val route: ForumMediaThreads = backStackEntry.toRoute()
                 MediaArtworkThemeOverride(route.coverColor) {
                     ForumMediaThreadsScreen(
@@ -1446,12 +1144,7 @@ fun AniSyncNavHost(
             // =================================================================
 
             // Settings Hub
-            composable<Settings>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<Settings>(transitions) {
                 SettingsListDetail(
                     navController = navController,
                     onBackClick = { navController.popBackStack() }
@@ -1459,12 +1152,7 @@ fun AniSyncNavHost(
             }
 
             // General settings
-            composable<SettingsGeneral>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsGeneral>(transitions) {
                 GeneralScreen(
                     onBackClick = { navController.popBackStack() },
                     onNavigateToLanguage = { navController.navigate(SettingsLanguage) }
@@ -1472,36 +1160,21 @@ fun AniSyncNavHost(
             }
 
             // Look and Feel Settings
-            composable<SettingsLookAndFeel>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsLookAndFeel>(transitions) {
                 LookAndFeelScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // App language picker
-            composable<SettingsLanguage>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsLanguage>(transitions) {
                 LanguageScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // AniList settings (account management + AniList account options)
-            composable<SettingsAniList>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsAniList>(transitions) {
                 AniListSettingsScreen(
                     onLogout = {
                         navController.navigate(Login) {
@@ -1513,24 +1186,14 @@ fun AniSyncNavHost(
             }
 
             // CloudStream provider repositories and extension manager
-            composable<SettingsCloudStream>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsCloudStream>(transitions) {
                 CloudStreamSettingsScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // CloudStream viewing history
-            composable<SettingsHistory>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsHistory>(transitions) {
                 HistorySettingsScreen(
                     onBackClick = { navController.popBackStack() },
                     onMediaClick = { mediaId -> navController.navigate(MediaDetails(mediaId, "watch_history")) }
@@ -1538,23 +1201,13 @@ fun AniSyncNavHost(
             }
 
             // Notifications Settings
-            composable<SettingsNotifications>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsNotifications>(transitions) {
                 NotificationsScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
-            composable<SettingsRecaps>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsRecaps>(transitions) {
                 RecapsScreen(
                     onBackClick = { navController.popBackStack() },
                     onOpenNotifications = { navController.navigate(SettingsNotifications) }
@@ -1562,36 +1215,21 @@ fun AniSyncNavHost(
             }
 
             // Storage Settings
-            composable<SettingsStorage>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsStorage>(transitions) {
                 StorageScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // Data Usage Settings
-            composable<SettingsDataUsage>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsDataUsage>(transitions) {
                 DataUsageScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // About Settings
-            composable<SettingsAbout>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsAbout>(transitions) {
                 AboutScreen(
                     onBackClick = { navController.popBackStack() },
                     onNavigateToOpenSourceLicenses = { navController.navigate(SettingsOpenSourceLicenses) },
@@ -1602,72 +1240,42 @@ fun AniSyncNavHost(
             }
 
             // Support AniSync
-            composable<SettingsSupport>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsSupport>(transitions) {
                 SupportScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // Open Source Licenses
-            composable<SettingsOpenSourceLicenses>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsOpenSourceLicenses>(transitions) {
                 OpenSourceLicensesScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // Acknowledgments
-            composable<SettingsAcknowledgments>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsAcknowledgments>(transitions) {
                 AcknowledgmentsScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // Updates Screen
-            composable<SettingsUpdates>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsUpdates>(transitions) {
                 UpdatesScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // Links Screen
-            composable<SettingsLinks>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsLinks>(transitions) {
                 LinksScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // Developer Tools (debug builds only — route is only navigated to from debug UI)
-            composable<SettingsDeveloperTools>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsDeveloperTools>(transitions) {
                 DeveloperToolsScreen(
                     onBackClick = { navController.popBackStack() },
                     onFontPlaygroundClick = { navController.navigate(SettingsFontPlayground) },
@@ -1676,24 +1284,14 @@ fun AniSyncNavHost(
             }
 
             // Font Playground (debug builds only — route is only navigated to from debug UI)
-            composable<SettingsFontPlayground>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsFontPlayground>(transitions) {
                 FontSettingsScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
 
             // Recap builder (Developer Tools)
-            composable<SettingsRecapBuilder>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsRecapBuilder>(transitions) {
                 RecapBuilderScreen(
                     onBackClick = { navController.popBackStack() },
                     onOpenStory = { navController.navigate(it) }
@@ -1701,12 +1299,7 @@ fun AniSyncNavHost(
             }
 
             // Media upload host config
-            composable<SettingsMediaUpload>(
-                enterTransition = { sharedAxisZEnter() },
-                exitTransition = { sharedAxisZExit() },
-                popEnterTransition = { sharedAxisZPopEnter() },
-                popExitTransition = { sharedAxisZPopExit() }
-            ) {
+            page<SettingsMediaUpload>(transitions) {
                 MediaUploadSettingsScreen(
                     onBackClick = { navController.popBackStack() }
                 )
