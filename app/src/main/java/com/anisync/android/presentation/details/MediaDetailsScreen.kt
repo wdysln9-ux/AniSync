@@ -304,7 +304,7 @@ fun MediaDetailsScreen(
     }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
 
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val containerKey = TransitionKeys.container(sourceScreen, mediaId)
     var overlappedFraction by remember { mutableFloatStateOf(0f) }
     var areTabsSticky by remember(mediaId) { mutableStateOf(false) }
@@ -2175,7 +2175,7 @@ fun PageHeaderSection(
     }
 
     // --- UI Constants ---
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val coverShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
 
     // --- Data Preparation ---
