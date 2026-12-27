@@ -1,5 +1,13 @@
 package com.anisync.android.presentation.components.result
 
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.util.TransitionKeys
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,15 +97,30 @@ fun LibraryResultRow(
     val title = entry.getTitle(titleLanguage)
     val total = if (mediaType == MediaType.MANGA) entry.totalChapters else entry.totalEpisodes
     val hasProgress = entry.progress > 0 && (total == null || entry.progress < total)
+    val transitionPrefix = TransitionKeys.LIBRARY_SEARCH
+    val coverData = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
+        "-" + com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
+    val open = {
+        entry.offerAsHandoff(onList = entry.status)
+        MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
+        onClick()
+    }
 
-    ResultRowFrame(title = title, onClick = onClick, modifier = modifier, cover = {
+    ResultRowFrame(
+        title = title,
+        onClick = open,
+        modifier = modifier,
+        morphKey = Morphs.titleKey(transitionPrefix, entry.mediaId),
+        cover = {
         QueueCover(
             entry = entry,
             title = title,
             dimmed = false,
             priority = entry.priorityLevel,
-            sharedTransitionScope = null,
-            animatedVisibilityScope = null
+            sharedTransitionScope = LocalNavSharedScope.current,
+            animatedVisibilityScope = LocalNavAnimatedScope.current,
+            transitionPrefix = transitionPrefix
         )
     }, trailing = {
         if (entry.status == LibraryStatus.CURRENT || entry.status == LibraryStatus.REPEATING) {
@@ -153,15 +176,31 @@ fun DiscoverResultRow(
 ) {
     val title = entry.getTitle(titleLanguage)
     val listStatus = LocalLibraryStatuses.current[entry.mediaId]
+    val transitionPrefix = TransitionKeys.DISCOVER
+    val coverData = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
+        "-" + com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
+    val open = {
+        entry.offerAsHandoff(onList = listStatus)
+        MediaHandoffs.offerCoverKey(entry.mediaId, cacheKey)
+        onClick()
+    }
 
-    ResultRowFrame(title = title, onClick = onClick, selected = selected, modifier = modifier, cover = {
+    ResultRowFrame(
+        title = title,
+        onClick = open,
+        selected = selected,
+        modifier = modifier,
+        morphKey = Morphs.titleKey(transitionPrefix, entry.mediaId),
+        cover = {
         QueueCover(
             entry = entry,
             title = title,
             dimmed = false,
             priority = null,
-            sharedTransitionScope = null,
-            animatedVisibilityScope = null
+            sharedTransitionScope = LocalNavSharedScope.current,
+            animatedVisibilityScope = LocalNavAnimatedScope.current,
+            transitionPrefix = transitionPrefix
         )
     }, trailing = {
         if (listStatus != null) {
@@ -194,9 +233,10 @@ fun PersonResultRow(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    morphKey: String? = null
 ) {
-    ResultRowFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, cover = {
+    ResultRowFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, morphKey = morphKey, cover = {
         PersonPortrait(
             imageUrl = imageUrl,
             contentDescription = name,
@@ -219,12 +259,14 @@ fun UserResultRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     donatorTier: Int = 0,
-    donatorBadge: String? = null
+    donatorBadge: String? = null,
+    morphKey: String? = null
 ) {
     CompactRowFrame(
         title = name,
         onClick = onClick,
         modifier = modifier,
+        morphKey = morphKey,
         thumb = {
             com.anisync.android.presentation.components.UserAvatar(
                 contentDescription = name,
@@ -251,13 +293,15 @@ fun StudioResultRow(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    morphKey: String? = null
 ) {
     CompactRowFrame(
         title = name,
         onClick = onClick,
         selected = selected,
         modifier = modifier,
+        morphKey = morphKey,
         thumb = { StudioTile(size = 56.dp) },
         detail = favourites?.let { { FavouritesLine(it) } }
     )
@@ -275,13 +319,15 @@ private fun ResultRowFrame(
     selected: Boolean = false,
     cover: @Composable () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
+    morphKey: String? = null,
     band: @Composable () -> Unit
 ) {
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = RowShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .height(RowHeight)
             .selectedPaneItem(selected, RowShape)
@@ -291,6 +337,7 @@ private fun ResultRowFrame(
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 clipShape = RowShape
             )
+            .morphCard(morphKey, RowShape)
     ) {
         Row(modifier = Modifier.fillMaxSize().padding(10.dp)) {
             cover()
@@ -319,6 +366,7 @@ private fun ResultRowFrame(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -328,13 +376,15 @@ private fun CompactRowFrame(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     thumb: @Composable () -> Unit,
-    detail: (@Composable () -> Unit)? = null
+    detail: (@Composable () -> Unit)? = null,
+    morphKey: String? = null
 ) {
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = RowShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .height(CompactRowHeight)
             .selectedPaneItem(selected, RowShape)
@@ -344,6 +394,7 @@ private fun CompactRowFrame(
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 clipShape = RowShape
             )
+            .morphCard(morphKey, RowShape)
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(10.dp),
@@ -364,6 +415,7 @@ private fun CompactRowFrame(
                 detail?.invoke()
             }
         }
+    }
     }
 }
 
