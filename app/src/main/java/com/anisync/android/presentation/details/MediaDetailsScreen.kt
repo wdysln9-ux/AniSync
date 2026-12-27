@@ -2288,13 +2288,13 @@ private fun BannerImage(
 }
 
 @Composable
-private fun BannerGradients(themeBackground: Color) {
+private fun BannerGradients(themeBackground: Color, modifier: Modifier = Modifier) {
     val bottomGradient = remember(themeBackground) {
         Brush.verticalGradient(colors = listOf(Color.Transparent, themeBackground))
     }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize() // Fill the 330dp container to align relative to it
     ) {
         // Gradient transitioning from image to solid background
