@@ -104,6 +104,7 @@ import com.anisync.android.presentation.settings.OpenSourceLicensesScreen
 import com.anisync.android.presentation.settings.SettingsListDetail
 import com.anisync.android.presentation.settings.SupportScreen
 import com.anisync.android.presentation.settings.StorageScreen
+import com.anisync.android.presentation.settings.DataUsageScreen
 import com.anisync.android.presentation.settings.UpdatesScreen
 import com.anisync.android.presentation.util.AniLinkCallbacks
 import com.anisync.android.presentation.util.LocalAniLinkCallbacks
@@ -1596,6 +1597,18 @@ fun AniSyncNavHost(
                 popExitTransition = { sharedAxisZPopExit() }
             ) {
                 StorageScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            // Data Usage Settings
+            composable<SettingsDataUsage>(
+                enterTransition = { sharedAxisZEnter() },
+                exitTransition = { sharedAxisZExit() },
+                popEnterTransition = { sharedAxisZPopEnter() },
+                popExitTransition = { sharedAxisZPopExit() }
+            ) {
+                DataUsageScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
