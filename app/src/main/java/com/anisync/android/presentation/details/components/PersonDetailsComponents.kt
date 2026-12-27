@@ -1080,13 +1080,14 @@ fun PersonCharacterRow(
     primaryTitle: String?,
     otherTitles: Int,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
-,
-    morphKey: String? = null) {
+    modifier: Modifier = Modifier,
+    morphKey: String? = null
+) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(PersonRowHeight),.morphCard(morphKey, RowShape)
+            .height(PersonRowHeight)
+            .morphCard(morphKey, RowShape),
         shape = RowShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick
