@@ -976,6 +976,7 @@ private fun DetailsTabsButtonGroup(
 @Composable
 fun DetailsPageContent(
     details: MediaDetails,
+    known: KnownParts?,
     bannerPainter: Painter,
     sourceScreen: String,
     onScrollFractionChanged: (Float) -> Unit,
@@ -1042,6 +1043,9 @@ fun DetailsPageContent(
     topBarHeight: Dp,
     stickyTabsEnabled: Boolean
 ) {
+    val partial = known != null
+    val headerKnown = known?.header != false
+
     var showTitlesSheet by remember(details.id) { mutableStateOf(false) }
 
     val displayCharacters = remember(details.characters, titleLanguage) {
@@ -1118,11 +1122,11 @@ fun DetailsPageContent(
     // Only surface tabs that have something to show. Overview is always present; Stats loads
     // lazily (so its emptiness isn't knowable up front) and Social always offers the "start
     // discussion" affordance, so none of those ever collapses.
-    val availableTabs = remember(displayCharacters, displayStaff, details.type) {
+    val availableTabs = remember(displayCharacters, displayStaff, details.type, partial) {
         buildList {
             add(DetailsTab.OVERVIEW)
             if (details.type == com.anisync.android.type.MediaType.ANIME) add(DetailsTab.WATCH)
-            if (displayCharacters.isNotEmpty() || displayStaff.isNotEmpty()) add(DetailsTab.CAST)
+            if (partial || displayCharacters.isNotEmpty() || displayStaff.isNotEmpty()) add(DetailsTab.CAST)
             add(DetailsTab.STATS)
             add(DetailsTab.SOCIAL)
         }
@@ -1321,6 +1325,9 @@ fun DetailsPageContent(
                         ) {
                         PageHeaderSection(
                             details = details,
+                            headerKnown = headerKnown,
+                            factsKnown = known?.facts != false,
+                            bannerKnown = known?.banner != false,
                             bannerPainter = bannerPainter,
                             sourceScreen = sourceScreen,
                             sharedTransitionScope = sharedTransitionScope,
@@ -1344,14 +1351,21 @@ fun DetailsPageContent(
                             onStudioClick = onStudioClick
                         )
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                        TrackingCard(
-                            details = details,
-                            onStatusSelect = onStatusSelect,
-                            onProgressChange = onProgressChange,
-                            onEditClick = onEditEntry,
-                            onRemoveClick = onRemoveEntry,
-                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                        )
+                        if (known?.entry == false) {
+                            TrackingCardPlaceholder(
+                                tracked = details.listEntryId != null || details.listStatus != null,
+                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                            )
+                        } else {
+                            TrackingCard(
+                                details = details,
+                                onStatusSelect = onStatusSelect,
+                                onProgressChange = onProgressChange,
+                                onEditClick = onEditEntry,
+                                onRemoveClick = onRemoveEntry,
+                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                            )
+                        }
                         val viewerNotes = details.listNotes
                         if (!viewerNotes.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
@@ -1368,7 +1382,10 @@ fun DetailsPageContent(
                                 modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
                             )
                         }
-                        if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                        if (partial && details.type == com.anisync.android.type.MediaType.ANIME) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                            WatchOnRowPlaceholder()
+                        } else if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                             WatchOnRow(
                                 externalLinks = details.externalLinks,
@@ -1401,7 +1418,8 @@ fun DetailsPageContent(
                     item(key = "synopsis") {
                         Column(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
-                            ExpandableSynopsis(details.description.orEmpty())
+                            if (partial) SynopsisPlaceholder()
+                            else ExpandableSynopsis(details.description.orEmpty())
                         }
                     }
 
@@ -1409,7 +1427,9 @@ fun DetailsPageContent(
                     item(key = "info_cards") {
                         Column {
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
-                            MediaInformationSection(
+                            if (partial) {
+                                InformationPlaceholder()
+                            } else MediaInformationSection(
                                 details = details,
                                 onStudioClick = onStudioClick,
                                 onRankingClick = onRankingClick,
@@ -1478,7 +1498,12 @@ fun DetailsPageContent(
 
                     // Categories (Genres & Tags)
                     item(key = "metadata") {
-                        if (details.tags.isNotEmpty() || details.genres.isNotEmpty()) {
+                        if (partial) {
+                            Column {
+                                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
+                                CategoriesPlaceholder()
+                            }
+                        } else if (details.tags.isNotEmpty() || details.genres.isNotEmpty()) {
                             Column {
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
                                 ContentMetadataSection(
