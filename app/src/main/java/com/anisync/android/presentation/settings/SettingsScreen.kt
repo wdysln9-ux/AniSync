@@ -231,6 +231,13 @@ fun SettingsScreen(
                 onClick = { onCategorySelected(SettingsCategory.Storage) }
             ),
             CategoryData(
+                key = "data_usage",
+                title = "Penggunaan data",
+                subtitle = "Atur refresh dan pantau penggunaan request AniList",
+                icon = Icons.Outlined.Storage,
+                onClick = { onCategorySelected(SettingsCategory.DataUsage) }
+            ),
+            CategoryData(
                 key = "media_upload",
                 title = stringResource(R.string.settings_media_upload),
                 subtitle = stringResource(R.string.settings_media_upload_desc),
