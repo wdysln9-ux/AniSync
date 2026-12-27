@@ -313,6 +313,7 @@ fun MediaDetailsScreen(
     val following by viewModel.following.collectAsStateWithLifecycle()
     val hasMoreFollowing by viewModel.hasMoreFollowing.collectAsStateWithLifecycle()
     val discussions by viewModel.discussions.collectAsStateWithLifecycle()
+    val discussionsLoading by viewModel.discussionsLoading.collectAsStateWithLifecycle()
     val themesState by themesViewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val cast by viewModel.cast.collectAsStateWithLifecycle()
@@ -1674,26 +1675,38 @@ fun DetailsPageContent(
                         }
                     }
 
-                    // Discussions — omit the section when there are no threads.
-                    if (discussions.isNotEmpty()) {
+                    // Keep the discussion section in place while its independent preview loads.
+                    if (discussions.isNotEmpty() || discussionsLoading) {
                         item(key = "discussions_header") {
                             Column {
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
                                 SectionHeader(
                                     title = stringResource(R.string.forum_discussions_title),
                                     level = HeaderLevel.Section,
-                                    onActionClick = onViewAllDiscussions,
-                                    trailingContent = {
-                                        IconButton(onClick = onStartDiscussion) {
-                                            Icon(
-                                                imageVector = Icons.Default.Edit,
-                                                contentDescription = stringResource(R.string.forum_discussions_start),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
+                                    onActionClick = if (discussions.isNotEmpty()) onViewAllDiscussions else null,
+                                    trailingContent = if (headerKnown) {
+                                        {
+                                            IconButton(onClick = onStartDiscussion) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Edit,
+                                                    contentDescription = stringResource(R.string.forum_discussions_start),
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
                                         }
-                                    }
+                                    } else null
                                 )
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                                if (discussions.isEmpty() && discussionsLoading) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = dimensionResource(R.dimen.spacing_large)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        androidx.compose.material3.CircularProgressIndicator()
+                                    }
+                                }
                             }
                         }
                         items(items = discussions, key = { "discussion_${it.id}" }) { thread ->
