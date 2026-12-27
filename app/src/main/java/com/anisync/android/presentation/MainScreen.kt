@@ -1,16 +1,15 @@
 package com.anisync.android.presentation
 
+import androidx.compose.animation.core.settlingAt
+import androidx.compose.material3.motionScheme
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -597,20 +596,14 @@ private fun MainBottomBar(
     val enterAnim = remember(motionScheme) {
         slideInVertically(
             initialOffsetY = { it },
-            animationSpec = motionScheme.defaultSpatialSpec()
-        ) + expandVertically(
-            expandFrom = Alignment.Top,
-            animationSpec = motionScheme.defaultSpatialSpec()
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
         )
     }
 
     val exitAnim = remember(motionScheme) {
         slideOutVertically(
             targetOffsetY = { it },
-            animationSpec = motionScheme.fastSpatialSpec()
-        ) + shrinkVertically(
-            shrinkTowards = Alignment.Top,
-            animationSpec = motionScheme.fastSpatialSpec()
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
         )
     }
 
@@ -761,10 +754,22 @@ private fun MainWideNavigationRail(
     val expandedStateDesc = stringResource(R.string.rail_expanded)
     val collapsedStateDesc = stringResource(R.string.rail_collapsed)
 
+    val railEnter = remember(motionScheme) {
+        slideInHorizontally(
+            initialOffsetX = { -it },
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
+        )
+    }
+    val railExit = remember(motionScheme) {
+        slideOutHorizontally(
+            targetOffsetX = { -it },
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
+        )
+    }
     AnimatedVisibility(
         visible = isRailVisible,
-        enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
-        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
+        enter = railEnter,
+        exit = railExit
     ) {
         WideNavigationRail(
             state = railState,
