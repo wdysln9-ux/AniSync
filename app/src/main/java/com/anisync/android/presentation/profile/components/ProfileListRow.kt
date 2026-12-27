@@ -127,6 +127,16 @@ fun ProfileListRow(
                 fallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier
                     .size(width = 56.dp, height = 80.dp)
+                    .then(
+                        if (transitionPrefix != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+                            Modifier.coverFlight(
+                                TransitionKeys.cover(transitionPrefix, entry.mediaId),
+                                sharedTransitionScope,
+                                animatedVisibilityScope,
+                                ExpressiveShapes.mediaCover
+                            )
+                        } else Modifier
+                    )
                     .clip(ExpressiveShapes.mediaCover)
             )
             Column(
