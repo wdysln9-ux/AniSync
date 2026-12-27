@@ -43,7 +43,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
-import com.anisync.android.domain.MainTab
 import androidx.navigation.NavDeepLink
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -300,10 +299,21 @@ class AppTransitions(
     }
 
     private fun NavDestination.isTab(): Boolean =
-        if (settingsInRail()) isRailTab() || hasRoute<Login>() else mainTab() != null || hasRoute<Login>()
+        isMainTab() || hasRoute<Login>() || (settingsInRail() && hasRoute<Settings>())
 
-    private fun NavDestination.tabOrder(): Int =
-        (if (settingsInRail()) railTab() else mainTab())?.ordinal ?: 0
+    private fun NavDestination.isMainTab(): Boolean =
+        hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() ||
+            hasRoute<Forum>() || hasRoute<Profile>()
+
+    private fun NavDestination.tabOrder(): Int = when {
+        hasRoute<Library>() -> 0
+        hasRoute<Discover>() -> 1
+        hasRoute<Feed>() -> 2
+        hasRoute<Forum>() -> 3
+        hasRoute<Profile>() -> 4
+        hasRoute<Settings>() -> 5
+        else -> 0
+    }
 
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.forward(): Boolean =
         targetState.destination.tabOrder() > initialState.destination.tabOrder()
@@ -479,17 +489,3 @@ inline fun <reified T : Any> NavGraphBuilder.tab(
     deepLinks: List<NavDeepLink> = emptyList(),
     noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) = page<T>(transitions, deepLinks, content)
-
-
-private fun NavDestination.mainTab(): MainTab? = when (route?.substringBefore('?')?.substringAfterLast('.')) {
-    "Library" -> MainTab.LIBRARY
-    "Discover" -> MainTab.DISCOVER
-    "Feed" -> MainTab.FEED
-    "Forum" -> MainTab.FORUM
-    "Profile" -> MainTab.PROFILE
-    else -> null
-}
-
-private fun NavDestination.railTab(): MainTab? = mainTab()
-@PublishedApi
-internal fun NavDestination.isRailTab(): Boolean = railTab() != null
