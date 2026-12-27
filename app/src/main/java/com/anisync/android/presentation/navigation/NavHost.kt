@@ -181,7 +181,7 @@ fun AniSyncNavHost(
     val motionScheme = MaterialTheme.motionScheme
 
     // Default specs — used for the deliberate detail push/pop motion.
-    val spatialSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<IntOffset>() }
+    val spatialSpec = remember(motionScheme) { motionScheme.slowSpatialSpec<IntOffset>() }
     val scaleSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<Float>() }
     val effectsSpec = remember(motionScheme) { motionScheme.defaultEffectsSpec<Float>() }
 
@@ -226,7 +226,7 @@ fun AniSyncNavHost(
     fun sharedAxisZExit(): ExitTransition =
         slideOutHorizontally(
             animationSpec = spatialSpec,
-            targetOffsetX = { it / 4 }
+            targetOffsetX = { -it / 4 }
         )
 
     fun sharedAxisZPopEnter(): EnterTransition =
