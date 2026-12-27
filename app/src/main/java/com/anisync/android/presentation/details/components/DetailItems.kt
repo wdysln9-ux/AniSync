@@ -148,23 +148,14 @@ fun CharacterItem(
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            imageSizeModifier
-                .coverFlight(
-                    TransitionKeys.characterImage(character.id),
-                    sharedTransitionScope,
-                    animatedVisibilityScope,
-                    imageShape
-                )
-                .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+            imageSizeModifier.coverFlight(
+                TransitionKeys.characterImage(character.id),
+                sharedTransitionScope,
+                animatedVisibilityScope,
+                imageShape
+            ).clip(imageShape).background(MaterialTheme.colorScheme.surfaceVariant)
         } else {
-            imageSizeModifier
-                .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        } else {
-            imageSizeModifier
-                .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+            imageSizeModifier.clip(imageShape).background(MaterialTheme.colorScheme.surfaceVariant)
         }
 
         AsyncImage(
@@ -191,6 +182,105 @@ fun CharacterItem(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Start
         )
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun StaffItem(
+    staff: StaffInfo,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fillCell: Boolean = false,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    morphKey: String? = null
+) {
+    val imageShape = ExpressiveShapes.mediaCover
+    val copyToClipboard = rememberCopyToClipboard()
+    val copyLabel = stringResource(R.string.a11y_action_copy)
+    val nameClipLabel = stringResource(R.string.clip_label_staff_name)
+    val copiedNameMessage = stringResource(R.string.copied_name)
+
+    val roleText = staff.role.takeIf { it.isNotBlank() }
+        ?: staff.primaryOccupations.firstOrNull().orEmpty()
+
+    // In a grid cell, fill the column width and hold a uniform portrait aspect; in the
+    // horizontal preview rail, keep the natural fixed width so items scroll side by side.
+    val widthModifier = if (fillCell) {
+        Modifier.fillMaxWidth()
+    } else {
+        Modifier.width(dimensionResource(R.dimen.character_item_width))
+    }
+    val imageSizeModifier = if (fillCell) {
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(PERSON_PORTRAIT_ASPECT)
+    } else {
+        Modifier
+            .height(dimensionResource(R.dimen.character_image_height))
+            .fillMaxWidth()
+    }
+
+    Column(
+        horizontalAlignment = Alignment.Start,
+        modifier = modifier
+            .then(widthModifier)
+            .clip(imageShape)
+            .bouncyCombinedClickable(
+                onClick = onClick,
+                role = Role.Button,
+                onClickLabel = stringResource(
+                    R.string.a11y_action_open_details,
+                    staff.nameUserPreferred
+                ),
+                onLongClickLabel = copyLabel,
+                onLongClick = {
+                    copyToClipboard(nameClipLabel, staff.nameUserPreferred, copiedNameMessage)
+                }
+            )
+            .padding(bottom = dimensionResource(R.dimen.spacing_small))
+            .morphCard(morphKey, imageShape)
+    ) {
+        val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+            imageSizeModifier.coverFlight(
+                TransitionKeys.staffImage(staff.id),
+                sharedTransitionScope,
+                animatedVisibilityScope,
+                imageShape
+            ).clip(imageShape).background(MaterialTheme.colorScheme.surfaceVariant)
+        } else {
+            imageSizeModifier.clip(imageShape).background(MaterialTheme.colorScheme.surfaceVariant)
+        }
+
+        AsyncImage(
+            model = staff.imageUrl,
+            contentDescription = stringResource(
+                R.string.a11y_staff_image,
+                staff.nameUserPreferred
+            ),
+            contentScale = ContentScale.Crop,
+            modifier = imageModifier
+        )
+        Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
+        Text(
+            text = staff.nameUserPreferred,
+            style = MaterialTheme.typography.labelMedium.emphasis(),
+            textAlign = TextAlign.Start,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.primary
+        )
+        if (roleText.isNotEmpty()) {
+            Text(
+                text = roleText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Start,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
