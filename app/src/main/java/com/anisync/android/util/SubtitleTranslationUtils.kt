@@ -214,7 +214,7 @@ object SubtitleTranslationUtils {
         ) "vtt" else "srt"
         val outputDir = File(context.cacheDir, "processed_subtitles_v4").apply { mkdirs() }
         val geminiConfigured = !naturalizeOnly && GeminiSubtitleTranslation.apiKey(context).isNotBlank()
-        val translationProviderKey = if (geminiConfigured) "gemini-${GeminiSubtitleTranslation.model(context)}" else "google"
+        val translationProviderKey = if (geminiConfigured) "gemini-${GeminiSubtitleTranslation.model(context)}-${sha256(GeminiSubtitleTranslation.apiKey(context))}" else "google"
         val cacheKey = url + if (naturalizeOnly) "#indonesian-naturalized-v4" else "#english-translated-v5-$translationProviderKey"
         val output = File(outputDir, "${sha256(cacheKey)}.$extension")
         if (output.isFile && output.length() > 0L) {
