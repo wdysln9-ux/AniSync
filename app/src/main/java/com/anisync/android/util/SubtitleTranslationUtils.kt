@@ -1,6 +1,11 @@
 package com.anisync.android.util
 
 import android.content.Context
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.nl.translate.DownloadConditions
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.TranslatorOptions
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.Executors
@@ -63,6 +68,84 @@ object SubtitleTranslationUtils {
         httpClient: OkHttpClient?,
         onProgress: (Int) -> Unit
     ): File? = processSubtitle(context, url, headers, httpClient, onProgress, naturalizeOnly = false)
+
+    /**
+     * Fast on-device first pass. The Google Translate pass runs independently and can replace
+     * these cues later; both passes share the same player-side "id-translated" selection.
+     * This method is called on Dispatchers.IO because model download and ML Kit Tasks are awaited.
+     */
+    fun translateEnglishSubtitleWithMlKit(
+        context: Context,
+        url: String,
+        headers: Map<String, String>,
+        httpClient: OkHttpClient?
+    ): List<TimedCue> {
+        val outputDir = File(context.cacheDir, "processed_subtitles_v4").apply { mkdirs() }
+        val output = File(outputDir, "${sha256(url + "#english-mlkit-id-v1")}.srt")
+        if (output.isFile && output.length() > 0L) {
+            return parseTimedCues(output)
+        }
+
+        val client = httpClient ?: OkHttpClient()
+        val request = Request.Builder().url(url).apply {
+            headers.forEach { (name, value) -> header(name, value) }
+            header("User-Agent", "AniSync/1.0")
+        }.get().build()
+        val downloaded = client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return emptyList()
+            response.body?.string()?.takeIf(String::isNotBlank) ?: return emptyList()
+        }.removePrefix("\\uFEFF").replace("\\r\\n", "\\n").replace("\\r", "\\n")
+        val source = if (downloaded.contains("[Events]", ignoreCase = true)) {
+            assToSrt(downloaded) ?: return emptyList()
+        } else downloaded
+
+        val sourceFile = File(outputDir, "${sha256(url + "#mlkit-source")}.srt")
+        sourceFile.writeText(source, Charsets.UTF_8)
+        val cues = parseTimedCues(sourceFile)
+        if (cues.isEmpty()) return emptyList()
+
+        val translator = Translation.getClient(
+            TranslatorOptions.Builder()
+                .setSourceLanguage(TranslateLanguage.ENGLISH)
+                .setTargetLanguage(TranslateLanguage.INDONESIAN)
+                .build()
+        )
+        try {
+            Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
+            val translated = cues.map { cue ->
+                val text = cue.text
+                val result = if (text.isBlank()) text else
+                    runCatching { Tasks.await(translator.translate(text)) }.getOrNull()
+                        ?.takeIf(String::isNotBlank) ?: text
+                TimedCue(cue.startMs, cue.endMs, result)
+            }
+            val srt = translated.mapIndexed { index, cue ->
+                val start = formatSrtTimestamp(cue.startMs)
+                val end = formatSrtTimestamp(cue.endMs)
+                "${index + 1}\\n$start --> $end\\n${cue.text}"
+            }.joinToString("\\n\\n") + "\\n"
+            val temporary = File(outputDir, output.name + ".tmp")
+            temporary.writeText(srt, Charsets.UTF_8)
+            if (output.exists()) output.delete()
+            if (!temporary.renameTo(output)) {
+                temporary.copyTo(output, overwrite = true)
+                temporary.delete()
+            }
+            return parseTimedCues(output)
+        } finally {
+            translator.close()
+            sourceFile.delete()
+        }
+    }
+
+    private fun formatSrtTimestamp(milliseconds: Long): String {
+        val value = milliseconds.coerceAtLeast(0L)
+        val hours = value / 3_600_000L
+        val minutes = (value / 60_000L) % 60L
+        val seconds = (value / 1_000L) % 60L
+        val millis = value % 1_000L
+        return "%02d:%02d:%02d,%03d".format(hours, minutes, seconds, millis)
+    }
 
     fun naturalizeIndonesianSubtitle(
         context: Context,
