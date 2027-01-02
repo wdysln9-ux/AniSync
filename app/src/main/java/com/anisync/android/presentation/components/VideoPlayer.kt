@@ -2409,10 +2409,13 @@ internal fun VideoControlsOverlay(
                         if (!isSubtitleTouch(down.position, size.width.toFloat(), size.height.toFloat())) {
                             return@awaitEachGesture
                         }
+                        // Claim the subtitle gesture from the Initial pass so the video-level
+                        // pinch/stretch recognizer cannot process the same two-finger movement.
+                        down.consume()
                         var previousCentroid = down.position
                         var previousSpan = 0f
                         do {
-                            val event = awaitPointerEvent()
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
                             val pressed = event.changes.filter { it.pressed }
                             if (pressed.isEmpty()) break
                             val centroid = Offset(
@@ -2420,7 +2423,9 @@ internal fun VideoControlsOverlay(
                                 pressed.map { it.position.y }.average().toFloat()
                             )
                             val panY = centroid.y - previousCentroid.y
-                            if (panY != 0f) {
+                            // Vertical movement changes subtitle position only with one finger.
+                            // With two fingers, reserve the whole gesture for subtitle scaling.
+                            if (pressed.size == 1 && panY != 0f) {
                                 val current = FullscreenVideoBridge.subtitlePosition.floatValue
                                 val moved = (current - panY / size.height.coerceAtLeast(1).toFloat())
                                     .coerceIn(0f, 0.75f)
@@ -2442,7 +2447,7 @@ internal fun VideoControlsOverlay(
                             } else {
                                 previousSpan = 0f
                             }
-                            event.changes.forEach { if (it.position != it.previousPosition) it.consume() }
+                            event.changes.forEach { it.consume() }
                             previousCentroid = centroid
                         } while (event.changes.any { it.pressed })
                     }
