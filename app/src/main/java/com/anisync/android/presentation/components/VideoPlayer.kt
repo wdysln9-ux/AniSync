@@ -594,56 +594,6 @@ fun VideoPlayer(
     subtitleTracks: List<Map<String, Any?>> = emptyList()
 ) {
     val context = LocalContext.current
-    var customSubtitleFonts by remember {
-        mutableStateOf(runCatching {
-            val raw = context.getSharedPreferences("anisync_custom_subtitle_fonts", Context.MODE_PRIVATE)
-                .getString("items", "[]") ?: "[]"
-            val array = org.json.JSONArray(raw)
-            (0 until array.length()).mapNotNull { index ->
-                val item = array.optJSONObject(index) ?: return@mapNotNull null
-                val name = item.optString("name")
-                val file = item.optString("file")
-                if (name.isNotBlank() && file.isNotBlank() && File(context.filesDir, "subtitle_fonts/$file").isFile) name to file else null
-            }
-        }.getOrDefault(emptyList()))
-    }
-    val importSubtitleFontLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                val displayName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-                    .orEmpty()
-                val extension = displayName.substringAfterLast('.', "").lowercase()
-                require(extension in setOf("ttf", "otf", "ttc")) { "Pilih file font TTF, OTF, atau TTC." }
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: error("File font tidak bisa dibaca.")
-                val digest = java.security.MessageDigest.getInstance("SHA-256")
-                    .digest(bytes).joinToString("") { "%02x".format(it) }.take(20)
-                val fileName = "$digest.$extension"
-                val directory = File(context.filesDir, "subtitle_fonts").apply { mkdirs() }
-                val fontFile = File(directory, fileName)
-                fontFile.writeBytes(bytes)
-                Typeface.createFromFile(fontFile)
-                val fontName = displayName.substringBeforeLast('.', displayName).ifBlank { "Font impor" }
-                val updated = customSubtitleFonts.filterNot { it.second == fileName } + (fontName to fileName)
-                customSubtitleFonts = updated
-                val array = org.json.JSONArray()
-                updated.forEach { (name, file) ->
-                    array.put(org.json.JSONObject().put("name", name).put("file", file))
-                }
-                context.getSharedPreferences("anisync_custom_subtitle_fonts", Context.MODE_PRIVATE)
-                    .edit().putString("items", array.toString()).apply()
-                val fontToken = "custom-font-file:$fileName"
-                FullscreenVideoBridge.subtitleFont.value = fontToken
-                PlayerPreferences.setSubtitleFont(context, fontToken)
-                Toast.makeText(context, "Font subtitle berhasil diimpor: $fontName", Toast.LENGTH_SHORT).show()
-            }.onFailure { error ->
-                Toast.makeText(context, error.message ?: "Gagal mengimpor font.", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
     val hostActivity = remember(context) {
         var current: Context = context
         while (current !is Activity && current is ContextWrapper) current = current.baseContext
@@ -2188,6 +2138,56 @@ internal fun VideoControlsOverlay(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var customSubtitleFonts by remember {
+        mutableStateOf(runCatching {
+            val raw = context.getSharedPreferences("anisync_custom_subtitle_fonts", Context.MODE_PRIVATE)
+                .getString("items", "[]") ?: "[]"
+            val array = org.json.JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                val name = item.optString("name")
+                val file = item.optString("file")
+                if (name.isNotBlank() && file.isNotBlank() && File(context.filesDir, "subtitle_fonts/$file").isFile) name to file else null
+            }
+        }.getOrDefault(emptyList()))
+    }
+    val importSubtitleFontLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val displayName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    .orEmpty()
+                val extension = displayName.substringAfterLast('.', "").lowercase()
+                require(extension in setOf("ttf", "otf", "ttc")) { "Pilih file font TTF, OTF, atau TTC." }
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: error("File font tidak bisa dibaca.")
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(bytes).joinToString("") { "%02x".format(it) }.take(20)
+                val fileName = "$digest.$extension"
+                val directory = File(context.filesDir, "subtitle_fonts").apply { mkdirs() }
+                val fontFile = File(directory, fileName)
+                fontFile.writeBytes(bytes)
+                Typeface.createFromFile(fontFile)
+                val fontName = displayName.substringBeforeLast('.', displayName).ifBlank { "Font impor" }
+                val updated = customSubtitleFonts.filterNot { it.second == fileName } + (fontName to fileName)
+                customSubtitleFonts = updated
+                val array = org.json.JSONArray()
+                updated.forEach { (name, file) ->
+                    array.put(org.json.JSONObject().put("name", name).put("file", file))
+                }
+                context.getSharedPreferences("anisync_custom_subtitle_fonts", Context.MODE_PRIVATE)
+                    .edit().putString("items", array.toString()).apply()
+                val fontToken = "custom-font-file:$fileName"
+                FullscreenVideoBridge.subtitleFont.value = fontToken
+                PlayerPreferences.setSubtitleFont(context, fontToken)
+                Toast.makeText(context, "Font subtitle berhasil diimpor: $fontName", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                Toast.makeText(context, error.message ?: "Gagal mengimpor font.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val hostWindow = remember(context) {
         var current = context
         while (current !is android.app.Activity && current is ContextWrapper) current = current.baseContext
