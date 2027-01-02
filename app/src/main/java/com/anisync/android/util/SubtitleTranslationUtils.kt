@@ -36,8 +36,7 @@ object SubtitleTranslationUtils {
      * Provider settings action; subtitle playback never starts a model download.
      */
     fun downloadIndonesianModel() {
-        if (!isIndonesianModelDownloaded()) return emptyList()
-
+        if (isIndonesianModelDownloaded()) return
         val translator = Translation.getClient(
             TranslatorOptions.Builder()
                 .setSourceLanguage(TranslateLanguage.ENGLISH)
@@ -45,6 +44,7 @@ object SubtitleTranslationUtils {
                 .build()
         )
         try {
+            Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
         } finally {
             translator.close()
         }
@@ -134,6 +134,7 @@ object SubtitleTranslationUtils {
         val cues = parseTimedCues(sourceFile)
         if (cues.isEmpty()) return emptyList()
 
+        if (!isIndonesianModelDownloaded()) return emptyList()
         val translator = Translation.getClient(
             TranslatorOptions.Builder()
                 .setSourceLanguage(TranslateLanguage.ENGLISH)
@@ -141,7 +142,6 @@ object SubtitleTranslationUtils {
                 .build()
         )
         try {
-            Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
             val translated = cues.map { cue ->
                 val text = cue.text
                 val result = if (text.isBlank()) text else
