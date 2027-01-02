@@ -442,7 +442,12 @@ private fun resolveSubtitleTypeface(
     italic: Boolean
 ): Typeface {
     val family = if (font.isBlank()) "sans-serif-medium" else font
-    val base = if (family.startsWith("custom-font:")) {
+    val base = if (family.startsWith("custom-font-file:")) {
+        val fileName = family.substringAfter("custom-font-file:")
+        runCatching {
+            Typeface.createFromFile(File(context.filesDir, "subtitle_fonts/$fileName"))
+        }.getOrElse { Typeface.create("sans-serif", Typeface.NORMAL) }
+    } else if (family.startsWith("custom-font:")) {
         val extension = family.substringAfter(':').lowercase()
         runCatching {
             Typeface.createFromFile(File(context.filesDir, "subtitle_fonts/subtitle-font.$extension"))
@@ -586,6 +591,19 @@ fun VideoPlayer(
     subtitleTracks: List<Map<String, Any?>> = emptyList()
 ) {
     val context = LocalContext.current
+    var customSubtitleFonts by remember {
+        mutableStateOf(runCatching {
+            val raw = context.getSharedPreferences("anisync_custom_subtitle_fonts", Context.MODE_PRIVATE)
+                .getString("items", "[]") ?: "[]"
+            val array = org.json.JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                val name = item.optString("name")
+                val file = item.optString("file")
+                if (name.isNotBlank() && file.isNotBlank() && File(context.filesDir, "subtitle_fonts/$file").isFile) name to file else null
+            }
+        }.getOrDefault(emptyList()))
+    }
     val importSubtitleFontLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -594,17 +612,30 @@ fun VideoPlayer(
                 val displayName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                     ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
                     .orEmpty()
-                val extension = (displayName.substringAfterLast('.', "").lowercase())
+                val extension = displayName.substringAfterLast('.', "").lowercase()
                 require(extension in setOf("ttf", "otf", "ttc")) { "Pilih file font TTF, OTF, atau TTC." }
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: error("File font tidak bisa dibaca.")
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(bytes).joinToString("") { "%02x".format(it) }.take(20)
+                val fileName = "$digest.$extension"
                 val directory = File(context.filesDir, "subtitle_fonts").apply { mkdirs() }
-                val destination = File(directory, "subtitle-font.$extension")
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    destination.outputStream().use { output -> input.copyTo(output) }
-                } ?: error("File font tidak bisa dibaca.")
-                val fontToken = "custom-font:$extension"
-                PlayerPreferences.setSubtitleFont(context, fontToken)
+                val fontFile = File(directory, fileName)
+                fontFile.writeBytes(bytes)
+                Typeface.createFromFile(fontFile)
+                val fontName = displayName.substringBeforeLast('.', displayName).ifBlank { "Font impor" }
+                val updated = customSubtitleFonts.filterNot { it.second == fileName } + (fontName to fileName)
+                customSubtitleFonts = updated
+                val array = org.json.JSONArray()
+                updated.forEach { (name, file) ->
+                    array.put(org.json.JSONObject().put("name", name).put("file", file))
+                }
+                context.getSharedPreferences("anisync_custom_subtitle_fonts", Context.MODE_PRIVATE)
+                    .edit().putString("items", array.toString()).apply()
+                val fontToken = "custom-font-file:$fileName"
                 FullscreenVideoBridge.subtitleFont.value = fontToken
-                Toast.makeText(context, "Font subtitle berhasil diimpor: $displayName", Toast.LENGTH_SHORT).show()
+                PlayerPreferences.setSubtitleFont(context, fontToken)
+                Toast.makeText(context, "Font subtitle berhasil diimpor: $fontName", Toast.LENGTH_SHORT).show()
             }.onFailure { error ->
                 Toast.makeText(context, error.message ?: "Gagal mengimpor font.", Toast.LENGTH_LONG).show()
             }
@@ -2765,40 +2796,6 @@ internal fun VideoControlsOverlay(
                 }
 
                 if (subtitleStyleExpanded) {
-                    val importSubtitleFontLauncher = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.OpenDocument()
-                    ) { uri ->
-                        if (uri != null) {
-                            runCatching {
-                                val displayName = context.contentResolver.query(
-                                    uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
-                                )?.use { cursor ->
-                                    if (cursor.moveToFirst()) cursor.getString(0) else null
-                                }.orEmpty()
-                                val extension = displayName.substringAfterLast('.', "").lowercase()
-                                require(extension in setOf("ttf", "otf", "ttc")) {
-                                    "Pilih file font TTF, OTF, atau TTC."
-                                }
-                                val fontDirectory = File(context.filesDir, "subtitle_fonts").apply { mkdirs() }
-                                val fontFile = File(fontDirectory, "subtitle-font.$extension")
-                                context.contentResolver.openInputStream(uri).use { input ->
-                                    requireNotNull(input) { "File font tidak bisa dibaca." }
-                                    fontFile.outputStream().use { output -> input.copyTo(output) }
-                                }
-                                Typeface.createFromFile(fontFile)
-                                val fontKey = "custom-font:$extension"
-                                FullscreenVideoBridge.subtitleFont.value = fontKey
-                                PlayerPreferences.setSubtitleFont(context, fontKey)
-                                Toast.makeText(context, "Font subtitle berhasil diimpor", Toast.LENGTH_SHORT).show()
-                            }.onFailure { error ->
-                                Toast.makeText(
-                                    context,
-                                    error.message ?: "Gagal mengimpor font",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        }
-                    }
                     Dialog(
                         onDismissRequest = { subtitleStyleExpanded = false },
                         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -3216,6 +3213,13 @@ internal fun VideoControlsOverlay(
                                 title = { Text("Gaya Font", color = Color.White) },
                                 text = {
                                     Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                                        TextButton(
+                                            onClick = { importSubtitleFontLauncher.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Icon(Icons.Default.Add, contentDescription = null, tint = accent)
+                                            Text("Impor font dari file", color = accent)
+                                        }
                                         fonts.forEach { (font, label) ->
                                             Row(
                                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
@@ -3231,6 +3235,27 @@ internal fun VideoControlsOverlay(
                                             ) {
                                                 Text(label, Modifier.weight(1f), color = Color.White)
                                                 if (FullscreenVideoBridge.subtitleFont.value == font) Text("✓", color = accent)
+                                            }
+                                        }
+                                        if (customSubtitleFonts.isNotEmpty()) {
+                                            Text("Font yang diimpor", color = accent, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp))
+                                            customSubtitleFonts.forEach { (label, fileName) ->
+                                                val font = "custom-font-file:$fileName"
+                                                Row(
+                                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                                        .background(if (FullscreenVideoBridge.subtitleFont.value == font) accent.copy(alpha = 0.16f) else Color.Transparent)
+                                                        .clickable {
+                                                            FullscreenVideoBridge.subtitleFont.value = font
+                                                            PlayerPreferences.setSubtitleFont(context, font)
+                                                            fontPickerExpanded = false
+                                                            poke()
+                                                        }
+                                                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(label, Modifier.weight(1f), color = Color.White)
+                                                    if (FullscreenVideoBridge.subtitleFont.value == font) Text("✓", color = accent)
+                                                }
                                             }
                                         }
                                     }
