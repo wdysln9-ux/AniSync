@@ -35,6 +35,7 @@ import com.anisync.android.cloudstream.CloudStreamPlugin
 import com.anisync.android.cloudstream.CloudStreamRepository
 import com.anisync.android.cloudstream.CloudStreamRepositoryManager
 import com.anisync.android.cloudstream.CloudStreamRuntime
+import com.anisync.android.util.SubtitleTranslationUtils
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -50,6 +51,9 @@ fun CloudStreamSettingsScreen(onBackClick: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var mlKitModelDownloaded by remember { mutableStateOf(false) }
+    var mlKitModelDownloading by remember { mutableStateOf(false) }
+    var mlKitModelError by remember { mutableStateOf<String?>(null) }
     val priorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
     var priorityProviders by remember { mutableStateOf<List<String>>(emptyList()) }
     fun refreshProviderPriority() {
@@ -97,7 +101,30 @@ fun CloudStreamSettingsScreen(onBackClick: () -> Unit) {
             finally { loading = false }
         }
     }
-    LaunchedEffect(Unit) { refresh(); refreshProviderPriority() }
+    LaunchedEffect(Unit) {
+        refresh()
+        refreshProviderPriority()
+        mlKitModelDownloaded = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            SubtitleTranslationUtils.isIndonesianModelDownloaded()
+        }
+    }
+
+    fun downloadMlKitModel() {
+        scope.launch {
+            mlKitModelDownloading = true
+            mlKitModelError = null
+            try {
+                withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    SubtitleTranslationUtils.downloadIndonesianModel()
+                }
+                mlKitModelDownloaded = true
+            } catch (t: Throwable) {
+                mlKitModelError = t.cause?.message ?: t.message ?: "Gagal mengunduh model"
+            } finally {
+                mlKitModelDownloading = false
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -129,6 +156,51 @@ fun CloudStreamSettingsScreen(onBackClick: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
+            }
+            item {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Model terjemahan offline", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Model Inggris–Indonesia ML Kit digunakan untuk menampilkan terjemahan lokal lebih dahulu. Model hanya diunduh saat kamu menekan tombol di bawah.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        when {
+                            mlKitModelDownloading -> {
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                                    Text("Mengunduh dan memasang model…")
+                                }
+                                Text(
+                                    "Google ML Kit tidak menyediakan persentase unduhan untuk API ini, jadi proses ditampilkan dengan indikator berjalan.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            mlKitModelDownloaded -> Text("Model Inggris–Indonesia sudah terpasang.", color = MaterialTheme.colorScheme.primary)
+                            else -> Text("Model belum diunduh.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        mlKitModelError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        Button(
+                            enabled = !mlKitModelDownloading && !mlKitModelDownloaded,
+                            onClick = { downloadMlKitModel() }
+                        ) {
+                            if (mlKitModelDownloading) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.Default.Download, contentDescription = null)
+                            }
+                            Text(if (mlKitModelDownloaded) "Model sudah terpasang" else "Unduh model Inggris–Indonesia")
+                        }
+                    }
+                }
             }
             if (priorityProviders.isNotEmpty()) {
                 item {
