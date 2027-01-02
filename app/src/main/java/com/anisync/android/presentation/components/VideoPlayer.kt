@@ -811,6 +811,7 @@ fun VideoPlayer(
     // the source, the fullscreen overlay follows the replacement player without an Activity handoff.
     LaunchedEffect(exoPlayer, url, mimeType, subtitleTracks) {
         val currentUri = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+        val selectedLanguage = preferredSubtitleLanguage(subtitleTracks)
         if (currentUri != url || exoPlayer.currentMediaItem?.localConfiguration?.subtitleConfigurations?.size != subtitleTracks.size) {
             // Auto Next reaches this effect after STATE_ENDED. Preserve the last visible frame
             // before Media3 replaces the TextureView contents with the next media item.
@@ -848,7 +849,6 @@ fun VideoPlayer(
             FullscreenVideoBridge.processedSubtitleCues.value = emptyList()
             FullscreenVideoBridge.processedSubtitleLanguage.value = null
             FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
-            val selectedLanguage = preferredSubtitleLanguage(subtitleTracks)
             FullscreenVideoBridge.selectedSubtitleLanguage.value = selectedLanguage
             DiagnosticLog.appendAsync("VideoPlayer", "I", "setMediaItem mimeType=$mimeType subtitleTracks=${subtitleConfigurations.size} wsola=$useWsolaAudio")
             exoPlayer.setMediaItem(
@@ -868,19 +868,20 @@ fun VideoPlayer(
             FullscreenVideoBridge.translatedSubtitleAvailable.value = false
             FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
 
-            // If no Indonesian subtitle exists, translate the available English track
-            // automatically in the background. The translation handler selects its result
-            // as soon as the processed cues are ready.
-            if (selectedLanguage == "en") {
-                val englishSubtitleUrl = subtitleTracks.firstOrNull {
-                    subtitleTrackLanguage(it) == "en"
-                }?.let { track ->
-                    (track["url"] ?: track["file"] ?: track["src"])?.toString()
-                        ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-                }
-                if (englishSubtitleUrl != null) translateEnglishSubtitle(englishSubtitleUrl)
-            }
         }
+
+        // Run even when this player already has the same media item (for example, when
+        // reopening a cached player). The translation handler prevents duplicate work.
+        if (selectedLanguage == "en") {
+            val englishSubtitleUrl = subtitleTracks.firstOrNull {
+                subtitleTrackLanguage(it) == "en"
+            }?.let { track ->
+                (track["url"] ?: track["file"] ?: track["src"])?.toString()
+                    ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+            }
+            if (englishSubtitleUrl != null) translateEnglishSubtitle(englishSubtitleUrl)
+        }
+
         // Restore after Media3 is ready; the player may already have been created with this URL.
         if (initialPositionMs > 0L) {
             var attempts = 0
