@@ -374,7 +374,6 @@ private class AnimeWSubtitleTextView(context: Context) : android.widget.TextView
                         kotlin.math.sin(angle).toFloat() * radius
                     )
                 }
-                drawPass(edge, (4f + outlineWidthDp) * density, 0f, 0f)
             }
 
             val shade = subtitleShadowColor
