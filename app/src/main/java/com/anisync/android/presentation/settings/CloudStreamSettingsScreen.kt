@@ -37,6 +37,13 @@ import com.anisync.android.cloudstream.CloudStreamRepository
 import com.anisync.android.cloudstream.CloudStreamRepositoryManager
 import com.anisync.android.cloudstream.CloudStreamRuntime
 import com.anisync.android.util.SubtitleTranslationUtils
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import com.anisync.android.util.GeminiSubtitleTranslation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -55,6 +62,14 @@ fun CloudStreamSettingsScreen(onBackClick: () -> Unit) {
     var mlKitModelDownloaded by remember { mutableStateOf(false) }
     var mlKitModelDownloading by remember { mutableStateOf(false) }
     var mlKitModelError by remember { mutableStateOf<String?>(null) }
+    var geminiApiKey by remember { mutableStateOf(GeminiSubtitleTranslation.apiKey(context)) }
+    var geminiModel by remember { mutableStateOf(GeminiSubtitleTranslation.model(context)) }
+    var geminiModels by remember { mutableStateOf(listOf(geminiModel to geminiModel)) }
+    var geminiModelsExpanded by remember { mutableStateOf(false) }
+    var geminiKeyVisible by remember { mutableStateOf(false) }
+    var geminiLoadingModels by remember { mutableStateOf(false) }
+    var geminiError by remember { mutableStateOf<String?>(null) }
+    var geminiSaved by remember { mutableStateOf(false) }
     val priorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
     var priorityProviders by remember { mutableStateOf<List<String>>(emptyList()) }
     fun refreshProviderPriority() {
@@ -199,6 +214,125 @@ fun CloudStreamSettingsScreen(onBackClick: () -> Unit) {
                                 Icon(Icons.Default.Download, contentDescription = null)
                             }
                             Text(if (mlKitModelDownloaded) "Model sudah terpasang" else "Unduh model Inggris–Indonesia")
+                        }
+                    }
+                }
+            }
+            item {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("Gemini untuk terjemahan subtitle", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Jika API key dipasang, Gemini menjadi penerjemah utama setelah ML Kit. Jika kuota habis, terkena rate limit, atau permintaan gagal, AniSync otomatis kembali ke Google Translate.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedTextField(
+                            value = geminiApiKey,
+                            onValueChange = { geminiApiKey = it; geminiSaved = false; geminiError = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text("Google Gemini API key") },
+                            placeholder = { Text("Masukkan API key") },
+                            visualTransformation = if (geminiKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { geminiKeyVisible = !geminiKeyVisible }) {
+                                    Icon(
+                                        if (geminiKeyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                        contentDescription = if (geminiKeyVisible) "Sembunyikan API key" else "Tampilkan API key"
+                                    )
+                                }
+                            }
+                        )
+                        Box(Modifier.fillMaxWidth()) {
+                            OutlinedTextField(
+                                value = geminiModels.firstOrNull { it.first == geminiModel }?.second ?: geminiModel,
+                                onValueChange = {},
+                                modifier = Modifier.fillMaxWidth(),
+                                readOnly = true,
+                                singleLine = true,
+                                label = { Text("Model Gemini") },
+                                trailingIcon = {
+                                    TextButton(onClick = { geminiModelsExpanded = true }) { Text("Pilih") }
+                                }
+                            )
+                            DropdownMenu(
+                                expanded = geminiModelsExpanded,
+                                onDismissRequest = { geminiModelsExpanded = false }
+                            ) {
+                                geminiModels.forEach { (name, displayName) ->
+                                    DropdownMenuItem(
+                                        text = { Text(displayName) },
+                                        onClick = { geminiModel = name; geminiModelsExpanded = false; geminiSaved = false }
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            "Daftar model diambil langsung dari Gemini API dan hanya menampilkan model yang mendukung generateContent.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        geminiError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                        if (geminiSaved) {
+                            Text(
+                                if (geminiApiKey.isBlank()) "Gemini dinonaktifkan. Terjemahan memakai Google Translate setelah ML Kit."
+                                else "API key dan model tersimpan dengan aman di perangkat.",
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                enabled = geminiApiKey.isNotBlank() && !geminiLoadingModels,
+                                onClick = {
+                                    scope.launch {
+                                        geminiLoadingModels = true
+                                        geminiError = null
+                                        try {
+                                            val fetched = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                GeminiSubtitleTranslation.availableModels(geminiApiKey.trim())
+                                            }
+                                            geminiModels = fetched
+                                            if (fetched.none { it.first == geminiModel }) {
+                                                geminiModel = fetched.firstOrNull()?.first ?: geminiModel
+                                            }
+                                            if (fetched.isEmpty()) geminiError = "Tidak ada model Gemini yang mendukung generateContent."
+                                        } catch (t: Throwable) {
+                                            geminiError = t.cause?.message ?: t.message ?: "Gagal mengambil daftar model."
+                                        } finally {
+                                            geminiLoadingModels = false
+                                        }
+                                    }
+                                }
+                            ) {
+                                if (geminiLoadingModels) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                else Icon(Icons.Default.Refresh, contentDescription = null)
+                                Text("Muat model")
+                            }
+                            Button(
+                                enabled = !geminiLoadingModels,
+                                onClick = {
+                                    try {
+                                        GeminiSubtitleTranslation.save(context, geminiApiKey, geminiModel)
+                                        geminiSaved = true
+                                        geminiError = null
+                                    } catch (t: Throwable) {
+                                        geminiError = t.message ?: "Gagal menyimpan konfigurasi aman."
+                                        geminiSaved = false
+                                    }
+                                }
+                            ) { Text("Simpan") }
                         }
                     }
                 }
