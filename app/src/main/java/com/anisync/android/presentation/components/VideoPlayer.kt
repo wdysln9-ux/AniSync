@@ -309,6 +309,7 @@ private fun SubtitleStylePreviewText(
                 view.shadowWidthDp = shadowWidthDp
                 view.shadowDistanceDp = shadowDistanceDp
                 view.shadowAngleDegrees = shadowAngleDegrees
+                view.updateDecorationPadding()
                 view.invalidate()
             },
             modifier = Modifier.fillMaxWidth()
@@ -330,6 +331,27 @@ private class AnimeWSubtitleTextView(context: Context) : android.widget.TextView
     var shadowWidthDp: Float = 2.5f
     var shadowDistanceDp: Float = 2.5f
     var shadowAngleDegrees: Float = 45f
+
+    /**
+     * Reserve enough view space for the outline and the complete shadow blur.
+     * TextView otherwise clips paint drawn outside the glyph layout bounds.
+     */
+    fun updateDecorationPadding() {
+        val density = resources.displayMetrics.density
+        val outlineExtent = outlineWidthDp.coerceAtLeast(0f)
+        val shadowVisible = android.graphics.Color.alpha(subtitleShadowColor) > 0
+        val radians = Math.toRadians(shadowAngleDegrees.toDouble())
+        val shadowX = if (shadowVisible) kotlin.math.abs(kotlin.math.cos(radians).toFloat() * shadowDistanceDp) else 0f
+        val shadowY = if (shadowVisible) kotlin.math.abs(kotlin.math.sin(radians).toFloat() * shadowDistanceDp) else 0f
+        val shadowRadius = if (shadowVisible) shadowWidthDp.coerceAtLeast(0f) + shadowBlurDp.coerceAtLeast(0f) * 3f else 0f
+        val extentDp = maxOf(
+            outlineExtent,
+            shadowX + shadowRadius,
+            shadowY + shadowRadius
+        ) + 2f
+        val paddingPx = (extentDp * density).roundToInt()
+        setPadding(paddingPx, paddingPx, paddingPx, paddingPx)
+    }
 
     override fun onDraw(canvas: android.graphics.Canvas) {
         val textLayout = layout
