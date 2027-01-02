@@ -867,6 +867,19 @@ fun VideoPlayer(
 
             FullscreenVideoBridge.translatedSubtitleAvailable.value = false
             FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
+
+            // If no Indonesian subtitle exists, translate the available English track
+            // automatically in the background. The translation handler selects its result
+            // as soon as the processed cues are ready.
+            if (selectedLanguage == "en") {
+                val englishSubtitleUrl = subtitleTracks.firstOrNull {
+                    subtitleTrackLanguage(it) == "en"
+                }?.let { track ->
+                    (track["url"] ?: track["file"] ?: track["src"])?.toString()
+                        ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                }
+                if (englishSubtitleUrl != null) translateEnglishSubtitle(englishSubtitleUrl)
+            }
         }
         // Restore after Media3 is ready; the player may already have been created with this URL.
         if (initialPositionMs > 0L) {
@@ -2701,14 +2714,6 @@ internal fun VideoControlsOverlay(
                                                     Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                                                     if (selected) Text("✓", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                                 }
-                                                if (language == "en" && !FullscreenVideoBridge.translatedSubtitleAvailable.value) {
-                                                    IconButton(
-                                                        onClick = { onTranslateSubtitle(subtitleUrl); poke() },
-                                                        enabled = FullscreenVideoBridge.subtitleTranslationProgress.floatValue < 0f
-                                                    ) {
-                                                        Icon(Icons.Filled.Translate, contentDescription = "Terjemahkan subtitle ke Indonesia")
-                                                    }
-                                                }
                                             }
                                         }
 
@@ -2723,12 +2728,6 @@ internal fun VideoControlsOverlay(
                                             ) {
                                                 Text("Indonesia (translated)", modifier = Modifier.weight(1f))
                                                 if (selected) Text("✓", color = MaterialTheme.colorScheme.primary)
-                                            }
-                                        }
-                                        if (FullscreenVideoBridge.subtitleTranslationProgress.floatValue >= 0f) {
-                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                                Text("Menerjemahkan subtitle… ${FullscreenVideoBridge.subtitleTranslationProgress.floatValue.toInt()}%")
                                             }
                                         }
                                     }
