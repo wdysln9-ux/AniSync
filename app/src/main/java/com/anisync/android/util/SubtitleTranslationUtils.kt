@@ -4,6 +4,8 @@ import android.content.Context
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.nl.translate.DownloadConditions
 import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslateRemoteModel
+import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.TranslatorOptions
 import java.io.File
@@ -19,6 +21,34 @@ import okhttp3.Request
  */
 object SubtitleTranslationUtils {
     data class TimedCue(val startMs: Long, val endMs: Long, val text: String)
+
+    private fun indonesianRemoteModel() =
+        TranslateRemoteModel.Builder(TranslateLanguage.INDONESIAN).build()
+
+    /** Checks whether the Indonesian ML Kit translation model is already installed. */
+    fun isIndonesianModelDownloaded(): Boolean =
+        runCatching {
+            Tasks.await(RemoteModelManager.getInstance().isModelDownloaded(indonesianRemoteModel()))
+        }.getOrDefault(false)
+
+    /**
+     * Explicitly downloads the Indonesian translation model. This is only called from the
+     * Provider settings action; subtitle playback never starts a model download.
+     */
+    fun downloadIndonesianModel() {
+        if (!isIndonesianModelDownloaded()) return emptyList()
+
+        val translator = Translation.getClient(
+            TranslatorOptions.Builder()
+                .setSourceLanguage(TranslateLanguage.ENGLISH)
+                .setTargetLanguage(TranslateLanguage.INDONESIAN)
+                .build()
+        )
+        try {
+        } finally {
+            translator.close()
+        }
+    }
 
     /** Parse the generated SRT/WebVTT file for the lightweight overlay renderer. */
     fun parseTimedCues(file: File): List<TimedCue> {
