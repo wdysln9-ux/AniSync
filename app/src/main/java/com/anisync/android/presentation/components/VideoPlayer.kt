@@ -82,6 +82,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.material3.DropdownMenu
@@ -2226,6 +2228,9 @@ internal fun VideoControlsOverlay(
     val isSeekDragging by seekInteractionSource.collectIsDraggedAsState()
     var subtitleSettingsExpanded by remember { mutableStateOf(false) }
     var subtitleStyleExpanded by remember { mutableStateOf(false) }
+    var subtitleTouchLocked by remember {
+        mutableStateOf(context.getSharedPreferences("anisync_subtitle_touch", Context.MODE_PRIVATE).getBoolean("locked", false))
+    }
     var selectedSpeed by remember { mutableFloatStateOf(playbackSpeedOverride ?: PlayerPreferences.playbackSpeed(context)) }
     var temporarySpeedActive by remember { mutableStateOf(false) }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
@@ -2393,7 +2398,7 @@ internal fun VideoControlsOverlay(
         // Single tap reveals/hides controls. Double tap: left/right seeks cumulatively,
         // while the centre pauses or resumes instead of seeking.
         val subtitleTouchHeightPx = with(LocalDensity.current) { 140.dp.toPx() }
-        val subtitleTouchEnabled = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val subtitleTouchEnabled = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && !subtitleTouchLocked
         fun isSubtitleTouch(offset: Offset, width: Float, height: Float): Boolean {
             if (!subtitleTouchEnabled) return false
             val bottom = height - height * FullscreenVideoBridge.subtitlePosition.floatValue
@@ -2939,6 +2944,18 @@ internal fun VideoControlsOverlay(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text("Kustomisasi Subtitle", Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
+                                    IconButton(onClick = {
+                                        subtitleTouchLocked = !subtitleTouchLocked
+                                        context.getSharedPreferences("anisync_subtitle_touch", Context.MODE_PRIVATE)
+                                            .edit().putBoolean("locked", subtitleTouchLocked).apply()
+                                        poke()
+                                    }) {
+                                        Icon(
+                                            if (subtitleTouchLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                                            contentDescription = if (subtitleTouchLocked) "Buka kunci sentuhan subtitle" else "Kunci sentuhan subtitle",
+                                            tint = if (subtitleTouchLocked) accent else Color.White
+                                        )
+                                    }
                                     TextButton(onClick = {
                                         FullscreenVideoBridge.subtitleSize.floatValue = 25f
                                         FullscreenVideoBridge.subtitlePosition.floatValue = 0.04f
