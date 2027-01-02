@@ -293,6 +293,7 @@ dependencies {
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.reorderable)
     implementation(libs.okhttp)
+    implementation("com.google.mlkit:translate:17.0.3")
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.biometric.compose)
 
