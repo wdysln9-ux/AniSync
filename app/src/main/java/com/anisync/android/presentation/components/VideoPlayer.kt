@@ -2393,7 +2393,9 @@ internal fun VideoControlsOverlay(
         // Single tap reveals/hides controls. Double tap: left/right seeks cumulatively,
         // while the centre pauses or resumes instead of seeking.
         val subtitleTouchHeightPx = with(LocalDensity.current) { 140.dp.toPx() }
+        val subtitleTouchEnabled = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         fun isSubtitleTouch(offset: Offset, width: Float, height: Float): Boolean {
+            if (!subtitleTouchEnabled) return false
             val bottom = height - height * FullscreenVideoBridge.subtitlePosition.floatValue
             val top = bottom - subtitleTouchHeightPx
             return offset.x in (width * 0.03f)..(width * 0.97f) &&
@@ -2404,7 +2406,8 @@ internal fun VideoControlsOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(subtitleAnimeId) {
+                .pointerInput(subtitleAnimeId, subtitleTouchEnabled) {
+                    if (!subtitleTouchEnabled) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         if (!isSubtitleTouch(down.position, size.width.toFloat(), size.height.toFloat())) {
