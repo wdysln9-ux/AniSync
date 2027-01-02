@@ -2685,7 +2685,9 @@ internal fun VideoControlsOverlay(
                                         "Atur font, ukuran, warna, outline, bayangan, transparansi, dan posisi subtitle.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )                                    SubtitleSettingsSection("Pilih subtitle") {
+                                    )
+
+                                    SubtitleSettingsSection("Pilih subtitle") {
                                         val availableTracks = subtitleTracks.mapIndexedNotNull { index, sub ->
                                             val subtitleUrl = (sub["url"] ?: sub["file"] ?: sub["src"])?.toString()
                                                 ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
