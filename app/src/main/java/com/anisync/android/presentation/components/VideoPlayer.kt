@@ -2677,27 +2677,15 @@ internal fun VideoControlsOverlay(
                                     modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    SubtitleSettingsSection("Pratinjau") {
-                                        Surface(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = Color(0xFF17191F)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier.fillMaxWidth().height(76.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    "Contoh subtitle AniSync",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight(FullscreenVideoBridge.subtitleFontWeight.intValue.coerceIn(100, 900))
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    SubtitleSettingsSection("Pilih subtitle") {
+                                    FilledTonalButton(
+                                        onClick = { subtitleStyleExpanded = true; poke() },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text("Kustomisasi Subtitle") }
+                                    Text(
+                                        "Atur font, ukuran, warna, outline, bayangan, transparansi, dan posisi subtitle.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )                                    SubtitleSettingsSection("Pilih subtitle") {
                                         val availableTracks = subtitleTracks.mapIndexedNotNull { index, sub ->
                                             val subtitleUrl = (sub["url"] ?: sub["file"] ?: sub["src"])?.toString()
                                                 ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
@@ -2765,15 +2753,7 @@ internal fun VideoControlsOverlay(
                                         }
                                     }
 
-                                    FilledTonalButton(
-                                        onClick = { subtitleStyleExpanded = true; poke() },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) { Text("Kustomisasi Subtitle") }
-                                    Text(
-                                        "Atur font, ukuran, warna, outline, bayangan, transparansi, dan posisi subtitle.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+
                                 }
                             }
                         }
