@@ -213,7 +213,9 @@ object SubtitleTranslationUtils {
             source.trimStart().startsWith("WEBVTT", ignoreCase = true)
         ) "vtt" else "srt"
         val outputDir = File(context.cacheDir, "processed_subtitles_v4").apply { mkdirs() }
-        val cacheKey = url + if (naturalizeOnly) "#indonesian-naturalized-v4" else "#english-translated-v4"
+        val geminiConfigured = !naturalizeOnly && GeminiSubtitleTranslation.apiKey(context).isNotBlank()
+        val translationProviderKey = if (geminiConfigured) "gemini-${GeminiSubtitleTranslation.model(context)}" else "google"
+        val cacheKey = url + if (naturalizeOnly) "#indonesian-naturalized-v4" else "#english-translated-v5-$translationProviderKey"
         val output = File(outputDir, "${sha256(cacheKey)}.$extension")
         if (output.isFile && output.length() > 0L) {
             onProgress(100)
@@ -256,8 +258,14 @@ object SubtitleTranslationUtils {
                         val timeIndex = lines.indexOfFirst { it.contains("-->") }
                         lines.drop(timeIndex + 1).joinToString("\n").trim()
                     }
-                    if (naturalizeOnly) TranslateUtils.naturalizeSubtitleCues(context, texts)
-                    else TranslateUtils.translateSubtitleCues(context, texts)
+                    if (naturalizeOnly) {
+                        TranslateUtils.naturalizeSubtitleCues(context, texts)
+                    } else {
+                        // Gemini is preferred when configured. Any quota, rate-limit, network,
+                        // invalid-key, or model error falls back to the existing Google translator.
+                        GeminiSubtitleTranslation.translateBatch(context, texts)
+                            ?: TranslateUtils.translateSubtitleCues(context, texts)
+                    }
                 }
             }
             var completed = 0
