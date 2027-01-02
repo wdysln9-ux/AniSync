@@ -748,6 +748,36 @@ fun VideoPlayer(
         ) {
             translationScope.launch {
                 FullscreenVideoBridge.subtitleTranslationProgress.floatValue = 0f
+
+                // Start the on-device ML Kit pass immediately. It can populate the same
+                // Indonesian translated track while the existing Google Translate pass runs.
+                // Google Translate remains authoritative and replaces the temporary cues later.
+                val mlKitJob = launch {
+                    val quickCues = runCatching {
+                        withContext(Dispatchers.IO) {
+                            SubtitleTranslationUtils.translateEnglishSubtitleWithMlKit(
+                                context = context,
+                                url = englishUrl,
+                                headers = headers,
+                                httpClient = httpClient
+                            )
+                        }
+                    }.getOrDefault(emptyList())
+
+                    if (quickCues.isNotEmpty() &&
+                        !FullscreenVideoBridge.translatedSubtitleAvailable.value &&
+                        exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() == url
+                    ) {
+                        FullscreenVideoBridge.processedSubtitleCues.value = quickCues
+                        FullscreenVideoBridge.processedSubtitleLanguage.value = "id-translated"
+                        FullscreenVideoBridge.selectedSubtitleLanguage.value = "id-translated"
+                        FullscreenVideoBridge.translatedSubtitleAvailable.value = true
+                        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                            .build()
+                    }
+                }
+
                 val translatedCues = runCatching {
                     withContext(Dispatchers.IO) {
                         val file = SubtitleTranslationUtils.translateEnglishSubtitle(
@@ -776,6 +806,8 @@ fun VideoPlayer(
                         .build()
                 }
                 FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
+                // Do not let an unfinished quick pass overwrite the final online translation.
+                if (translatedCues.isNotEmpty()) mlKitJob.cancel()
             }
         }
     }
