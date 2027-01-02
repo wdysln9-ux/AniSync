@@ -3214,7 +3214,7 @@ internal fun VideoControlsOverlay(
                                 text = {
                                     Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                                         TextButton(
-                                            onClick = { importSubtitleFontLauncher.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) },
+                                            onClick = { importSubtitleFontLauncher.launch(arrayOf("*/*")) },
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Icon(Icons.Default.Add, contentDescription = null, tint = accent)
