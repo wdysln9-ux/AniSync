@@ -2811,7 +2811,96 @@ internal fun VideoControlsOverlay(
                         var colorHex by remember { mutableStateOf("FFFFFF") }
                         var hue by remember { mutableFloatStateOf(0f) }
                         var saturation by remember { mutableFloatStateOf(0f) }
+
                         var brightness by remember { mutableFloatStateOf(1f) }
+                        var subtitlePresets by remember {
+                            mutableStateOf(runCatching {
+                                val raw = context.getSharedPreferences("anisync_subtitle_presets", Context.MODE_PRIVATE)
+                                    .getString("items", "[]") ?: "[]"
+                                val array = org.json.JSONArray(raw)
+                                (0 until array.length()).mapNotNull { index ->
+                                    val item = array.optJSONObject(index) ?: return@mapNotNull null
+                                    item.optString("name").takeIf { it.isNotBlank() }?.let { it to item.optString("style") }
+                                }
+                            }.getOrDefault(emptyList()))
+                        }
+                        var showAddPresetDialog by remember { mutableStateOf(false) }
+                        var newPresetName by remember { mutableStateOf("") }
+
+                        fun currentSubtitleStyle(): org.json.JSONObject = org.json.JSONObject().apply {
+                            put("size", FullscreenVideoBridge.subtitleSize.floatValue)
+                            put("position", FullscreenVideoBridge.subtitlePosition.floatValue)
+                            put("font", FullscreenVideoBridge.subtitleFont.value)
+                            put("weight", FullscreenVideoBridge.subtitleFontWeight.intValue)
+                            put("bold", FullscreenVideoBridge.subtitleBold.value)
+                            put("italic", FullscreenVideoBridge.subtitleItalic.value)
+                            put("textColor", FullscreenVideoBridge.subtitleTextColor.intValue)
+                            put("edgeColor", FullscreenVideoBridge.subtitleEdgeColor.intValue)
+                            put("shadowColor", FullscreenVideoBridge.subtitleShadowColor.intValue)
+                            put("backgroundColor", FullscreenVideoBridge.subtitleBackgroundColor.intValue)
+                            put("opacity", FullscreenVideoBridge.subtitleOpacity.floatValue)
+                            put("outlineOpacity", FullscreenVideoBridge.subtitleOutlineOpacity.floatValue)
+                            put("backgroundOpacity", FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue)
+                            put("outlineWidth", FullscreenVideoBridge.subtitleOutlineWidth.floatValue)
+                            put("shadowWidth", FullscreenVideoBridge.subtitleShadowWidth.floatValue)
+                            put("shadowDistance", FullscreenVideoBridge.subtitleShadowDistance.floatValue)
+                            put("shadowRadius", FullscreenVideoBridge.subtitleShadowRadius.floatValue)
+                            put("shadowSpread", FullscreenVideoBridge.subtitleShadowSpread.floatValue)
+                            put("shadowAngle", FullscreenVideoBridge.subtitleShadowAngle.floatValue)
+                        }
+
+                        fun persistSubtitlePresets(items: List<Pair<String, String>>) {
+                            subtitlePresets = items
+                            val array = org.json.JSONArray()
+                            items.forEach { (name, style) ->
+                                array.put(org.json.JSONObject().put("name", name).put("style", style))
+                            }
+                            context.getSharedPreferences("anisync_subtitle_presets", Context.MODE_PRIVATE)
+                                .edit().putString("items", array.toString()).apply()
+                        }
+
+                        fun applySubtitlePreset(rawStyle: String) {
+                            val style = org.json.JSONObject(rawStyle)
+                            FullscreenVideoBridge.subtitleSize.floatValue = style.optDouble("size", 25.0).toFloat()
+                            FullscreenVideoBridge.subtitlePosition.floatValue = style.optDouble("position", 0.04).toFloat()
+                            FullscreenVideoBridge.subtitleFont.value = style.optString("font", "")
+                            FullscreenVideoBridge.subtitleFontWeight.intValue = style.optInt("weight", 400)
+                            FullscreenVideoBridge.subtitleBold.value = style.optBoolean("bold", false)
+                            FullscreenVideoBridge.subtitleItalic.value = style.optBoolean("italic", false)
+                            FullscreenVideoBridge.subtitleTextColor.intValue = style.optInt("textColor", android.graphics.Color.WHITE)
+                            FullscreenVideoBridge.subtitleEdgeColor.intValue = style.optInt("edgeColor", android.graphics.Color.BLACK)
+                            FullscreenVideoBridge.subtitleShadowColor.intValue = style.optInt("shadowColor", android.graphics.Color.BLACK)
+                            FullscreenVideoBridge.subtitleBackgroundColor.intValue = style.optInt("backgroundColor", android.graphics.Color.BLACK)
+                            FullscreenVideoBridge.subtitleOpacity.floatValue = style.optDouble("opacity", 1.0).toFloat()
+                            FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = style.optDouble("outlineOpacity", 1.0).toFloat()
+                            FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue = style.optDouble("backgroundOpacity", 0.0).toFloat()
+                            FullscreenVideoBridge.subtitleOutlineWidth.floatValue = style.optDouble("outlineWidth", 2.5).toFloat()
+                            FullscreenVideoBridge.subtitleShadowWidth.floatValue = style.optDouble("shadowWidth", 2.5).toFloat()
+                            FullscreenVideoBridge.subtitleShadowDistance.floatValue = style.optDouble("shadowDistance", 2.5).toFloat()
+                            FullscreenVideoBridge.subtitleShadowRadius.floatValue = style.optDouble("shadowRadius", 2.5).toFloat()
+                            FullscreenVideoBridge.subtitleShadowSpread.floatValue = style.optDouble("shadowSpread", 2.5).toFloat()
+                            FullscreenVideoBridge.subtitleShadowAngle.floatValue = style.optDouble("shadowAngle", 0.0).toFloat()
+                            PlayerPreferences.setSubtitleSize(context, FullscreenVideoBridge.subtitleSize.floatValue)
+                            PlayerPreferences.setSubtitlePosition(context, FullscreenVideoBridge.subtitlePosition.floatValue)
+                            PlayerPreferences.setSubtitleFont(context, FullscreenVideoBridge.subtitleFont.value)
+                            PlayerPreferences.setSubtitleFontWeight(context, FullscreenVideoBridge.subtitleFontWeight.intValue)
+                            PlayerPreferences.setSubtitleBold(context, FullscreenVideoBridge.subtitleBold.value)
+                            PlayerPreferences.setSubtitleItalic(context, FullscreenVideoBridge.subtitleItalic.value)
+                            PlayerPreferences.setSubtitleTextColor(context, FullscreenVideoBridge.subtitleTextColor.intValue)
+                            PlayerPreferences.setSubtitleEdgeColor(context, FullscreenVideoBridge.subtitleEdgeColor.intValue)
+                            PlayerPreferences.setSubtitleShadowColor(context, FullscreenVideoBridge.subtitleShadowColor.intValue)
+                            PlayerPreferences.setSubtitleBackgroundColor(context, FullscreenVideoBridge.subtitleBackgroundColor.intValue)
+                            PlayerPreferences.setSubtitleOpacity(context, FullscreenVideoBridge.subtitleOpacity.floatValue)
+                            PlayerPreferences.setSubtitleOutlineOpacity(context, FullscreenVideoBridge.subtitleOutlineOpacity.floatValue)
+                            PlayerPreferences.setSubtitleBackgroundOpacity(context, FullscreenVideoBridge.subtitleBackgroundOpacity.floatValue)
+                            PlayerPreferences.setSubtitleOutlineWidth(context, FullscreenVideoBridge.subtitleOutlineWidth.floatValue)
+                            PlayerPreferences.setSubtitleShadowWidth(context, FullscreenVideoBridge.subtitleShadowWidth.floatValue)
+                            PlayerPreferences.setSubtitleShadowDistance(context, FullscreenVideoBridge.subtitleShadowDistance.floatValue)
+                            PlayerPreferences.setSubtitleShadowRadius(context, FullscreenVideoBridge.subtitleShadowRadius.floatValue)
+                            PlayerPreferences.setSubtitleShadowSpread(context, FullscreenVideoBridge.subtitleShadowSpread.floatValue)
+                            PlayerPreferences.setSubtitleShadowAngle(context, FullscreenVideoBridge.subtitleShadowAngle.floatValue)
+                            poke()
+                        }
 
                         fun currentColor(target: String): Int = when (target) {
                             "outline" -> FullscreenVideoBridge.subtitleEdgeColor.intValue
@@ -2948,6 +3037,75 @@ internal fun VideoControlsOverlay(
                                                 )
                                             }
                                         }
+                                    }
+
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text("Preset Subtitle", Modifier.weight(1f), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                            TextButton(onClick = { newPresetName = ""; showAddPresetDialog = true }) {
+                                                Icon(Icons.Default.Add, contentDescription = null, tint = accent)
+                                                Text("Tambah", color = accent)
+                                            }
+                                        }
+                                        if (subtitlePresets.isEmpty()) {
+                                            Text("Belum ada preset. Simpan gaya yang sedang digunakan agar mudah dipakai lagi.", color = Color(0xFF82958A), fontSize = 12.sp)
+                                        } else {
+                                            subtitlePresets.forEachIndexed { index, (name, style) ->
+                                                Surface(
+                                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).clickable {
+                                                        runCatching { applySubtitlePreset(style) }
+                                                            .onFailure { Toast.makeText(context, "Preset tidak dapat diterapkan", Toast.LENGTH_SHORT).show() }
+                                                    },
+                                                    shape = RoundedCornerShape(13.dp), color = card,
+                                                    border = androidx.compose.foundation.BorderStroke(1.dp, line)
+                                                ) {
+                                                    Row(
+                                                        Modifier.padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Text(name, Modifier.weight(1f), color = Color.White, fontSize = 14.sp)
+                                                        IconButton(onClick = {
+                                                            persistSubtitlePresets(subtitlePresets.filterIndexed { i, _ -> i != index })
+                                                        }) {
+                                                            Icon(Icons.Default.DeleteOutline, contentDescription = "Hapus preset $name", tint = Color(0xFFCF8B78))
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    if (showAddPresetDialog) {
+                                        AlertDialog(
+                                            onDismissRequest = { showAddPresetDialog = false },
+                                            containerColor = card,
+                                            title = { Text("Simpan preset subtitle", color = Color.White) },
+                                            text = {
+                                                OutlinedTextField(
+                                                    value = newPresetName,
+                                                    onValueChange = { newPresetName = it },
+                                                    singleLine = true,
+                                                    label = { Text("Nama preset") }
+                                                )
+                                            },
+                                            confirmButton = {
+                                                TextButton(
+                                                    enabled = newPresetName.isNotBlank(),
+                                                    onClick = {
+                                                        val name = newPresetName.trim()
+                                                        val style = currentSubtitleStyle().toString()
+                                                        val updated = subtitlePresets.filterNot { it.first.equals(name, ignoreCase = true) } + (name to style)
+                                                        persistSubtitlePresets(updated)
+                                                        showAddPresetDialog = false
+                                                        Toast.makeText(context, "Preset \"$name\" disimpan", Toast.LENGTH_SHORT).show()
+                                                    }
+                                                ) { Text("Simpan", color = accent) }
+                                            },
+                                            dismissButton = {
+                                                TextButton(onClick = { showAddPresetDialog = false }) { Text("Batal", color = Color.White) }
+                                            }
+                                        )
                                     }
 
                                     Surface(
