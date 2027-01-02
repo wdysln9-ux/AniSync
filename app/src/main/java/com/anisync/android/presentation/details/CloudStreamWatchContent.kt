@@ -35,6 +35,8 @@ import com.anisync.android.presentation.components.rememberAutoTranslatedText
 import com.anisync.android.presentation.components.FullscreenVideoHost
 import com.anisync.android.presentation.components.FullscreenVideoBridge
 import com.anisync.android.presentation.components.PlayerPreferences
+import com.anisync.android.util.SubtitleTranslationUtils
+import okhttp3.OkHttpClient
 import com.anisync.android.presentation.details.components.SheetLabel
 import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.ThemeSheetIdentity
@@ -671,6 +673,59 @@ internal fun CloudStreamWatchContent(
                 currentEpisodeKey == activeEpisodeKey
             ) {
                 preloadStream = resolved
+
+                // Prepare the next episode's Indonesian subtitle alongside the video preload.
+                // Skip translation when the provider already supplies an Indonesian track.
+                if (resolved != null) {
+                    val nextSubtitles = (resolved["_anisync_subtitles"] as? List<*>)
+                        ?.filterIsInstance<Map<String, Any?>>().orEmpty()
+                    fun languageOf(track: Map<String, Any?>): String {
+                        val raw = (track["lang"] ?: track["language"] ?: track["label"] ?:
+                            track["name"] ?: track["title"] ?: track["langCode"])?.toString()
+                            ?.trim()?.lowercase().orEmpty()
+                        return when {
+                            raw == "id" || raw.startsWith("id-") ||
+                                raw.contains("indonesia") || raw.contains("indonesian") -> "id"
+                            raw == "en" || raw.startsWith("en-") ||
+                                raw.contains("english") -> "en"
+                            else -> raw
+                        }
+                    }
+                    val hasIndonesian = nextSubtitles.any { languageOf(it) == "id" }
+                    val englishTrack = nextSubtitles.firstOrNull { languageOf(it) == "en" }
+                    val englishUrl = englishTrack?.let { track ->
+                        (track["url"] ?: track["file"] ?: track["src"])?.toString()
+                            ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                    }
+                    if (!hasIndonesian && englishUrl != null) {
+                        val subtitleHeaders = ((englishTrack?.get("headers") as? Map<*, *>)
+                            ?: (resolved["headers"] as? Map<*, *>)
+                            ?: (source["headers"] as? Map<*, *>))
+                            ?.entries?.associate { it.key.toString() to it.value.toString() }
+                            .orEmpty()
+                        withContext(Dispatchers.IO) {
+                            // Match normal playback's ML Kit first pass, then the configured
+                            // Gemini -> Google fallback. The shared cache lets the next player
+                            // attach the completed subtitle immediately when the episode opens.
+                            runCatching {
+                                SubtitleTranslationUtils.translateEnglishSubtitleWithMlKit(
+                                    context = context,
+                                    url = englishUrl,
+                                    headers = subtitleHeaders,
+                                    httpClient = OkHttpClient()
+                                )
+                            }
+                            runCatching {
+                                SubtitleTranslationUtils.translateEnglishSubtitle(
+                                    context = context,
+                                    url = englishUrl,
+                                    headers = subtitleHeaders,
+                                    httpClient = OkHttpClient()
+                                ) { }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
